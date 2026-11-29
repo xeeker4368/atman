@@ -674,6 +674,62 @@ def test_a_revise_review_shows_the_target_the_diff_and_a_stale_warning(world, ca
     assert "[RETIRED]" in out and "the note changed since this was proposed" in out
 
 
+def changes_block(out):
+    """The 'changes, by sentence' block of a revise review: its lines, up to EVIDENCE."""
+    start = out.index("changes, by sentence")
+    return out[start:out.index("EVIDENCE")].rstrip("\n").splitlines()
+
+
+def test_a_revise_that_drops_a_sentence_shows_it_as_removed(world, capsys):
+    """The run 6 shape: the proposed text reads as complete, and what it drops from the note is
+    visible only beside the note's own text. Constructed text."""
+    old = add_note("Lyle is building a shed. The council signed off on it. It has cedar siding.")
+    propose(world, action="revise", note_id=old[:8],
+            text="Lyle is building a shed. It has cedar siding. He plans to finish it Sunday.")
+    block = changes_block(review(capsys, pending_id()))
+    assert "    -The council signed off on it." in block
+    assert "    +He plans to finish it Sunday." in block
+    assert "     Lyle is building a shed." in block and "     It has cedar siding." in block
+    assert block[-1].split() == ["removed:", "1", "added:", "1", "kept:", "2"]
+    assert not any(line.lstrip().startswith("-") and "cedar" in line for line in block), \
+        "a kept sentence is not marked removed"
+
+
+def test_a_revise_that_only_adds_shows_no_removal(world, capsys):
+    old = add_note("Tom builds wooden boats.")
+    propose(world, action="revise", note_id=old[:8],
+            text="Tom builds wooden boats. He moved to the coast.")
+    block = changes_block(review(capsys, pending_id()))
+    marks = [line.strip()[0] for line in block[1:-1]]
+    assert "-" not in marks and "+" in marks
+    assert block[-1].split() == ["removed:", "none", "added:", "1", "kept:", "1"]
+
+
+def test_an_identical_revise_shows_no_change(world, capsys):
+    old = add_note("Takes oat milk. Never dairy.")
+    propose(world, action="revise", note_id=old[:8], text="Takes oat milk.  Never dairy.")
+    out = review(capsys, pending_id())
+    assert "changes, by sentence: none (the proposed text says what the note says)" in out
+    assert "removed:" not in out
+
+
+@pytest.mark.parametrize("action", ("add", "retire"))
+def test_add_and_retire_reviews_never_reach_the_sentence_changes(world, capsys, monkeypatch,
+                                                                 action):
+    old = add_note("Takes milk.")
+    propose(world, action=action, note_id=old[:8] if action == "retire" else None)
+    view = admin.review_view(pending_id())
+    assert view["diff"] is None
+    before = cli.render_review(view)
+
+    def refuse(*a, **k):
+        raise AssertionError("an ADD or RETIRE review rendered sentence changes")
+
+    monkeypatch.setattr(cli, "sentence_change_lines", refuse)
+    assert cli.render_review(view) == before
+    assert "changes, by sentence" not in before and "removed:" not in before
+
+
 def test_review_without_an_id_lists_pending_proposals_with_their_flags(world, capsys):
     s = seed_review(world, untrusted='["web_fetch"]')
     code, out, _ = run_cli(capsys, "review")

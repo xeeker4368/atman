@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 from typing import Any
@@ -444,6 +445,31 @@ def _reply_for(conn: sqlite3.Connection, conversation_id: str, call_id: str | No
     return None
 
 
+#: Where one sentence ends: after ., ! or ? followed by whitespace, or at a line break.
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def sentences(text: str) -> list[str]:
+    """A note's text as sentences, each with its inner whitespace collapsed (display only)."""
+    return [" ".join(s.split()) for s in _SENTENCE_END.split(text) if s.strip()]
+
+
+def sentence_diff(old: str, new: str) -> list[tuple[str, str]]:
+    """What a revise changes, by sentence: ``("-", s)`` removed from the note, ``("+", s)`` added
+    by the proposal, ``(" ", s)`` kept. A sentence with one word changed is one removed and one
+    added: the reviewer sees the old wording, not only the new. Read by ``scripts.note review``
+    only; nothing decides or stores anything from it."""
+    a, b = sentences(old), sentences(new)
+    out: list[tuple[str, str]] = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op == "equal":
+            out.extend((" ", s) for s in a[i1:i2])
+            continue
+        out.extend(("-", s) for s in a[i1:i2])
+        out.extend(("+", s) for s in b[j1:j2])
+    return out
+
+
 def review_view(proposal_prefix: str) -> dict[str, Any]:
     """Everything a reviewer reads about one proposal, assembled from primary records."""
     with db.connection() as conn:
@@ -490,10 +516,8 @@ def review_view(proposal_prefix: str) -> dict[str, Any]:
             "evidence": evidence,
             "target": dict(target) if target else None,
             "target_is_active": bool(target and target["status"] == "active"),
-            "diff": (list(difflib.unified_diff(
-                target["text"].splitlines(), (p["text"] or "").splitlines(),
-                "the note now", "proposed", lineterm=""))
-                if target is not None and p["action"] == "revise" else None),
+            "diff": (sentence_diff(target["text"], p["text"] or "")
+                     if target is not None and p["action"] == "revise" else None),
             "household_suggestion": match["name"] if match else None,
             "made_for": made_for["name"] if made_for else None,
             "reply": _reply_for(conn, p["conversation_id"], p["call_id"]),

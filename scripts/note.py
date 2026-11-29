@@ -177,6 +177,20 @@ def outcome_line(status: str) -> str:
     return OUTCOME_LINES.get(status, f"This proposal's status is {status!r}.")
 
 
+def sentence_change_lines(diff: list[tuple[str, str]], indent: str = "  ") -> list[str]:
+    """A revise's change by sentence, in plain text (no colour): what it drops from the note is
+    marked as plainly as what it adds, since the proposed text alone does not show it."""
+    removed = sum(1 for mark, _ in diff if mark == "-")
+    added = sum(1 for mark, _ in diff if mark == "+")
+    if not removed and not added:
+        return [f"{indent}changes, by sentence: none (the proposed text says what the note says)"]
+    lines = [f"{indent}changes, by sentence (- removed from the note, + added, unmarked kept):"]
+    lines.extend(f"{indent}  {mark}{sentence}" for mark, sentence in diff)
+    lines.append(f"{indent}  removed: {removed or 'none'}    added: {added or 'none'}    "
+                 f"kept: {len(diff) - removed - added}")
+    return lines
+
+
 def render_review(view: dict) -> str:
     p = view["proposal"]
     out: list[str] = []
@@ -227,9 +241,8 @@ def render_review(view: dict) -> str:
             if not view["target_is_active"] and p["status"] == "pending":
                 add("    ** the note changed since this was proposed: approving will be refused "
                     "and recorded as rejected **")
-        if view["diff"]:
-            add("  diff:")
-            out.extend(f"    {line}" for line in view["diff"])
+        if view["diff"] is not None:
+            out.extend(sentence_change_lines(view["diff"]))
     add("")
     add("EVIDENCE")
     for i, item in enumerate(view["evidence"], start=1):
