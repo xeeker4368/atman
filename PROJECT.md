@@ -73,8 +73,8 @@ attribution, eval/probe harnesses, go-live hardening.
   pass, including a real answer to the sandboxing/execution question that
   was never resolved in the prior implementation.
 - **iMessage** integration, all stages.
-- **Vision, self-image, avatar/self-representation** — blocked on you
-  acquiring the actual hardware (camera). Revisit once that exists.
+- **Vision, self-image, avatar/self-representation** — deferred by
+  decision; revisit after the current phase.
 - **Public internet exposure.** LAN-only for this build.
 - Working Theories, Interpretation Trace Runtime, Temporal Runtime Headers
   (beyond the elapsed-time statement — see `GUIDANCE.md`), Web Source

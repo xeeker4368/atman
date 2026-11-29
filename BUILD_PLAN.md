@@ -265,7 +265,7 @@ build from here rather than assuming the plan continues in one sitting.
 
 ## Phase 5 — Research & Reflection
 
-Status: in progress. Built: reflection journal, read-only Moltbook tools (off by default), Notes pieces 1 to 8 (dark, `notes.enabled = false`; pieces 1 to 8 are in `BUILT.md` "Notes (Phase 5)"), and Notes v2 on `cc/notes-v2` (for review; the pass at close replaces `note_propose`). Not built: bounded research execution, the self-flag tool, the mining job, propose-vs-execute authorization for research, source trace collection (no research code in `program/`; `tests/test_db.py` asserts there is no `research_candidates` table; no `allow_*` flag exists). The phase gate has not been run. Notes' ship gate failed on CO15 (`NOW.md` backlog, `docs/CORRECTION_DESIGN.md` CO17).
+Status: in progress. Built: reflection journal, read-only Moltbook tools (off by default), Notes pieces 1 to 8 (dark, `notes.enabled = false`; pieces 1 to 8 are in `BUILT.md` "Notes (Phase 5)"), and Notes v2, merged (`054ae7c`; the pass at close replaces `note_propose`; passes v2.1 to v2.3 `3e81e91`, `6bf7433`, `5196d41`; the revise diff in `scripts.note review` `0a68db9`; v2.4 measured and not merged, `changelog/2026-11-24-note-pass-v2-4-measured.md`). Also built in this phase: web search with SearXNG primary and the Brave fallback (decision #39, `df7c1a0`), Ollama timing capture and `chat_keep_alive` (`89f092c`), and corrections after the response (decision #40, `f6fc9e0`). Not built: bounded research execution, the self-flag tool, the mining job, propose-vs-execute authorization for research, source trace collection (no research code in `program/`; `tests/test_db.py` asserts there is no `research_candidates` table; no `allow_*` flag exists). The phase gate has not been run. Notes' ship gate failed on CO15 (`NOW.md` backlog, `docs/CORRECTION_DESIGN.md` CO17).
 
 | Task | Tier | Model |
 |---|---|---|
@@ -352,7 +352,7 @@ directly, not just by trusting the UI.
 
 ## Phase 9 — Frontend / UI
 
-Status: in progress. The chat page is built (decision #31; `program/api/static/`, `program/api/routes/ui.py` and `conversations.py`). There is no admin route and no loopback gate; the routes are auth, chat, conversations, health, ui and upload (`program/api/routes/`).
+Status: in progress. The chat page is built as a first version and is still rough (decision #31, `8b0f45b`; `program/api/static/`, `program/api/routes/ui.py` and `conversations.py`); what is rough is not yet itemised. There is no admin route and no loopback gate; the routes are auth, chat, conversations, health, ui and upload (`program/api/routes/`).
 
 | Task | Tier | Model |
 |---|---|---|

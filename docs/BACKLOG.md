@@ -5,7 +5,7 @@ amended by decisions #26 and #28 (each amendment is marked and dated), and the n
 end. Decisions are in `docs/DECISIONS.md`; closed items are in `docs/archive/NOW-closed-backlog.md`.
 
 Self-modification (+ review queue), iMessage (all stages), vision baseline →
-self-image → avatar (blocked on camera hardware), Working Theories,
+self-image → avatar (deferred by decision; revisit after the current phase), Working Theories,
 Interpretation Trace Runtime, Temporal Runtime Headers (beyond the
 elapsed-time statement), Web Source Runtime, orchestrator/contradiction-
 detection agent, public internet exposure.
@@ -474,3 +474,19 @@ different one-word instruction (C13), and two name options followed by choosing 
 **Not done in the run 4 review** (2026-10-14): C12 compared with run 3's C16 (same script, speaker
 unnamed), and whether R2's correction line was rendered into its prompt. The capture (decision #33) does not
 record correction lines, so the second needs the prompt rebuilt or a capture column. Unprioritised.
+
+**Open items added 2026-11-29** (docs-roadmap; one line each; `ROADMAP.md` places them):
+- **Image input** (parked): the entity sees an image attached to a turn. Uploads are `metadata_only` (decision #11) and nothing reaches the model; an `archive.db` record of the attachment would be Tier 3. The plan is in the report `image-input-check-2026-11-29` (outside the repo).
+- **Voice** (parked): no code.
+- **Phone as first body** (parked): no code.
+- **Pi 4 endpoint** (parked): no code.
+- **Avatar** (parked): beside vision and self-image at the top of this file.
+- **Physical body** (parked): no code.
+- **Streaming replies** (Phase 9): `ollama.chat_stream` exists and nothing calls it; `/api/chat` returns the whole reply.
+- **LAN access with HTTPS** (Phase 9): the build is LAN-only (`PROJECT.md`) and has no TLS.
+- **A smaller `retrieval.top_k`** (10 today), to be weighed with "Retrieval floor calibration" above, which already covers the relevance floor.
+- **The situation block's clock line breaks prompt prefix reuse** (parked): every main call was re-evaluated from token 0 because the prompt first differed in the situation block (speed replay, 2026-11-25, outside the repo). Distinct from "The two clocks in one prompt also move gate verdicts" above.
+- **`/kit/end` does not wait for pending corrections** (a kit change, left to Lyle; `changelog/2026-11-27-corrections-background.md`).
+- **The header piece**, and the stale "word for word" comment above `PASS_INSTRUCTION` at `program/tools/note_texts.py:50` (`changelog/2026-11-24-note-pass-v2-4-measured.md`).
+- **Test-suite isolation**: 16 tests fail when `ANAM_*` is set (config, isolation guard, directories, image, tools), identically on unchanged main; the suite of record runs with every `ANAM_*` unset (note-pass-v2-4 report, 2026-11-24, outside the repo).
+- **Muse Glimmer comparison** (parked): a `muse-glimmer:30b` arm, not run in the 2026-11-25 speed measurement; the earlier comparison is `changelog/2026-08-31-eval-muse-glimmer-vs-gemma4.md`.

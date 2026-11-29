@@ -2,11 +2,13 @@
 
 This is the single place for "where things stand right now": current state, the active task, the
 index of decisions and the go-live checklist. Git history holds the earlier versions. Do not let a
-second doc grow up beside this one to track the same thing.
+second doc grow up beside this one to track the same thing; the one exception is `ROADMAP.md`, the
+checkbox view of every phase, which only ticks boxes against this file and `BUILD_PLAN.md`.
 
 - **Decisions** (the full text, treat every entry as DECIDED): `docs/DECISIONS.md`.
 - **Open items** (the backlog, deferred and not forgotten): `docs/BACKLOG.md`. Closed items:
   `docs/archive/NOW-closed-backlog.md`.
+- **Roadmap** (one checkbox list per phase, each status cited): `ROADMAP.md`.
 
 ---
 
@@ -15,7 +17,7 @@ second doc grow up beside this one to track the same thing.
 Code exists: the test count is whatever `pytest --collect-only -q` reports. Phase status is in `BUILD_PLAN.md` ("Status:" under
 each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the current invariants).
 - **Built:** Phases 0 to 4. Two Phase 1 items are owed: the Restore CLI (not built) and the loopback check (deferred to Phase 9).
-- **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2 on `cc/notes-v2`, for review. Not built: bounded research
+- **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2, merged (`054ae7c`), with passes v2.1 to v2.3 and `scripts.note review`'s revise diff (`0a68db9`); web search with the Brave fallback (`df7c1a0`); timing capture and `chat_keep_alive` (`89f092c`); corrections after the response (`f6fc9e0`). Not built: bounded research
   execution, the self-flag tool, periodic mining. **Not started:** Phases 6 to 10.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
@@ -40,8 +42,14 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 | Pre-run-4: retrieval capture (migration 9), recall runner with Notes off, the soul sentence on its own states (decisions #33 to #35) | `c306042` | `changelog/2026-10-09-retrieval-capture.md`, `changelog/2026-10-09-soul-states-sentence.md` |
 | Pre-run-5: SearXNG option 2, the Brave fallback (migration 10), the honest no-results note (decisions #38, #39) | `df7c1a0` | `changelog/2026-10-20-brave-fallback.md` |
 | Notes v2 refreeze: NP2 to NP5b retired, AR1/AR1b added, fingerprint `e7c3d15f…` | `a589535` | `changelog/2026-10-22-notes-refreeze.md` |
+| Notes v2: note pass per conversation at close, listing in every turn, migration 11; `note_propose`, `OriginContext` and auto-apply removed (decisions #36, #37) | `054ae7c` | `changelog/2026-10-23-notes-v2.md`, `changelog/2026-10-27-notes-v2-pass-timing.md` |
+| Notes quote check: joined fragments accepted; `passes` shows refusals | `ad94723` | `changelog/2026-11-05-note-quote-check.md` |
+| Note pass v2.1, v2.2, v2.3 | `3e81e91`, `6bf7433`, `5196d41` | `changelog/2026-11-10-note-pass-v2-1.md`, `changelog/2026-11-12-note-pass-v2-2.md`, `changelog/2026-11-12-note-pass-v2-3.md` |
+| Notes listing: the entity never sees proposed notes or approvals | `09c498f` | `changelog/2026-11-12-notes-listing-approval.md` |
+| Note pass v2.4: **measured, NOT merged**; branch `cc/note-pass-v2-4` at `e6c5768` kept as evidence only, and its decision #40 text is not on main (main's #40 is corrections after the response) | `d4bd129` (the changelog only) | `changelog/2026-11-24-note-pass-v2-4-measured.md` |
 | Speed part C: Ollama's timing fields logged per model call in a turn; `ollama.chat_keep_alive` (unset by default, nothing sent) | `89f092c` | `changelog/2026-11-25-speed-timing-keepalive.md` |
 | Corrections after the response: the chat route runs a turn's correction calls on one worker (decision #40); close-out bounds `correction_jobs.drain()` | `f6fc9e0`, `0db0df1`, `a377fd0` | `changelog/2026-11-27-corrections-background.md`, `changelog/2026-11-27-corrections-closeout.md` |
+| `scripts.note review` shows what a REVISE changes, by sentence | `0a68db9` | `changelog/2026-11-29-note-review-diff.md` |
 
 **Run 3** (2026-10-06, code `8890489`; descriptive, nothing here is a frozen finding; raw data outside the
 repo, rule 3). Compared with run 2:
@@ -90,6 +98,19 @@ An earlier attempt the same day ran PLAYBOOK v2 by mistake; it is archived as ru
   called); two minor misdescriptions of an empty search.
 - **Web search:** both searches returned nothing, four engines unresponsive (`docs/BACKLOG.md`).
 
+**Runs 5 and 6** (Notes v2 on; descriptive, one reader; dates, code commits and raw data are outside the
+repo, rule 3; `runs/` archives are sealed). Only what the changelogs record:
+- **Run 5:** the note pass proposed 6 ADDs in 10 passes, and the quote check refused 5 of them; 4 of
+  the 5 are accepted under `ad94723`. In C11 the entity described an approval in the chat that does not exist; the gate passed it
+  clean (addressed in the listing header by `09c498f`, unmeasured until run 6). Three repasses on copies of its store drove note pass v2.1
+  to v2.3.
+- **Run 6:** a turn's correction calls added a mean 9.2 s (0 to 14.8 s) to the person's wait (decision
+  #40, `f6fc9e0`). Three cold model loads followed more than 5 minutes idle (`chat_keep_alive`,
+  `89f092c`). Two revises dropped a sentence from the note (C7, C8), and neither stood out at review
+  (`0a68db9`). v2.4, measured on run 6's states, did not fix the drops and is not merged.
+- **Correction** (`changelog/2026-11-24-note-pass-v2-4-measured.md`): both reviews called one pass per
+  conversation a weak measurement. The pass is deterministic per input, so one pass is complete.
+
 ## Active task
 
 **The fix track is closed** (Lyle, 2026-10-14). Its order of work, set 2026-10-06, ran: the docs sync
@@ -97,27 +118,22 @@ An earlier attempt the same day ran PLAYBOOK v2 by mistake; it is archived as ru
 pre-run-4 batch (`c306042`), run 4 (reviewed), and `cc/post-run-4` (this record, the SearXNG diagnosis,
 `point_b.py` keeping raw classifier replies).
 
-**Next, not yet ordered:**
-- **Notes v2** (decisions #36, #37; `docs/NOTES_V2_DESIGN.md` revision 3). The refreeze of the gate cases
-  that named `note_propose` is merged (`a589535`: fingerprint `e7c3d15f…`, 66 cases). **The build is on
-  `cc/notes-v2`, for review** (2026-10-23, `changelog/2026-10-23-notes-v2.md`): `note_propose`,
-  `OriginContext` and auto-apply removed; the note pass at close (`close_idle_conversations --passes`,
-  `scripts.note pass` and the kit's `/kit/end`; **not the post-turn sweep**, 2026-10-27, so no pass
-  overlaps a turn: `changelog/2026-10-27-notes-v2-pass-timing.md`); the listing after the speaker line; migration 11 (`line`,
-  `note_passes`, `note_pass_status`); `approval off` refused. Obligation (a) met in the removing commit;
-  (b) not triggered (the rendering is unchanged). **Next:** run 5 with Notes on; the kit is ready and its
-  checklist is drafted outside the repo (`RUN5_CHECKLIST.draft.md`), and PLAYBOOK v4 (the reviewer's
-  draft, checkpoints A after C5 and B after C10) is installed in the kit as a draft, not live.
-- **Web search** (before run 5): SearXNG option 2 applied 2026-10-19 (image pinned to
-  `2026.10.19-d47cb96bf` in its `.env`, minimal `use_default_settings`); three default queries answered
-  by Brave and Google CSE. **Decision #39 (2026-10-20): SearXNG is the primary, the Brave Search API the
-  fallback**, after Lyle's side-by-side run (both 20/20). The fallback is **merged** (`df7c1a0`, Tier 3,
-  `docs/BRAVE_SEARCH_DESIGN.md` revision 2): it calls Brave when SearXNG errors, times out or finds
-  nothing with engines down, counts every call in `working.db` (migration 10), warns at 900, stops at
-  980 a month and 3 a turn, and keeps snippets out of stored traces until storage rights are checked.
-  **It is on:** Lyle set `[search] fallback = "brave"` in his `local.toml` (Lyle, 2026-10-22; the
-  default stays `"none"`). The false "Other engines did" note is fixed (`df7c1a0`).
+**Since then, merged:** Notes v2 and its passes v2.1 to v2.3, the quote check and the listing's
+approval sentence; runs 5 and 6, both reviewed; the Brave fallback, switched on in Lyle's `local.toml`
+(`[search] fallback = "brave"`, Lyle 2026-10-22; the default stays `"none"`); timing capture and
+`chat_keep_alive`; corrections after the response; the revise diff in `scripts.note review`. The table
+above has each commit. Note pass v2.4 was measured and not merged.
+
+**Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
+- **Notes on or off by default** (`notes.enabled = false` today).
+- **The retrieval decision** (see `docs/BACKLOG.md`, "Retrieval floor calibration" and the `top_k` item).
+- **Run 7.**
+- **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
+- **`/kit/end` waits for pending corrections** (a kit change, left to Lyle).
+- **Test-suite isolation**: 16 tests fail when `ANAM_*` is set.
 - **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
+- **Phase 5's research pieces**: bounded research execution, the self-flag tool, the mining job,
+  propose-vs-execute authorization, source trace collection, then the phase gate.
 
 Not placed in this order: 3.4b's re-check of run 1's reply `7cf73d40` (F57), not done in batch 1.
 
