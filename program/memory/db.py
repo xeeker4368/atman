@@ -890,8 +890,8 @@ def get_supersedes_for_chunks(chunk_ids: Sequence[str]) -> list[sqlite3.Row]:
     *messages* and retrieval returns *chunks*, so the mapping is the same
     timestamp-window join :func:`get_messages_in_chunk` documents — done once for
     the whole result set rather than per chunk, because per-chunk plus per-message
-    would be up to ``top_k (10) x max_turns (8)`` queries inside a turn on a
-    database whose lock contention is a recorded issue.
+    would be up to ``top_k (5; 10 when this was written) x max_turns (8)`` queries inside a
+    turn on a database whose lock contention is a recorded issue.
 
     Chunks from file ingestion have NULL message-id columns, so the join drops them
     rather than needing a guard: a document has no messages to correct.

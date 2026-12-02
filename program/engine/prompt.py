@@ -720,12 +720,12 @@ def retrieved_records_max_chars() -> int:
     """The most characters the rendered records (header plus text) may take (B17).
 
     ``top_k x embedding.max_input_chars + RECORD_HEADER_ALLOWANCE_CHARS``, from live
-    config: 51,000 today. It is exactly what B6a's derivation of the chat message cap
-    already assumed retrieval uses. Before B17 that assumption was false: split-sibling
-    attachment could add up to ``max_siblings_per_hit`` more pieces per hit, about
-    200,000 characters at the extreme, past the whole window. The cap makes the
-    derivation true instead of assumed. Correction annotations keep their own bound
-    (RO4), separately.
+    config: 27,000 at top_k 5 (52,000 at top_k 10). It is exactly what B6a's derivation of
+    the chat message cap already assumed retrieval uses. Before B17 that assumption was
+    false: split-sibling attachment could add up to ``max_siblings_per_hit`` more pieces per
+    hit, about 200,000 characters at the extreme, past the whole window. The cap makes the
+    derivation true instead of assumed. Correction annotations keep their own bound (RO4),
+    separately.
     """
     return (config.retrieval_top_k() * config.embedding_max_input_chars()
             + RECORD_HEADER_ALLOWANCE_CHARS)

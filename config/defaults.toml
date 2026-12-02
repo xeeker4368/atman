@@ -148,48 +148,54 @@ in_flight_grace_minutes = 41
 #   - soul.md + operational.md at their enforced ceilings
 #       (3,000 + 1,500 = 4,500 ch; decision #25, was soul.md alone at 6,000)   -1,125
 #   - situation block allowance (600 ch; 206 measured)   -150
-#   - speaker line (28 ch + a 64-ch name allowance) and the earlier-tools list at its
-#       800-ch cap (decision #32 D4), with separators = 896 ch          -224
+#   - speaker line (28 ch + a 64-ch name allowance), the Notes listing at its 1,200-ch cap
+#       (counted whether Notes is on or off) and the earlier-tools list at its 800-ch cap
+#       (decision #32 D4), with separators = 2,098 ch          -525 (was 896 ch, -224,
+#       before Notes v2's listing)
 #       STATED ASSUMPTION, NOT ENFORCED: a user's name is at most 64 characters. Nothing
 #       checks it; a longer name is still priced each turn, out of the headroom below
 #       (accepted 2026-10-09).
-#   - retrieval: top_k 10 x embedding.max_input_chars 5,000 = 50,000 ch
-#       + correction annotations < 6,000 ch (asserted, test_supersession)
-#       + record opening and end lines 2,000 ch (3.6; was 1,000)  = 58,000 ch   -14,500
-#   - tool schemas, the FULL catalogue (B20; re-derived 2026-10-02 for Notes' two tools):
-#       11 tools, 6,156 ch of JSON, estimated           -1,539 (CO17: the note_propose quote guidance, +37;
-#       6,107 ch at CO17, +49 from later tool text, re-read 2026-10-08)
-#       (9 tools were 4,854 ch / 1,214 estimated / 1,052 on the real tokenizer; the 9-and-11-tool
-#       real-tokenizer figures are in changelog/2026-10-02-notes-piece-3-tools.md)
-#   = 12,666 tokens x 4.0 = 50,664 characters (51,608 before the speaker line and the
-#     earlier-tools list; 52,608 before 3.6's record headers; 51,108 with the 6,000-ch soul.md
-#     ceiling; 51,236 before CO17's tool text)
+#   - retrieval: top_k 5 x embedding.max_input_chars 5,000 = 25,000 ch
+#       + correction annotations < 6,000 ch (asserted, test_supersession; still the bound,
+#         now generous: the test's worst case scales with top_k)
+#       + record opening and end lines 2,000 ch (3.6; was 1,000)  = 33,000 ch   -8,250
+#       (top_k 10, before 2026-12-01: 50,000 + 6,000 + 2,000 = 58,000 ch, -14,500)
+#   - tool schemas, the FULL catalogue (B20): 10 tools, 5,276 ch of JSON, estimated   -1,319
+#       (re-read 2026-12-01; 11 tools were 6,156 ch / -1,539 before Notes v2 removed
+#       note_propose; 9 tools were 4,854 ch / 1,214 estimated / 1,052 on the real tokenizer;
+#       the 9-and-11-tool real-tokenizer figures are in changelog/2026-10-02-notes-piece-3-tools.md)
+#   = 18,835 tokens x 4.0 = 75,340 characters at top_k 5
+#     (12,585 tokens x 4.0 = 50,340 at top_k 10 with the same terms; 50,664 before Notes v2's
+#     listing and schema change; 51,608 before the speaker line and the earlier-tools list;
+#     52,608 before 3.6's record headers; 51,108 with the 6,000-ch soul.md ceiling; 51,236
+#     before CO17's tool text)
 #
 # (Before B20 the schemas were priced nowhere and the figure read 57,216.) The
 # schema term covers EVERY tool, enabled or not, so switching one on cannot break
 # this silently.
 #
-# Rounded DOWN to 50,000, the one judgment in the chain, which now leaves ~166
-# tokens of earlier history beside a maximal message (~390 before decision #32's earlier-tools
-# list and the speaker line took 224; ~402 before the later tool text; ~652 before 3.6's
-# record headers took
-# 250; ~277 under the 6,000-ch soul.md
-# ceiling, ~309 before CO17's tool text; real tokenizer: 11 tools 1,382, was 1,344; ~590
-# with 9 tools, ~1,800 before B20). tests/test_turn.py recomputes the chain from live
+# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~6,335
+# tokens of earlier history beside a maximal message (18,835 - 12,500). This value was NOT
+# raised when top_k came down (2026-12-01): the freed room goes to earlier history. At top_k
+# 10 it left ~85 (~166 before Notes v2: its listing in, note_propose's schema out, net -81;
+# ~390 before decision #32's earlier-tools list and the speaker line took 224; ~402 before
+# the later tool text; ~652 before 3.6's record headers took 250; ~277 under the 6,000-ch
+# soul.md ceiling, ~309 before CO17's tool text; real tokenizer: 11 tools 1,382, was 1,344;
+# ~590 with 9 tools, ~1,800 before B20). tests/test_turn.py recomputes the chain from live
 # config and fails if this exceeds it, a second test fails, naming both numbers, when the
 # catalogue's schemas outgrow that headroom, and a third pins that the authored term covers
 # BOTH files (a smaller reserve only makes the first two easier to pass). Decision #25's
-# lower ceilings returned ~375 tokens and 3.6's record headers took 250 of them. With ~166
-# left, a next tool of ~100-150 tokens fits and a larger one does not: then this value comes
-# down.
+# lower ceilings returned ~375 tokens and 3.6's record headers took 250 of them. If top_k goes
+# back to 10, ~85 are left and a next tool of more than ~85 tokens does not fit: then this
+# value comes down.
 #
 # A maximal message is never windowed out of its own turn (B21): the turn's tool
 # rounds compete with the retrieved records for what is left, records first.
 #
 # Split-sibling attachment is covered since B17 (2026-09-30): the rendered records are
 # capped at exactly this figure (top_k x max_input_chars + 2,000 of opening and end lines =
-# 52,000), continuation pieces left out first and counted. Before B17 it was NOT
-# covered: siblings could add ~150,000 characters and a turn could overflow on
+# 27,000 at top_k 5; 52,000 at top_k 10), continuation pieces left out first and counted.
+# Before B17 it was NOT covered: siblings could add ~150,000 characters and a turn could overflow on
 # retrieval alone. `prompt.retrieved_records_max_chars()` is the cap; the test below
 # uses it, so the two cannot drift.
 max_message_chars = 50000
@@ -739,7 +745,13 @@ candidates_per_leg = 50
 # How many fused results come back. JUDGMENT VALUE, and it interacts with task
 # 1.10's token budget — every result here is context the history window cannot
 # spend on raw turns.
-top_k = 10
+#
+# PROVISIONAL: 5 since 2026-12-01 (Lyle), was 10. In the top_k5 run (PLAYBOOK v3,
+# changelog/2026-12-01-retrieval-top-k-5.md) the retrieved block was 45% smaller than run
+# 4's (mean 8,302 characters against 14,965), and no recall failure was attributable to
+# top_k. That was one run, on a 33-chunk store. REVISIT when Phase 7's retrieval eval
+# harness exists, or when the store is large enough that 5 is a small fraction of it.
+top_k = 5
 
 # RELEVANCE FLOORS — DELIBERATELY UNSET. NOT "low", UNSET.
 #

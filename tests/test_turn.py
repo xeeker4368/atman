@@ -525,15 +525,17 @@ def test_the_configured_limit_fits_the_context_window_by_its_own_derivation():
 
 def test_the_headroom_beside_a_maximal_message_is_what_the_notes_v2_design_states():
     """Notes v2 section 3: with note_propose's schema gone and the 1,200-character listing in,
-    the headroom beside a maximal message goes from 166 tokens to 85 as built (the design's 96,
-    less 11 tokens for note_search's longer description). Pinned so a larger listing cap is paid
-    for on purpose (by lowering chat.max_message_chars), not found later."""
+    the headroom beside a maximal message went from 166 tokens to 85 as built at top_k 10 (the
+    design's 96, less 11 tokens for note_search's longer description). The bound moved to 6,335
+    because retrieval.top_k went to 5 (2026-12-01); at top_k 10 it is 85 on current code.
+    Pinned so that raising top_k or the listing cap moves it again on purpose, not found
+    later."""
     from program.engine import history
 
     context = int(config.model_options()["num_ctx"])
     free = (context - _reserved_beside_a_maximal_message()
             - history.estimate_tokens_from_chars(config.chat_max_message_chars()))
-    assert 0 <= free <= 166, f"{free} tokens free beside a maximal message"
+    assert 0 <= free <= 6335, f"{free} tokens free beside a maximal message"
 
 
 def test_the_derivation_reserves_both_authored_files_at_their_ceilings():

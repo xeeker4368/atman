@@ -107,3 +107,18 @@ def test_section_returns_a_copy(layered):
     api = config.section("api")
     api["host"] = "mutated"
     assert config.get("api", "host") == "127.0.0.1"
+
+
+def test_retrieval_top_k_states_one_default_in_all_three_places(monkeypatch):
+    """`defaults.toml`, `config.py`'s built-in fallback and `retrieval_top_k()`'s own
+    fallback each state top_k, and each is read in a different situation, so one stale copy
+    is invisible until the others are missing. top_k is 5 since 2026-12-01 (provisional)."""
+    import tomllib
+
+    shipped = tomllib.loads((config.PROJECT_ROOT / "config" / "defaults.toml").read_text(
+        encoding="utf-8"))["retrieval"]["top_k"]
+    built_in = config._FALLBACK["retrieval"]["top_k"]
+    monkeypatch.setattr(config, "get", lambda section, key, default=None: default)
+    accessor = config.retrieval_top_k()
+
+    assert shipped == built_in == accessor == 5

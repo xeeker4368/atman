@@ -111,6 +111,10 @@ def test_continuation_pieces_go_before_any_ranked_hit(monkeypatch):
     """B6a's derivation fits a maximal message beside maximal records, so the records
     give way only once this turn's tool rounds need room. Moderate pressure: pieces
     are withheld and every ranked hit is kept."""
+    # Tests the window's order of cuts on a deliberately oversized input; the shipped
+    # default top_k is 5.
+    monkeypatch.setenv("ANAM_RETRIEVAL_TOP_K", "10")
+    config.reload()
     sent, present, result = run_with_records(
         monkeypatch, short_hits_long_siblings(), 50_000, 1, 6)
     # Six calls, not five: the records' header length sets how many pieces fit under the
@@ -130,6 +134,10 @@ def test_continuation_pieces_go_before_any_ranked_hit(monkeypatch):
 def test_hits_go_from_the_lowest_rank_and_are_counted(monkeypatch):
     """Heavy pressure: fewer hits, the top ones kept, and the prompt says how many
     were left out."""
+    # Tests the window's order of cuts on a deliberately oversized input; the shipped
+    # default top_k is 5.
+    monkeypatch.setenv("ANAM_RETRIEVAL_TOP_K", "10")
+    config.reload()
     sent, present, result = run_with_records(monkeypatch, pathological(), 50_000, 1, 5)
 
     assert all(present)

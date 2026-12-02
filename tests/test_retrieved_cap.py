@@ -2,12 +2,13 @@
 
 Ranked hits were bounded one by one, but each could pull in up to
 ``max_siblings_per_hit`` continuation pieces of the same long message, and nothing
-bounded the block: at the extreme 10 hits x 4 pieces x 5,000 characters, about
+bounded the block: at the extreme, at top_k 10, 10 hits x 4 pieces x 5,000 characters, about
 200,000 characters, past the whole window on retrieval alone. The history window
 logged ``overflowed`` and nothing prevented it.
 
-The cap is ``top_k x embedding.max_input_chars + 1,000`` characters of records (51,000
-today), the figure B6a's derivation of the chat message cap already assumed. Ranked
+The cap is ``top_k x embedding.max_input_chars + 2,000`` characters of records (27,000
+at top_k 5 since 2026-12-01; 52,000 at top_k 10, 51,000 before 3.6's header), the figure
+B6a's derivation of the chat message cap already assumed. Ranked
 hits are never dropped; continuation pieces go first, and what is left out is counted.
 """
 
@@ -46,10 +47,13 @@ def records_part(rendered: str) -> int:
 def test_the_cap_is_b6as_figure_from_live_config():
     assert prompt.retrieved_records_max_chars() == (
         config.retrieval_top_k() * config.embedding_max_input_chars() + 2000)
-    assert prompt.retrieved_records_max_chars() == 52000  # 51,000 before 3.6's header
+    assert prompt.retrieved_records_max_chars() == 27000  # top_k 5; 52,000 at top_k 10
 
 
-def test_a_block_that_would_overflow_is_bounded():
+def test_a_block_that_would_overflow_is_bounded(monkeypatch):
+    # Tests the cap on a deliberately oversized input; the shipped default top_k is 5.
+    monkeypatch.setenv("ANAM_RETRIEVAL_TOP_K", "10")
+    config.reload()
     result = pathological()
     uncapped = sum(len(c.text) * (1 + len(c.siblings)) for c in result.results)
     assert uncapped > 190000, "the construction really would overflow without the cap"
@@ -66,7 +70,7 @@ def test_every_ranked_hit_survives_and_continuations_go_first():
 
     for h in range(1, config.retrieval_top_k() + 1):
         assert f"[record {h} · " in rendered and f"H{h}:" in rendered
-    # Room left after the ten ranked hits is ~1,000 characters: no 5,000-char piece fits.
+    # Room left after the top_k ranked hits is under 2,000 characters: no 5,000-char piece fits.
     assert "continued" not in rendered
 
 
@@ -80,9 +84,12 @@ def test_what_is_left_out_is_counted_not_silently_dropped():
         f"keep these records within their size limit.]")
 
 
-def test_continuations_are_taken_in_rank_order_and_never_skip_a_piece():
+def test_continuations_are_taken_in_rank_order_and_never_skip_a_piece(monkeypatch):
     """With room for some siblings, the top hit's come first, in order, and a later
     piece never appears without the one before it."""
+    # Tests the cap on a deliberately oversized input; the shipped default top_k is 5.
+    monkeypatch.setenv("ANAM_RETRIEVAL_TOP_K", "10")
+    config.reload()
     small = [chunk(f"s{i}", f"piece {i} " + "z" * 3000) for i in range(1, 4)]
     top = chunk("top", "T:" + "x" * 20000, small)
     second = chunk("second", "S:" + "x" * 20000,
