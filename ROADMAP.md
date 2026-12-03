@@ -77,18 +77,22 @@ Built:
   `tests/test_call_timing.py`)
 - [x] Corrections after the response, decision #40 (`f6fc9e0`, `0db0df1`, `a377fd0`;
   `tests/test_correction_jobs.py`)
+- [x] `retrieval.top_k` 5, provisional, after the top_k5 run (`41d4800`;
+  `changelog/2026-12-01-retrieval-top-k-5.md`;
+  `tests/test_config.py::test_retrieval_top_k_states_one_default_in_all_three_places`)
 
 Open:
-- [ ] Notes on or off by default. `notes.enabled = false` in `config/defaults.toml`; the question
-  itself has no record in the repo (unverified).
-- [ ] The retrieval decision (unverified: the repo does not name it; see the backlog's "Retrieval
-  floor calibration" and the smaller `top_k` item).
-- [ ] Run 7. No record of it in the repo (unverified).
+- [ ] Notes on or off by default. `notes.enabled = false` in `config/defaults.toml`; the decision is
+  open in `NOW.md`, "Next, not yet ordered".
+- [ ] The retrieval decision: `top_k` is 5, provisional (checked above); the relevance floor is still
+  uncalibrated (`docs/BACKLOG.md`, "Retrieval floor calibration").
+- [ ] Run 7. Open in `NOW.md`, "Next, not yet ordered", which also names one item of its report (the
+  `supersedes` count against 10).
 - [ ] The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
   (`program/tools/note_texts.py:50`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
   follow-ups).
-- [ ] `/kit/end` waits for pending corrections (`changelog/2026-11-27-corrections-background.md`:
-  "The kit's `/kit/end` does not wait").
+- [ ] `/kit/end` waits for pending corrections. The play kit has had the wait since 2026-12-02, a kit
+  change outside the repo. Not ticked: there is no commit, test or changelog entry in the repo to cite.
 - [ ] Test-suite isolation: 16 tests fail when `ANAM_*` is set (`docs/BACKLOG.md`, test-suite
   isolation item).
 - [ ] Misreporting its own past actions, under decision #23's stage 2 (`docs/BACKLOG.md`, "A

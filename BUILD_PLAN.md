@@ -430,9 +430,9 @@ the wipe, on the pre-wipe build, alongside the eval/probe harnesses.
 ## Deferred — not in this plan
 
 Self-modification + review queue, iMessage (all stages), vision/self-image/
-avatar (blocked on camera hardware — revisit `BUILT.md` and this plan once
-acquired), Working Theories, Interpretation Trace Runtime, Temporal Runtime
-Headers beyond the elapsed-time statement, Web Source Runtime,
+avatar (senses are held until Phase 5 is done — `ROADMAP.md`, "Parked until
+the current phase is done"), Working Theories, Interpretation Trace Runtime,
+Temporal Runtime Headers beyond the elapsed-time statement, Web Source Runtime,
 orchestrator/contradiction-detection agent, public internet exposure.
 
 When any of these get picked up, they get their own planning pass — don't

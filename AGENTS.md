@@ -505,6 +505,8 @@ text (tool descriptions, result texts, refusal texts) counts as Tier 3 and is li
   closing one moves it to `docs/archive/` with its ID, leaving a one-line index entry.
 - A statement of what the system does belongs in a test or in the code; the docs explain why.
 - A status claim cites a commit or a test.
+- A `ROADMAP.md` box is ticked only when the line cites the commit, test or changelog entry that shows
+  the item is built; an open line says how it was found open, or is marked **(unverified)**.
 
 ## Testing
 

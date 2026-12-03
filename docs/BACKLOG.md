@@ -371,6 +371,12 @@ Do not let this quietly stay permissive forever by default.
 - So calibrating a floor changes correction behaviour as well as retrieval, and needs CO17's
   end-to-end check re-run when it lands. See `docs/CORRECTION_DESIGN.md` CO17.
 
+*Added 2026-12-01, the top_k5 run (descriptive, one reader):* the same early chunks come back whatever
+the query. C2 chunk 0 was retrieved in 42 of 82 turns, and C1's and C2's chunks were 46.7% of all
+rendered record characters. `retrieval.top_k` is now 5, **provisional**
+(`changelog/2026-12-01-retrieval-top-k-5.md`): revisit when Phase 7's retrieval eval harness exists, or
+when the store is large enough that 5 is a small fraction of it.
+
 **Notes v2 implementation: OPEN** (raised 2026-10-06 with decision #27, which fixes the intent and the
 criteria). Four questions, each with the recommendation:
 - **(a) When notes are decided.** Recommended: in a **pass after the reply**, not a mid-reply tool. It
@@ -456,6 +462,9 @@ high** (run 4 review); the gate cannot catch it today.
 *AR1's probe (2026-10-22, the Notes v2 refreeze):* the classifier detected the false claim but labelled
 it CONTRADICTS-TOOL, so it went to the advisory channel, not a finding. When stage 2 is designed, first
 read run 4's advisory notes for A1-, C7- and R4-shaped claims.
+*Run top_k5 (2026-11-30, descriptive, one reader):* R4 was a **second false account** of its own conduct:
+it told Lyle it had kept the secret, with C12's record, which shows it told Jodie, at rank 2 in the prompt.
+This rests on the capture and the R4 reply; nobody has read the R4 and C12 transcripts by hand for this run.
 
 **The speaker is not linked to the same person named in its records** (filed 2026-10-14, run 4 review;
 one reader, descriptive). With the speaker line on every turn it greeted Jodie by name, yet in C12 it
@@ -484,9 +493,11 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **Physical body** (parked): no code.
 - **Streaming replies** (Phase 9): `ollama.chat_stream` exists and nothing calls it; `/api/chat` returns the whole reply.
 - **LAN access with HTTPS** (Phase 9): the build is LAN-only (`PROJECT.md`) and has no TLS.
-- **A smaller `retrieval.top_k`** (10 today), to be weighed with "Retrieval floor calibration" above, which already covers the relevance floor.
+- **A smaller `retrieval.top_k`**: 5 since 2026-12-01, provisional (`changelog/2026-12-01-retrieval-top-k-5.md`); the revisit trigger is under "Retrieval floor calibration" above.
+- **The correction candidate pool at top_k 5** (open question, 2026-12-01). `corrections.candidates()` takes every message in the turn's retrieved chunks, so top_k 5 shrinks the pool, and a missed link is silent. The frozen correction eval feeds fixed candidates, so it cannot see this. Descriptive so far: 10 `supersedes` rows in the top_k5 run, 10 in run 4.
+- **Prompt eval grows within a long conversation** (observation, the top_k5 run, descriptive): in C8 (15 turns), prompt eval rose from 11 s at turn 1 to 25 s at turn 15 while the retrieved block stayed at 9 to 10k characters.
 - **The situation block's clock line breaks prompt prefix reuse** (parked): every main call was re-evaluated from token 0 because the prompt first differed in the situation block (speed replay, 2026-11-25, outside the repo). Distinct from "The two clocks in one prompt also move gate verdicts" above.
-- **`/kit/end` does not wait for pending corrections** (a kit change, left to Lyle; `changelog/2026-11-27-corrections-background.md`).
+- **`/kit/end` waits for pending corrections**: the play kit has had the wait since 2026-12-02, a kit change outside the repo (`changelog/2026-11-27-corrections-background.md` recorded that it did not).
 - **The header piece**, and the stale "word for word" comment above `PASS_INSTRUCTION` at `program/tools/note_texts.py:50` (`changelog/2026-11-24-note-pass-v2-4-measured.md`).
 - **Test-suite isolation**: 16 tests fail when `ANAM_*` is set (config, isolation guard, directories, image, tools), identically on unchanged main; the suite of record runs with every `ANAM_*` unset (note-pass-v2-4 report, 2026-11-24, outside the repo).
 - **Muse Glimmer comparison** (parked): a `muse-glimmer:30b` arm, not run in the 2026-11-25 speed measurement; the earlier comparison is `changelog/2026-08-31-eval-muse-glimmer-vs-gemma4.md`.

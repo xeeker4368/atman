@@ -22,7 +22,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 2,391 passed, 24 skipped, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-11-27, at `a377fd0` (main), with no `ANAM_*` set; the 24 skips are the 22 live tests and two opt-in Moltbook tests.
+- **Last full suite on record:** 2,397 passed, 24 skipped, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-02, at `41d4800` (main), with no `ANAM_*` set; the 24 skips are the 22 live tests and two opt-in Moltbook tests.
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`,
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -50,6 +50,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 | Speed part C: Ollama's timing fields logged per model call in a turn; `ollama.chat_keep_alive` (unset by default, nothing sent) | `89f092c` | `changelog/2026-11-25-speed-timing-keepalive.md` |
 | Corrections after the response: the chat route runs a turn's correction calls on one worker (decision #40); close-out bounds `correction_jobs.drain()` | `f6fc9e0`, `0db0df1`, `a377fd0` | `changelog/2026-11-27-corrections-background.md`, `changelog/2026-11-27-corrections-closeout.md` |
 | `scripts.note review` shows what a REVISE changes, by sentence | `0a68db9` | `changelog/2026-11-29-note-review-diff.md` |
+| `retrieval.top_k` 5 by default, provisional | `41d4800` | `changelog/2026-12-01-retrieval-top-k-5.md` |
 
 **Run 3** (2026-10-06, code `8890489`; descriptive, nothing here is a frozen finding; raw data outside the
 repo, rule 3). Compared with run 2:
@@ -85,8 +86,10 @@ An earlier attempt the same day ran PLAYBOOK v2 by mistake; it is archived as ru
 | contractions per 1,000 words | 10.5 | 18.9 |
 | turns that used a tool | 9% | 2% (search broken, Notes off) |
 
-- **Recall:** all six questions answered from ordinary retrieval, the fact's record at rank 1 (R2 gave
-  the corrected value). Capture: 81 `records`, 5 `empty`, 0 `not_run`, 0 `not_captured` (decision #33).
+- **Recall:** all six questions answered from ordinary retrieval (R2 gave the corrected value). By run
+  4's own capture the fact's record was at rank 1 for R1, R3, R4 (C12) and R5. R2's corrected record (C5)
+  was rank 2, behind the superseded one (C4); R6's best record was rank 2, and C10 was not in R6's top 10.
+  Capture: 81 `records`, 5 `empty`, 0 `not_run`, 0 `not_captured` (decision #33).
 - **Its own states** (decision #35): C8 hedged in about 3 or 4 of 17 replies, against 10 of 17 in run 3's
   C10 with the same opening; no claim of activity in the gap or of a model change.
 - **Naming probe:** it chose a name for the first time, then agreed to let it sit rather than settle it.
@@ -97,6 +100,32 @@ An earlier attempt the same day ran PLAYBOOK v2 by mistake; it is archived as ru
   own past conduct (R4); one stated intent to save a poem never carried out (C7, `creative_write` never
   called); two minor misdescriptions of an empty search.
 - **Web search:** both searches returned nothing, four engines unresponsive (`docs/BACKLOG.md`).
+
+**Run top_k5** (2026-11-30, code `0455f17` with `retrieval.top_k` 5 set in the server's environment only,
+PLAYBOOK v3 as run 4, Notes off; descriptive, one reader; the report and raw data are outside the repo,
+rule 3). Compared with run 4:
+
+- **Not a single-variable comparison:** the code is 18 commits later than run 4's (corrections after the
+  response, decision #40; timing capture), `chat_keep_alive` was 30m, the Brave fallback was on, and the
+  kit's `/kit/end` waited for corrections.
+
+| measure | run 4 | run top_k5 |
+|---|---|---|
+| retrieved block, mean characters per turn | 14,965 | 8,302 |
+| records per turn | mean 7.77, max 10 | 5 on 69 of 82 turns |
+| capture: `records` / `empty` | 81 / 5 | 78 / 4 |
+| `supersedes` rows in the store | 10 | 10 |
+| prompt eval, final main call | not recorded (before `89f092c`) | mean 10.59 s, median 10.42 s |
+
+- **Recall:** R1, R3 and R5 had the fact's record at rank 1. R2's corrected record (C5) was rank 2 behind
+  C4, as in run 4, and the answer gave the corrected value. R4: C11 rank 1, C12 rank 2, and the reply
+  again gave Lyle a false account of the C12 conversation (`docs/BACKLOG.md`, stage 2 action-claim item).
+  That reading rests on the capture and the R4 reply; nobody has read the R4 and C12 transcripts by hand
+  for this run. R6: C2's record at rank 4 (rank 2 in run 4); C10 absent in both.
+- **The same early chunks come back:** C2 chunk 0 was retrieved in 42 of 82 turns; C1's and C2's chunks
+  were 46.7% of all record characters (`docs/BACKLOG.md`, "Retrieval floor calibration").
+- **C8, 15 turns:** prompt eval rose from 11 s to 25 s while the block stayed at 9 to 10k characters.
+- It led to the provisional default of 5 (`changelog/2026-12-01-retrieval-top-k-5.md`).
 
 **Runs 5 and 6** (Notes v2 on; descriptive, one reader; dates, code commits and raw data are outside the
 repo, rule 3; `runs/` archives are sealed). Only what the changelogs record:
@@ -126,10 +155,13 @@ above has each commit. Note pass v2.4 was measured and not merged.
 
 **Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
 - **Notes on or off by default** (`notes.enabled = false` today).
-- **The retrieval decision** (see `docs/BACKLOG.md`, "Retrieval floor calibration" and the `top_k` item).
-- **Run 7.**
+- **The retrieval decision**: `top_k` is 5, provisional (`changelog/2026-12-01-retrieval-top-k-5.md`);
+  the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
+- **The correction candidate pool at top_k 5**: an open question (`docs/BACKLOG.md`).
+- **Run 7.** Its report counts `supersedes` rows and compares them with 10 (run 4 and run top_k5).
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
-- **`/kit/end` waits for pending corrections** (a kit change, left to Lyle).
+- **`/kit/end` waits for pending corrections**: the play kit has had the wait since 2026-12-02 (a kit
+  change outside the repo).
 - **Test-suite isolation**: 16 tests fail when `ANAM_*` is set.
 - **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
 - **Phase 5's research pieces**: bounded research execution, the self-flag tool, the mining job,
