@@ -68,6 +68,19 @@ from program import config
 from program.memory import vectors
 from program.ops import store_lock
 
+# The suite runs as if no ANAM_* configuration variable were set in the shell that started
+# it. Every variable `program.config` reads (`ANAM_CONFIG_DIR` and each name in `_ENV_MAP`)
+# is removed here, before anything below resolves a path. Without this, a shell with the
+# path variables set (a play-kit environment) moved the `REAL_*` paths below to wherever
+# those pointed, so the guards stopped watching the repository's own `data/` and
+# `workspace/`, and the isolation tests failed; any other variable (`ANAM_API_PORT`, say)
+# outranked the config files that `tests/test_config.py` checks. Variables `program.config`
+# does not read (`ANAM_NETWATCH_LOG`, `ANAM_MOLTBOOK_LIVE`) are opt-ins for the suite itself
+# and are left alone.
+for _name in ("ANAM_CONFIG_DIR", *config._ENV_MAP):
+    os.environ.pop(_name, None)
+config.reload()
+
 # Captured at import — before any test can patch config.
 REAL_DATA_DIR = str(config.data_dir())
 REAL_CHROMA_DIR = vectors.chroma_path()
