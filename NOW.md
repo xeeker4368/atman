@@ -213,6 +213,11 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 38. Web search's primary source is the Brave Search API; SearXNG is the fallback (order reversed by #39)
 39. SearXNG is web search's primary source, Brave the fallback (merged, `df7c1a0`)
 40. A turn's correction calls run after the chat response (merged, `f6fc9e0`)
+41. Notes are on for future measurement runs
+42. The note pass's approval standard: no plan tied to a relative date
+43. The supersede classifier is left unchanged
+44. Gate flags on replies about the note pass are a known false positive
+45. Measurement plateau: the next experiment is a different model
 
 ## Go-live checklist
 

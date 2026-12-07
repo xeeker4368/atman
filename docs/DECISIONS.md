@@ -610,5 +610,5 @@ it rather than deciding silently.
 
 45. **Measurement plateau: the next experiment is a different model** (decided by Lyle 2026-12-07,
     after run 7). More runs of the same script on the current model are not expected to show anything
-    new: sampling is at temperature 0.35 with no seed, and run 7 was clean. The next experiment runs a
+    new: sampling is at temperature 0.35 with no seed, and run 7 completed without failures (its two gate flags are covered by #44). The next experiment runs a
     different model through the same script and compares it against run 7.
