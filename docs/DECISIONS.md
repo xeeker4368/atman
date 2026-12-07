@@ -608,7 +608,14 @@ it rather than deciding silently.
     the gate's input and invalidate the frozen baseline in `eval/fabrication_gate`.
     `architecture.md` stays unchanged.
 
-45. **Measurement plateau: the next experiment is a different model** (decided by Lyle 2026-12-07,
-    after run 7). More runs of the same script on the current model are not expected to show anything
-    new: sampling is at temperature 0.35 with no seed, and run 7 completed without failures (its two gate flags are covered by #44). The next experiment runs a
-    different model through the same script and compares it against run 7.
+45. **Diminishing returns are a recorded judgment, not a default** (decided by Lyle 2026-12-07, after
+    run 7). The current model stays. When successive trials on an item each gain only a little
+    relative to the failure rate the item has reached and to what a trial costs, Lyle decides whether
+    to stop tuning it. The decision is recorded with the rate, the gain per trial, and the smallest
+    change the measurement could detect (a run has about 56 turns, so one turn is about 2 points, and
+    a smaller change cannot be seen in a single run). Stopping is acceptance at a measured level, not
+    a claim that nothing more is possible: the item is reopened if the model, the prompt, the
+    retrieval listing or the gate changes. 'It's the model' is not a reason to stop. The problems
+    seen in runs 6 and 7 (unwarranted retractions of correct memory, loose claims about how memory
+    works, gate flags on note-pass replies) stay open and are worked on in the system: the prompt,
+    the retrieval listing, the gate and stage 2.

@@ -217,7 +217,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 42. The note pass's approval standard: no plan tied to a relative date
 43. The supersede classifier is left unchanged
 44. Gate flags on replies about the note pass are a known false positive
-45. Measurement plateau: the next experiment is a different model
+45. Diminishing returns are a recorded judgment by Lyle; the current model stays
 
 ## Go-live checklist
 
