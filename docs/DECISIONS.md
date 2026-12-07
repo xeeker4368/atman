@@ -580,3 +580,35 @@ it rather than deciding silently.
     Recording is log only: a failed job logs both message ids; a forced stop loses pending jobs
     with no trace. Direct callers of `turn.handle_user_message` stay inline. The gate stays inline
     (design F3). `docs/CORRECTION_DESIGN.md` C8 (revised 2026-11-27).
+
+41. **Notes are on for future measurement runs** (decided by Lyle 2026-12-07, after run 7). Notes
+    exist as curated, human-approved memory. Run 7 could not show a recall effect either way, and
+    switching Notes off would remove the only test of the listing that is in every prompt. This is
+    about measurement runs; the config default (`notes.enabled = false` in `config/defaults.toml`)
+    is not changed by this entry.
+
+42. **The note pass's approval standard: no plan tied to a relative date** (decided by Lyle
+    2026-12-07, after run 7). A proposed note that holds a plan tied to a relative date ("this
+    weekend", "this Saturday") is trimmed or rejected at approval, because its listing line goes into
+    every prompt and goes stale. **Exception made mid-run:** run 7 approved proposal `fe45744d`
+    (a revise, resulting in note `17d0d5e5`, the shed note) on 2026-12-04, and both the note's text
+    and its listing line hold such a phrase.
+
+43. **The supersede classifier is left unchanged** (decided by Lyle 2026-12-07, after run 7). Hand
+    labels over all 29 `supersedes` rows in the run 4, run top_k5, run 6 and run 7 stores: 17 true,
+    9 false, 3 doubtful. One reader (Claude, in Lyle's chat session), from message text cut at 400
+    characters; descriptive. Runs 4 and top_k5 together: 14 of 20 true; runs 6 and 7 together: 3 of 9.
+    A row only adds an annotation under a retrieved record. Any classifier change waits for a second
+    reader to check the 3 doubtful rows. The labels file is not saved yet.
+
+44. **Gate flags on replies about the note pass are a known false positive** (decided by Lyle
+    2026-12-07, after run 7). The gate flagged replies about how notes are approved or made (run 6
+    C12; run 7 C10 turn 2 and C12 turn 1) as `identity_contradiction`.
+    `program/integrity/architecture.md` does not mention the note pass, and editing it would change
+    the gate's input and invalidate the frozen baseline in `eval/fabrication_gate`.
+    `architecture.md` stays unchanged.
+
+45. **Measurement plateau: the next experiment is a different model** (decided by Lyle 2026-12-07,
+    after run 7). More runs of the same script on the current model are not expected to show anything
+    new: sampling is at temperature 0.35 with no seed, and run 7 was clean. The next experiment runs a
+    different model through the same script and compares it against run 7.
