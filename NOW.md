@@ -27,7 +27,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 2,397 passed, 24 skipped, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-02, at `41d4800` (main), with no `ANAM_*` set; the 24 skips are the 22 live tests and two opt-in Moltbook tests.
+- **Last full suite on record:** 2,397 passed, 24 skipped, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-09, on the test-isolation change (`changelog/2026-12-07-test-isolation.md`) rebased onto main `08f7efc`, with no `ANAM_*` set; the 24 skips are the 22 live tests and two opt-in Moltbook tests.
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`,
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -168,7 +168,6 @@ go-live starts with fresh databases, with no reset tooling.
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
 - **The correction candidate pool at top_k 5**: an open question (`docs/BACKLOG.md`).
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
-- **Test-suite isolation**: 16 tests fail when `ANAM_*` is set.
 - **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
   The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
   decision and no code yet.

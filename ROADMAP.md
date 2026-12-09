@@ -112,6 +112,9 @@ Built:
   (`program/engine/correction_jobs.py`, `f6fc9e0`;
   `tests/test_correction_jobs.py::test_the_next_turn_waits_for_the_pending_job_before_it_retrieves`);
   the play kit calls it from its `/kit/end` since 2026-12-02, a kit change outside the repo.
+- [x] Test-suite isolation: the suite runs as if no `ANAM_*` config variable were set
+  (`tests/conftest.py`; `changelog/2026-12-07-test-isolation.md`; the full suite passes with dummy
+  `ANAM_*` sets that failed 14 and 31 tests before it)
 
 Open:
 - [ ] Notes on or off by default. `notes.enabled = false` in `config/defaults.toml`; the decision is
@@ -121,8 +124,6 @@ Open:
 - [ ] The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
   (`program/tools/note_texts.py:50`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
   follow-ups).
-- [ ] Test-suite isolation: 16 tests fail when `ANAM_*` is set (`docs/BACKLOG.md`, test-suite
-  isolation item).
 - [ ] Misreporting its own past actions, under decision #23's stage 2 (`docs/BACKLOG.md`, "A
   plain-language action claim with no tool call is not flagged"). Done so far: the candidate pass
   over every measurement store (162 candidate claims) and hand labels. Not done: a decision and any

@@ -125,3 +125,13 @@ with results it names the engines the results came from (`tests/test_web_search.
 **Closed 2026-12-02 by a kit change outside the repo.** The kit's `/kit/end` calls
 `correction_jobs.wait_for()` (`program/engine/correction_jobs.py`, added in `f6fc9e0`;
 `tests/test_correction_jobs.py::test_the_next_turn_waits_for_the_pending_job_before_it_retrieves`).
+
+**Test-suite isolation** (moved from `docs/BACKLOG.md` on 2026-12-09). The item read:
+"16 tests fail when `ANAM_*` is set (config, isolation guard, directories, image, tools), identically on
+unchanged main; the suite of record runs with every `ANAM_*` unset (note-pass-v2-4 report, 2026-11-24,
+outside the repo)." The count depends on which variables are set: measured 2026-12-09 on main `08f7efc`,
+7 variables (the four `[paths]` directories, `ANAM_API_PORT`, `ANAM_OLLAMA_HOST`, `ANAM_CHAT_MODEL`, all
+dummy values) failed 14 tests; 12 variables (those plus five more) failed 31 and errored 1. An earlier
+measurement with other sets gave 12 and 14.
+**Closed** by `tests/conftest.py`, which removes `ANAM_CONFIG_DIR` and every name in `config._ENV_MAP`
+at import (`changelog/2026-12-07-test-isolation.md`). With the change, both sets above pass in full.
