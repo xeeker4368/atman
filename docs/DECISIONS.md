@@ -4,7 +4,7 @@ Moved out of `NOW.md` on 2026-10-06 (docs sync), unchanged except for this headi
 cross-references to the backlog, which is now `docs/BACKLOG.md`. `NOW.md` keeps a one-line index.
 
 Every architectural and scope decision, as decided. Entries 1 to 19 were written before code existed
-(`e46ae7a` has 19); entries 20 to 32 were added during the build. CC should
+(`e46ae7a` has 19); entries 20 to 46 were added during the build. CC should
 treat every line here as DECIDED — implement against it, don't relitigate
 it. If a task seems to require deviating from one of these, stop and flag
 it rather than deciding silently.
@@ -619,3 +619,9 @@ it rather than deciding silently.
     seen in runs 6 and 7 (unwarranted retractions of correct memory, loose claims about how memory
     works, gate flags on note-pass replies) stay open and are worked on in the system: the prompt,
     the retrieval listing, the gate and stage 2.
+
+46. **Go-live starts with fresh databases, and no reset tooling is built** (decided by Lyle
+    2026-12-08). No go-live reset command, wipe command or verify-clean step is built; Phase 10's
+    reset and wipe tasks are removed from `BUILD_PLAN.md` and `ROADMAP.md`.
+    `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface` asserts that no such surface exists.
+    This entry does not change the text of #16.

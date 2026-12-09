@@ -21,6 +21,11 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   execution, the self-flag tool, periodic mining. **Not started:** Phases 6 to 10.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
+- **Built, and added to `ROADMAP.md` on 2026-12-08** (it did not list them): retrieval capture per turn (#33), piece 3.5's turn locks
+  and store lock, vector repair, the operator scripts, the leak check and hooks, tool receipts, the classifier budget
+  measure, and the soul states sentence (#35). `ROADMAP.md` cites each.
+- **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
+  ported.
 - **HEAD:** see `git log`.
 - **Last full suite on record:** 2,397 passed, 24 skipped, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-02, at `41d4800` (main), with no `ANAM_*` set; the 24 skips are the 22 live tests and two opt-in Moltbook tests.
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`,
@@ -151,19 +156,22 @@ pre-run-4 batch (`c306042`), run 4 (reviewed), and `cc/post-run-4` (this record,
 approval sentence; runs 5 and 6, both reviewed; the Brave fallback, switched on in Lyle's `local.toml`
 (`[search] fallback = "brave"`, Lyle 2026-10-22; the default stays `"none"`); timing capture and
 `chat_keep_alive`; corrections after the response; the revise diff in `scripts.note review`. The table
-above has each commit. Note pass v2.4 was measured and not merged.
+above has each commit. Note pass v2.4 was measured and not merged. Run 7 (2026-12-04; its report is
+outside the repo) led to decisions #41 to #45 and the run 6 and 7 entries in `docs/BACKLOG.md`; its
+store holds 5 of decision #43's 29 `supersedes` rows. The play kit's `/kit/end` waits for pending
+corrections since 2026-12-02 (`correction_jobs.wait_for()`, `f6fc9e0`). Decision #46 (2026-12-08):
+go-live starts with fresh databases, with no reset tooling.
 
 **Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
 - **Notes on or off by default** (`notes.enabled = false` today).
 - **The retrieval decision**: `top_k` is 5, provisional (`changelog/2026-12-01-retrieval-top-k-5.md`);
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
 - **The correction candidate pool at top_k 5**: an open question (`docs/BACKLOG.md`).
-- **Run 7.** Its report counts `supersedes` rows and compares them with 10 (run 4 and run top_k5).
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
-- **`/kit/end` waits for pending corrections**: the play kit has had the wait since 2026-12-02 (a kit
-  change outside the repo).
 - **Test-suite isolation**: 16 tests fail when `ANAM_*` is set.
 - **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
+  The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
+  decision and no code yet.
 - **Phase 5's research pieces**: bounded research execution, the self-flag tool, the mining job,
   propose-vs-execute authorization, source trace collection, then the phase gate.
 
@@ -218,17 +226,17 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 43. The supersede classifier is left unchanged
 44. Gate flags on replies about the note pass are a known false positive
 45. Diminishing returns are a recorded judgment by Lyle; the current model stays
+46. Go-live starts with fresh databases; no reset tooling
 
 ## Go-live checklist
 
 Every line is from `BUILD_PLAN.md` Phase 10 or from an open item in `docs/BACKLOG.md`. Only the Docker memory cap is ticked; nothing else here is done.
 
-- [ ] Full database wipe executed and verified (decision #16; Phase 10). Phase 10's checkpoint says to confirm with Lyle before executing it.
-- [ ] Go-live reset command built and tested (Phase 10, Tier 3).
+- [ ] Go-live starts on fresh databases (decision #46; no reset or wipe tooling). Phase 10's checkpoint says to confirm with Lyle before go-live starts.
 - [ ] `soul.md` final wording pass (Phase 10, Tier 3, Opus).
 - [ ] Final model temperature (Phase 10).
-- [ ] All eval and probe harnesses run against the final pre-wipe build (Phase 10).
-- [ ] Pre-go-live scripted soak test, before the wipe (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships").
+- [ ] All eval and probe harnesses run against the final build before go-live (Phase 10).
+- [ ] Pre-go-live scripted soak test, before go-live (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships").
 - [ ] Final launch config/profile (Phase 10).
 - [ ] Rotate the Moltbook API key before Phase 8; it was pasted unredacted into chat once. *(Lyle, 2026-10-04.)*
 - [x] Cap Docker memory for the SearXNG container. *(Lyle, 2026-10-04.)* Done 2026-10-16: `mem_limit` 512m on core, 128m on valkey, confirmed with `docker inspect`.

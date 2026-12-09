@@ -7,12 +7,12 @@ finish line. The entity has no name; "Anam" is the substrate.
 
 ## Run it
 
-- Python 3.14 virtualenv at `venv/`; dependencies in `requirements.txt` (unpinned).
+- Python 3.14 virtualenv at `venv/`; direct dependencies pinned in `requirements.txt`, the full set in `requirements.lock`.
 - Backend: `./start.sh` (loopback only; `--lan` binds all interfaces) or `python run_server.py [--debug] [--port N]`.
   It refuses to start without `auth.session_secret` (at least 32 characters): set `ANAM_AUTH_SESSION_SECRET` or
   `config/local.toml` (see `config/local.example.toml`). Startup creates and migrates the databases under `data/`.
 - Needs Ollama (chat and embedding models), and optionally a local SearXNG and ComfyUI (`ops/`).
-- There is no frontend yet.
+- The chat page is served at `/` (a no-build static page, decision #31; `program/api/static/`). There is no admin panel yet.
 
 ## Test and lint
 
@@ -23,7 +23,7 @@ finish line. The entity has no name; "Anam" is the substrate.
 ## Scripts (`scripts/`)
 
 - **Operator tools, run against the real store:** `backup.py`, `close_idle_conversations.py`, `note.py`,
-  `reconcile_vectors.py`, `set_password.py`, `write_journal.py`.
+  `reconcile_vectors.py`, `set_password.py`, `write_journal.py`; `brave_usage.py` (read-only, the month's Brave calls).
 - **Before a push:** `leak_check.py` scans a commit range's diffs and messages against patterns kept outside the
   repository (`docs/GIT_WORKFLOW.md`); it reads git only.
 - **Setup:** `seed_dataset.py` (a small corpus for a scratch store).

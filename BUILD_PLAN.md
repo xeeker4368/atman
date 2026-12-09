@@ -215,7 +215,7 @@ confirmed against a live SearXNG response, not just a mocked test.
 
 ## Phase 3 — Memory Integrity
 
-Status: done at stage 1, flag-only (`docs/DECISIONS.md` #23, 2026-09-18; stage 2, block-and-regenerate, is not taken). Gate, correction classifier, both frozen eval sets and retrieval that annotates superseded records are built (`BUILT.md` "Memory integrity", "Correction / supersession"). Open: CO10.2 and PN9 (`NOW.md` backlog); the person-corrects-entity call is built and off (`config/defaults.toml`, `corrections.person_corrects_entity = false`).
+Status: done at stage 1, flag-only (`docs/DECISIONS.md` #23, 2026-09-18; stage 2, block-and-regenerate, is not taken; for stage 2 only a candidate pass over the measurement stores and hand labels exist, with no decision and no code, `docs/BACKLOG.md`). Gate, correction classifier, both frozen eval sets and retrieval that annotates superseded records are built (`BUILT.md` "Memory integrity", "Correction / supersession"). Open: CO10.2 and PN9 (`NOW.md` backlog); the person-corrects-entity call is built and off (`config/defaults.toml`, `corrections.person_corrects_entity = false`).
 
 Goal: the system can catch and handle its own errors about itself.
 
@@ -265,7 +265,7 @@ build from here rather than assuming the plan continues in one sitting.
 
 ## Phase 5 — Research & Reflection
 
-Status: in progress. Built: reflection journal, read-only Moltbook tools (off by default), Notes pieces 1 to 8 (dark, `notes.enabled = false`; pieces 1 to 8 are in `BUILT.md` "Notes (Phase 5)"), and Notes v2, merged (`054ae7c`; the pass at close replaces `note_propose`; passes v2.1 to v2.3 `3e81e91`, `6bf7433`, `5196d41`; the revise diff in `scripts.note review` `0a68db9`; v2.4 measured and not merged, `changelog/2026-11-24-note-pass-v2-4-measured.md`). Also built in this phase: web search with SearXNG primary and the Brave fallback (decision #39, `df7c1a0`), Ollama timing capture and `chat_keep_alive` (`89f092c`), and corrections after the response (decision #40, `f6fc9e0`). Not built: bounded research execution, the self-flag tool, the mining job, propose-vs-execute authorization for research, source trace collection (no research code in `program/`; `tests/test_db.py` asserts there is no `research_candidates` table; no `allow_*` flag exists). The phase gate has not been run. Notes' ship gate failed on CO15 (`NOW.md` backlog, `docs/CORRECTION_DESIGN.md` CO17).
+Status: in progress. Built: reflection journal, read-only Moltbook tools (off by default), Notes pieces 1 to 8 (dark, `notes.enabled = false`; pieces 1 to 8 are in `BUILT.md` "Notes (Phase 5)"), and Notes v2, merged (`054ae7c`; the pass at close replaces `note_propose`; passes v2.1 to v2.3 `3e81e91`, `6bf7433`, `5196d41`; the revise diff in `scripts.note review` `0a68db9`; v2.4 measured and not merged, `changelog/2026-11-24-note-pass-v2-4-measured.md`). Also built in this phase: web search with SearXNG primary and the Brave fallback (decision #39, `df7c1a0`), Ollama timing capture and `chat_keep_alive` (`89f092c`), corrections after the response (decision #40, `f6fc9e0`), and retrieval captured per turn (decision #33, migration 9, `c306042`). Not built: bounded research execution, the self-flag tool, the mining job, propose-vs-execute authorization for research, source trace collection (no research code in `program/`; `tests/test_db.py` asserts there is no `research_candidates` table; no `allow_*` flag exists). The phase gate has not been run. Notes' ship gate failed on CO15 (`NOW.md` backlog, `docs/CORRECTION_DESIGN.md` CO17).
 
 | Task | Tier | Model |
 |---|---|---|
@@ -373,19 +373,17 @@ a human can actually verify by looking at it.
 
 ## Phase 10 — Go-Live Readiness
 
-Status: not started. No go-live reset command exists (`tests/test_seed.py::test_there_is_no_wipe_or_reset_surface` asserts the seed module has none); the checklist is in `NOW.md`.
+Status: not started. Go-live starts with fresh databases, with no reset or wipe tooling (decision #46, Lyle 2026-12-08), so the reset command and the wipe execution are no longer tasks; `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface` asserts the seed module has no such surface. The checklist is in `NOW.md`.
 
 *(Deliberately sequenced after UI, per your instruction — go-live isn't
 meaningful until the full system, UI included, is actually usable.)*
 
 | Task | Tier | Model |
 |---|---|---|
-| Go-live reset command | **3** | Sonnet |
 | Final model temperature | 2 | Sonnet |
 | `soul.md` and `operational.md` final wording pass (two authored files since decision #25) | **3** | **Opus** |
-| Full database wipe execution (decision #16 — no partial-preservation exception) | **3** | Sonnet |
 | Final launch config/profile | 1 | Sonnet |
-| Run all eval/probe harnesses against the final pre-wipe build | 0 | Sonnet |
+| Run all eval/probe harnesses against the final build before go-live | 0 | Sonnet |
 | **Pre-go-live soak test** (see below) | 1 | Sonnet |
 
 **Required: a soak test immediately before go-live**, run once the bug-fix queue
@@ -421,9 +419,10 @@ pass** should be added as its own separate checklist line — not a substitute f
 scripted one and not a merge with it. Real use is the only thing that exercises
 what a script's author did not think to send.
 
-**Checkpoint:** this is the point of no return for this build's test data.
-Confirm explicitly with Lyle before executing the wipe. The soak runs **before**
-the wipe, on the pre-wipe build, alongside the eval/probe harnesses.
+**Checkpoint:** go-live starts on fresh databases (decision #46), and none of this
+build's test data is carried into them. Confirm explicitly with Lyle before go-live
+starts. The soak runs **before** go-live, on the final build and against the test
+data, alongside the eval/probe harnesses.
 
 ---
 

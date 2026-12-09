@@ -118,3 +118,10 @@ Prompt-facing text, Tier 2. **Priority: medium**, as it sits on every failed sea
 returned anything, names the ones that failed, and says this is not a finding that the web has nothing;
 with results it names the engines the results came from (`tests/test_web_search.py`). Changelog
 `changelog/2026-10-19-web-search-note.md`.
+
+**`/kit/end` waits for pending corrections** (moved from `docs/BACKLOG.md` on 2026-12-08). The item read:
+"the play kit has had the wait since 2026-12-02, a kit change outside the repo
+(`changelog/2026-11-27-corrections-background.md` recorded that it did not)."
+**Closed 2026-12-02 by a kit change outside the repo.** The kit's `/kit/end` calls
+`correction_jobs.wait_for()` (`program/engine/correction_jobs.py`, added in `f6fc9e0`;
+`tests/test_correction_jobs.py::test_the_next_turn_waits_for_the_pending_job_before_it_retrieves`).
