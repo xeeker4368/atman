@@ -130,14 +130,18 @@ Open:
   plain-language action claim with no tool call is not flagged"). Done so far: the candidate pass
   over every measurement store (162 candidate claims) and hand labels. Not done: a decision and any
   code (`docs/BACKLOG.md`, "Stage 2 action-claim design").
-- [ ] **[before go-live]** Bounded research execution: the entity runs it when asked, and its sources are recorded.
+- [ ] **[before go-live]** Bounded research execution: the entity runs it when asked, and each run records only
+  the sources it used (full trace collection stays after go-live; see the source trace line below).
   There is no research code in `program/`, and
   `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates`
   table.
-- [ ] The self-flag tool and the mining job (no research code in `program/`, as above).
+- [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
+  machinery (no research code in `program/`, as above).
 - [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
   `config/defaults.toml` or `program/settings/permissions.py`.
 - [ ] **[after go-live]** Source trace collection, and the ingestion blocklist for trace files (no code in `program/`).
+  Full trace collection stays after go-live; the bounded research line above records only the
+  sources each run used.
 - [ ] **[after go-live]** The phase gate. It needs a real research task, and none can run without research execution.
 
 ## Phase 6: Scheduling (not started)
