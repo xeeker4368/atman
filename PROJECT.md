@@ -75,6 +75,8 @@ attribution, eval/probe harnesses, go-live hardening.
 - **iMessage** integration, all stages.
 - **Vision, self-image, avatar/self-representation** — deferred by
   decision; revisit after the current phase.
+  *Uploaded images (described by the model at upload time) are in scope
+  before go-live: `docs/DECISIONS.md` #47 (2026-12-15).*
 - **Public internet exposure.** LAN-only for this build.
 - Working Theories, Interpretation Trace Runtime, Temporal Runtime Headers
   (beyond the elapsed-time statement — see `GUIDANCE.md`), Web Source

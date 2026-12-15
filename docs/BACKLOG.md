@@ -10,6 +10,10 @@ Interpretation Trace Runtime, Temporal Runtime Headers (beyond the
 elapsed-time statement), Web Source Runtime, orchestrator/contradiction-
 detection agent, public internet exposure.
 
+*Uploaded images and documents are in scope before go-live (`docs/DECISIONS.md` #47, 2026-12-15):
+an uploaded image is described by the model at upload time. The vision baseline above stays
+deferred otherwise.*
+
 **Ingested files have no archive presence** (INGESTION_DESIGN O4, 2026-09-08).
 The `artifacts` table lives in `working.db` only, because `migrations.py` says
 the archive's shape is frozen and *"if a change seems to require altering the
@@ -489,7 +493,7 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **Voice** (parked): no code.
 - **Phone as first body** (parked): no code.
 - **Pi 4 endpoint** (parked): no code.
-- **Avatar** (parked): beside vision and self-image at the top of this file.
+- **Avatar** (parked): beside vision and self-image at the top of this file. (Uploaded images: decision #47.)
 - **Physical body** (parked): no code.
 - **Streaming replies** (Phase 9): `ollama.chat_stream` exists and nothing calls it; `/api/chat` returns the whole reply.
 - **LAN access with HTTPS** (Phase 9): the build is LAN-only (`PROJECT.md`) and has no TLS.

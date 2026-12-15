@@ -4,7 +4,7 @@ Moved out of `NOW.md` on 2026-10-06 (docs sync), unchanged except for this headi
 cross-references to the backlog, which is now `docs/BACKLOG.md`. `NOW.md` keeps a one-line index.
 
 Every architectural and scope decision, as decided. Entries 1 to 19 were written before code existed
-(`e46ae7a` has 19); entries 20 to 46 were added during the build. CC should
+(`e46ae7a` has 19); entries 20 to 47 were added during the build. CC should
 treat every line here as DECIDED — implement against it, don't relitigate
 it. If a task seems to require deviating from one of these, stop and flag
 it rather than deciding silently.
@@ -625,3 +625,23 @@ it rather than deciding silently.
     reset and wipe tasks are removed from `BUILD_PLAN.md` and `ROADMAP.md`.
     `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface` asserts that no such surface exists.
     This entry does not change the text of #16.
+
+47. **Uploads of images and documents are in scope before go-live, and the entity may refer to them
+    in later conversations** (DECIDED by Lyle 2026-12-15).
+    - **Amends #11** without editing its text. In scope now: images, PDF and text files. Office
+      files only if cheap. OCR and audio stay deferred until after go-live.
+    - **Supplements #17**, which is silent on uploads: every user may upload.
+    - **Visibility:** an upload is visible to every user, consistent with #20. Every upload records
+      its owner, the uploader, so it is known who created it. The record header shown to the entity
+      names the uploader and the filename.
+    - **Images:** the model writes a description at upload time. The description is indexed as a new
+      kind with its own `source_type` and trust `secondhand`, and is labelled as the model's
+      description, naming the model as its author and the uploader. The original image is sent to
+      the model on the upload turn, or when the entity asks for it, not on every later turn. A
+      description is written once; a correction is a new record, never an edit.
+    - **The turn says a file was just uploaded.** This means linking an upload to a conversation or
+      a message.
+    - **Uploaded text is data, not instructions,** and the prompt says so explicitly. That statement
+      is prompt-facing, so the fabrication gate is re-measured after it lands.
+    - **UI:** a file picker beside the text box, using the existing `/api/upload`.
+    - **#46 applies:** nothing uploaded before go-live carries over.

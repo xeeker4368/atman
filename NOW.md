@@ -226,6 +226,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 44. Gate flags on replies about the note pass are a known false positive
 45. Diminishing returns are a recorded judgment by Lyle; the current model stays
 46. Go-live starts with fresh databases; no reset tooling
+47. Uploads of images and documents are in scope before go-live (amends #11, supplements #17)
 
 ## Go-live checklist
 

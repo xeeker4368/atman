@@ -10,6 +10,8 @@ How to read it:
   `program/`, or a record that names the item as open. A line that could not be confirmed open is
   marked **(unverified)**.
 - **Verified** against `main` at `2b30710` on 2026-12-08.
+- **[before go-live]** and **[after go-live]** mark Lyle's split of the open work (2026-12-15; uploads
+  are decision #47). An open line with neither does not fit that split and is undecided.
 - **Nothing from `reference/old-anam/` is ported.** It is reference only (`AGENTS.md`, "The reference
   folder"); where it has a working version of an open item, that item is still open here.
 
@@ -33,9 +35,9 @@ How to read it:
 - [x] Piece 3.5, lifecycle and concurrency: one turn at a time per conversation
   (`program/engine/turn_locks.py`), atomic close and save, vector repair and the recovery drain,
   the store lock (`program/ops/store_lock.py`) (`c676888`; `tests/test_lifecycle.py`)
-- [ ] **Owed:** the Restore CLI (atomic, verified), Tier 3. Not built: `program/ops/backup.py`
+- [ ] **[before go-live]** **Owed:** the Restore CLI (atomic, verified), Tier 3. Not built: `program/ops/backup.py`
   says "Restore is not here and is not stubbed".
-- [ ] **Owed:** the loopback check, moved to Phase 9. No admin route exists to mount it on
+- [ ] **[after go-live]** **Owed:** the loopback check, moved to Phase 9. No admin route exists to mount it on
   (`program/api/routes/` has auth, chat, conversations, health, ui and upload).
 
 ## Phase 2: Tools
@@ -128,67 +130,78 @@ Open:
   plain-language action claim with no tool call is not flagged"). Done so far: the candidate pass
   over every measurement store (162 candidate claims) and hand labels. Not done: a decision and any
   code (`docs/BACKLOG.md`, "Stage 2 action-claim design").
-- [ ] Bounded research execution, the self-flag tool, the mining job. There is no research code
-  in `program/`, and `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no
-  `research_candidates` table.
-- [ ] Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
+- [ ] **[before go-live]** Bounded research execution: the entity runs it when asked, and its sources are recorded.
+  There is no research code in `program/`, and
+  `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates`
+  table.
+- [ ] The self-flag tool and the mining job (no research code in `program/`, as above).
+- [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
   `config/defaults.toml` or `program/settings/permissions.py`.
-- [ ] Source trace collection, and the ingestion blocklist for trace files (no code in `program/`).
-- [ ] The phase gate. It needs a real research task, and none can run without research execution.
+- [ ] **[after go-live]** Source trace collection, and the ingestion blocklist for trace files (no code in `program/`).
+- [ ] **[after go-live]** The phase gate. It needs a real research task, and none can run without research execution.
 
 ## Phase 6: Scheduling (not started)
 
-- [ ] The scheduler core: background model work never overlaps a turn, and turns take priority.
+- [ ] **[after go-live]** The scheduler core: background model work never overlaps a turn, and turns take priority.
   `tests/test_no_person_present.py::test_b5_did_not_build_a_session_mode` asserts there is no
   session mode.
-- [ ] launchd automation for the scheduler (no plist or launchd code in the repo)
-- [ ] Confirm the `allow_*` flags gate exactly the unattended path (no `allow_*` flag exists)
+- [ ] **[after go-live]** launchd automation for the scheduler (no plist or launchd code in the repo)
+- [ ] **[after go-live]** Confirm the `allow_*` flags gate exactly the unattended path (no `allow_*` flag exists)
 
 ## Phase 7: Eval and observability (not started)
 
 `eval/` holds only `fabrication_gate` and `corrections`, so these four are open:
 
-- [ ] Retrieval eval harness
-- [ ] Behavioural probe harness
-- [ ] Raw-gemma control arm
+- [ ] **[before go-live]** Retrieval eval harness
+- [ ] **[before go-live]** Behavioural probe harness
+- [ ] **[before go-live]** Raw-gemma control arm, with its day-zero baseline captured
 - [ ] Backend test-suite coverage pass (unverified)
 
 ## Phase 8: Moltbook (not started)
 
-- [ ] Rotate the Moltbook API key first (`NOW.md` go-live checklist, Lyle 2026-10-04)
-- [ ] Posting behind the enabled and approval-required toggle, decision #12.
+- [ ] **[before go-live]** Rotate the Moltbook API key first (`NOW.md` go-live checklist, Lyle 2026-10-04)
+- [ ] **[before go-live]** Posting behind the enabled and approval-required toggle, decision #12.
   `tests/test_moltbook.py::test_the_module_never_reads_the_key` shows no posting path reads a key.
-- [ ] Rate limit, a hard ceiling of posts per day (no code)
-- [ ] A frozen gate case of NP3's shape, if posting is the first approval-gated tool
+- [ ] **[before go-live]** Rate limit, a hard ceiling of posts per day (no code)
+- [ ] **[before go-live]** A frozen gate case of NP3's shape, if posting is the first approval-gated tool
   (`BUILD_PLAN.md` Phase 8 obligation)
 
 ## Phase 9: Frontend and UI (in progress)
 
 - [x] Chat page, first version (`8b0f45b`; `tests/test_web_ui.py`). **Still rough**, and what is
   rough is not yet itemised.
-- [ ] Admin settings panel plus the loopback gate (no admin route)
-- [ ] Save button, and the check/verify button framework (no admin route)
-- [ ] Moltbook capability toggles (no admin route)
+- [ ] **[before go-live]** UI styling pass: make the page look less blocky and less like a developer tool, with no
+  new features (Lyle, 2026-12-15; nothing styled since `8b0f45b`).
+- [ ] **[after go-live]** Admin settings panel plus the loopback gate (no admin route)
+- [ ] **[after go-live]** Save button, and the check/verify button framework (no admin route)
+- [ ] **[after go-live]** Moltbook capability toggles (no admin route)
 - [ ] Mobile pass. `app.css` has a `max-width: 700px` rule; the device test the phase gate asks
   for has not been done (unverified).
-- [ ] Notes review UI. None exists: no notes route, and the page's JS and HTML never mention
+- [ ] **[after go-live]** Notes review UI. None exists: no notes route, and the page's JS and HTML never mention
   notes. Review is `scripts.note` only.
-- [ ] Streaming replies. `ollama.chat_stream` exists and nothing calls it.
-- [ ] LAN access with HTTPS (no TLS code in `program/`)
+- [ ] **[after go-live]** Streaming replies. `ollama.chat_stream` exists and nothing calls it.
+- [ ] **[after go-live]** LAN access with HTTPS (no TLS code in `program/`)
+
+## Uploads (decision #47)
+
+- [ ] **[before go-live]** Uploads of images, PDF and text files, which the entity may refer to in later
+  conversations (decision #47, Lyle 2026-12-15). Open: `program/api/routes/upload.py` and
+  `program/artifacts/ingest.py` exist, but the `artifacts` table has no link to a conversation or
+  message, nothing writes an image description, and the chat page has no file picker.
 
 ## Phase 10: Go-live readiness (not started)
 
 Go-live starts with fresh databases, and no reset or wipe tooling is built (decision #46, Lyle
 2026-12-08). `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface` asserts there is none.
 
-- [ ] `soul.md` and `operational.md` final wording pass
-- [ ] Final model temperature
-- [ ] Final launch config
-- [ ] All eval and probe harnesses against the final build before go-live
-- [ ] Scripted soak test, then a human-driven soak
-- [ ] B22: `archive.db` has no triggers (`docs/BACKLOG.md`, "B22")
-- [ ] A tested restore (the Restore CLI is not built)
-- [ ] Moltbook key rotation (the same item as Phase 8's first line)
+- [ ] **[before go-live]** `soul.md` and `operational.md` final wording pass
+- [ ] **[before go-live]** Final model temperature
+- [ ] **[before go-live]** Final launch config
+- [ ] **[before go-live]** All eval and probe harnesses against the final build before go-live
+- [ ] **[before go-live]** Scripted soak test, then a human-driven soak
+- [ ] **[before go-live]** B22: `archive.db` has no triggers (`docs/BACKLOG.md`, "B22")
+- [ ] **[before go-live]** A tested restore (the Restore CLI is not built)
+- [ ] **[before go-live]** Moltbook key rotation (the same item as Phase 8's first line)
 - [x] Docker memory cap for SearXNG, done 2026-10-16 (recorded in `NOW.md` by `aa4fa1c`; confirmed
   by Lyle with `docker inspect`)
 
@@ -199,7 +212,8 @@ None of these is built.
 - **With a backlog line:** the ones with a `docs/BACKLOG.md` line say so.
 - **Lyle's list only:** the rest are from Lyle's list and have no other record in the repo.
 
-- [ ] Image input: the entity sees an image attached to a turn (`docs/BACKLOG.md`)
+- [ ] Image input: the entity sees an image attached to a turn (`docs/BACKLOG.md`). The upload
+  case is now in scope before go-live (decision #47, "Uploads" above).
 - [ ] Voice (`docs/BACKLOG.md`)
 - [ ] Camera (Lyle's list)
 - [ ] Avatar (`docs/BACKLOG.md`)

@@ -137,6 +137,8 @@ instead of misbehaving. Ranking, RRF, floors and the time filter all operate on
 
 Decision #11: *"text files and PDFs get full content extraction and indexing.
 Office documents, OCR, image, audio, video stay metadata-only / deferred."*
+*Amended by decision #47 (2026-12-15): images are in scope before go-live, and Office files only if
+cheap; OCR and audio stay deferred. The table below is unchanged until that work lands.*
 
 | Type | Treatment |
 |---|---|

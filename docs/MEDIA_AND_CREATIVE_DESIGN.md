@@ -246,7 +246,7 @@ Q4.
 ### Q13 — text confirmation plus path and id, in the gate criteria
 
 The entity has no vision (deferred: senses are held until Phase 5 is done) and there is no
-frontend until Phase 8, so a successful generation returns a **text confirmation
+frontend until Phase 8 (*uploaded images: decision #47, 2026-12-15*), so a successful generation returns a **text confirmation
 with the artifact's path and id**, verifiable on disk. The full visual experience
 is Phase 8's. **This belongs in A2/A3's gate criteria explicitly**, so "generate
 one real image" is not read as "see one real image."

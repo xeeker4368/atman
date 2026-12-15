@@ -205,7 +205,7 @@ Goal: the entity can act, not just talk.
 | Stand up local SearXNG instance; `web_search` tool against it | 1 | Sonnet |
 | `web_fetch` tool (public HTTP/HTTPS only, no localhost/private network access) | 1 | Sonnet |
 | **Live validation that SearXNG actually returns real results** — this was never confirmed working in `reference/old-anam`; don't inherit that gap silently | 1 | Sonnet |
-| File/artifact ingestion: upload endpoint, text + PDF content extraction (decision #11), other types metadata-only | 1 | Sonnet |
+| File/artifact ingestion: upload endpoint, text + PDF content extraction (decision #11), other types metadata-only. *Widened by decision #47 (2026-12-15): images in scope before go-live.* | 1 | Sonnet |
 | Governance-file ingestion blocklist (`soul.md`, project docs can't be ingested as normal memory) | 1 | Sonnet |
 
 **Gate:** each tool independently tested with a real call; `web_search`
@@ -433,6 +433,7 @@ avatar (senses are held until Phase 5 is done — `ROADMAP.md`, "Parked until
 the current phase is done"), Working Theories, Interpretation Trace Runtime,
 Temporal Runtime Headers beyond the elapsed-time statement, Web Source Runtime,
 orchestrator/contradiction-detection agent, public internet exposure.
+*Uploaded images (and documents) are in scope before go-live: `docs/DECISIONS.md` #47.*
 
 When any of these get picked up, they get their own planning pass — don't
 retrofit them into this document.
