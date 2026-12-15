@@ -25,6 +25,11 @@ pypdf==6.18.0
 # Vector store (task 1.4). Local, on-disk; no server process.
 chromadb==1.5.9
 
+# Image decoding for uploads (U1, decision #47): PNG/JPEG verification, the pixel cap
+# before a full decode, EXIF orientation and the downscaled model copy. No dependencies of its
+# own. Pinned to the version already in the project venv.
+pillow==12.3.0
+
 # Dev tooling
 pytest==9.1.1
 httpx==0.28.1  # required by fastapi's TestClient
