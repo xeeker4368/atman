@@ -32,6 +32,7 @@ AGPL-3.0, against a public repository. The full comparison is in
 
 from __future__ import annotations
 
+import codecs
 import io
 import logging
 from dataclasses import dataclass
@@ -100,7 +101,11 @@ def detect_content_type(data: bytes, filename: str) -> str:
     sample = data[:8192]
     if b"\x00" not in sample:
         try:
-            sample.decode("utf-8")
+            # Incremental, so a multibyte character split by the cut at 8192 is held
+            # back rather than read as invalid. ``final`` only when the sample is the
+            # whole file: then an incomplete last character is a real error.
+            codecs.getincrementaldecoder("utf-8")().decode(
+                sample, final=len(sample) == len(data))
         except UnicodeDecodeError:
             return "application/octet-stream"
         suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""

@@ -245,6 +245,57 @@ def test_markdown_and_json_are_read_as_text(store):
     assert md.extraction_status == js.extraction_status == "extracted"
 
 
+# The type check decodes only the first 8192 bytes. A multibyte character that the cut
+# splits must not make a valid UTF-8 file look binary.
+_SAMPLE = 8192
+
+
+def test_a_character_split_by_the_sample_cut_still_reads_as_text(store):
+    data = b"a" * (_SAMPLE - 1) + "é".encode() + b" tail"   # é is bytes 8191 and 8192
+    assert data[:_SAMPLE].endswith(b"\xc3")
+
+    result = ingest.ingest(data, "split.txt", store)
+
+    assert result.content_type == "text/plain"
+    assert result.extraction_status == "extracted"
+    assert result.chunks_written > 0
+    assert "é tail" in db.get_artifact(result.artifact_id)["extracted_text"]
+
+
+def test_a_multibyte_character_ending_exactly_at_the_cut_reads_as_text(store):
+    data = b"a" * (_SAMPLE - 2) + "é".encode() + b"after"   # é is bytes 8190 and 8191
+    assert data[:_SAMPLE].endswith("é".encode())
+
+    result = ingest.ingest(data, "boundary.txt", store)
+
+    assert result.content_type == "text/plain"
+    assert result.extraction_status == "extracted"
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"a" * 100 + b"\xff\xfe" + b"a" * (_SAMPLE + 100),      # invalid mid-sample
+        b"a" * (_SAMPLE - 1) + b"\xff" + b"a" * 100,             # invalid byte at the cut
+        b"a" * 100 + b"\xc3",                                    # whole file, truncated char
+    ],
+)
+def test_invalid_utf8_is_still_not_read(store, data):
+    result = ingest.ingest(data, "bad.txt", store)
+
+    assert result.content_type == "application/octet-stream"
+    assert result.extraction_status == "metadata_only"
+
+
+def test_a_nul_byte_is_still_not_read(store):
+    data = b"a" * 100 + b"\x00" + b"a" * (_SAMPLE + 100)
+
+    result = ingest.ingest(data, "nul.txt", store)
+
+    assert result.content_type == "application/octet-stream"
+    assert result.extraction_status == "metadata_only"
+
+
 # --- Limits ------------------------------------------------------------------
 
 
