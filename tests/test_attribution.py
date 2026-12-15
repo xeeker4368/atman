@@ -448,3 +448,14 @@ def test_turn_supplies_the_person_present(monkeypatch, store):
     turn.handle_user_message(actor, "write me something", situation="", registry=reg)
 
     assert seen["user_id"] == store, "the write was not attributed to the person present"
+
+
+def test_an_uploaded_image_is_a_secondhand_description_under_the_upload_root(
+    isolated_data_dir,
+):
+    """Decision #47 (U1): an uploaded image's bytes sit beside other uploads, and its
+    indexed text is a model's description, so it is `secondhand` under its own type."""
+    entry = kinds.kind("uploaded_image")
+    assert kinds.root_for("uploaded_image") == config.artifact_dir()
+    assert entry.subdirectory == ""
+    assert (entry.source_type, entry.source_trust) == ("image_description", "secondhand")

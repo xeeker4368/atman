@@ -123,6 +123,25 @@ KINDS: tuple[ArtifactKind, ...] = (
             "load-bearing**: without it a journal chunk reads as a conversation."
         ),
     ),
+    ArtifactKind(
+        artifact_type="uploaded_image",
+        # A file a person handed over, so the upload root with no subdivision, for the
+        # `upload` kind's reason. Its bytes are the original, never altered.
+        root=config.artifact_dir,
+        subdirectory="",
+        source_type="image_description",
+        source_trust="secondhand",
+        note=(
+            "Decision #47 (U1). A PNG or JPEG a person uploaded. Its indexed text is "
+            "the **model's description**, written once at upload: an image carries no "
+            "text of its own, and the description is what makes it findable. "
+            "`secondhand` because it is neither the entity's own experience nor the "
+            "person's words: it is a model's account of a picture. A correction is a "
+            "new record, never an edit. **The render label is what is load-bearing**: "
+            "it says the text is a description, whose model wrote it and who uploaded "
+            "the image, so it is never read as something somebody said or saw."
+        ),
+    ),
 )
 
 _BY_TYPE = {kind.artifact_type: kind for kind in KINDS}
