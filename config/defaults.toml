@@ -673,6 +673,24 @@ max_upload_bytes = 10000000
 # partly ingested with the truncation on the record, not rejected outright.
 max_extracted_chars = 1000000
 
+# Uploaded images (U1, decision #47). PNG and JPEG only; anything else is stored
+# metadata_only as before.
+#
+# PLACEHOLDERS, not measured: the three values below are first guesses, to be set
+# from a measurement of description time and prompt size before they are trusted.
+#
+# Largest image accepted, in pixels (width x height), checked from the header before
+# the image is decoded: a small file can claim a huge canvas, and decoding it is what
+# costs the memory. 40,000,000 is a little over a 7,000 x 5,500 photo.
+max_image_pixels = 40000000
+
+# The model copy is downscaled so its longest edge is at most this many pixels. The
+# stored original is never altered.
+image_max_edge = 1024
+
+# Ceiling on the one model call that writes an image's description at upload.
+image_description_timeout_seconds = 120
+
 [journal]
 # Reflection journal (docs/REFLECTION_JOURNAL_DESIGN.md J3).
 #

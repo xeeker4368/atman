@@ -1172,6 +1172,46 @@ def ingestion_max_extracted_chars() -> int:
     return value
 
 
+def ingestion_max_image_pixels() -> int:
+    """Largest uploaded image accepted, in pixels, read from the header before decoding.
+
+    A placeholder pending measurement (U1); see config/defaults.toml.
+    """
+    value = int(get("ingestion", "max_image_pixels", 40_000_000))
+    if value < 1:
+        raise ConfigError(
+            f"ingestion.max_image_pixels is {value}; it must be at least 1."
+        )
+    return value
+
+
+def ingestion_image_max_edge() -> int:
+    """Longest edge of the downscaled copy an uploaded image is described from.
+
+    A placeholder pending measurement (U1). The stored original is never altered.
+    """
+    value = int(get("ingestion", "image_max_edge", 1024))
+    if value < 1:
+        raise ConfigError(
+            f"ingestion.image_max_edge is {value}; it must be at least 1."
+        )
+    return value
+
+
+def ingestion_image_description_timeout_seconds() -> float:
+    """Ceiling on the one model call that describes an uploaded image.
+
+    A placeholder pending measurement (U1). There is no unbounded setting: the person
+    uploading is waiting on this call.
+    """
+    value = float(get("ingestion", "image_description_timeout_seconds", 120))
+    if value <= 0:
+        raise ConfigError(
+            f"ingestion.image_description_timeout_seconds is {value}; it must be positive."
+        )
+    return value
+
+
 def journal_max_message_chars() -> int:
     """Per-message clip when rendering a day for the reflection journal (J3).
 
