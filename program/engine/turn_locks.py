@@ -76,6 +76,19 @@ def held(conversation_id: str) -> bool:
     return bool(lock and lock.locked())
 
 
+def any_held() -> bool:
+    """Whether a turn is running in any conversation, in this process.
+
+    What an upload asks before its own model call (U1, decision #47): Ollama serves one
+    model, so a description written while a reply is being written would make the person
+    wait. A snapshot like :func:`held`, and stale the same way. It reads the locks rather
+    than ``_started``, which is filled just after a lock is taken and emptied just before
+    it is released.
+    """
+    with _guard:
+        return any(lock.locked() for lock in _locks.values())
+
+
 @contextmanager
 def turn(conversation_id: str) -> Iterator[None]:
     """Hold this conversation for the duration of one turn.

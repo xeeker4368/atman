@@ -290,3 +290,17 @@ def test_a_turn_after_a_refusal_works(client):
     )
     assert response.status_code == 200
     assert response.json()["conversation_id"] == conversation_id
+
+
+def test_any_held_is_true_only_while_some_turn_is_running():
+    """U1: an upload refuses its description while any conversation has a turn running."""
+    assert not turn_locks.any_held()
+    with turn_locks.turn("any-held-a"):
+        assert turn_locks.any_held()
+        assert not turn_locks.held("any-held-b")
+    assert not turn_locks.any_held(), "released on exit"
+    with pytest.raises(RuntimeError):
+        with turn_locks.turn("any-held-b"):
+            assert turn_locks.any_held()
+            raise RuntimeError("the turn failed")
+    assert not turn_locks.any_held(), "released on a failed turn too"
