@@ -217,7 +217,7 @@ def test_the_result_says_nothing_has_seen_the_image(store, no_comfyui):
     result = image_generate.generate_image(
         "a copper kettle", AttributionContext(user_id=store)).text
 
-    assert "has seen this image" in result
+    assert "You have not seen this image." in result
     assert "fabrication" in result
 
 

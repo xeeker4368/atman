@@ -82,15 +82,16 @@ def test_soul_md_char_count_matches_the_design_document():
 
 
 def test_operational_md_char_count_matches_the_design_document():
-    """Decision #25's second authored file: 696 characters in the design."""
-    assert len(REAL_OPERATIONAL) == 696
+    """Decision #25's second authored file: 696 characters in the design. U2 (decision #47,
+    2026-12-16) added its approved paragraph on uploaded files: 997."""
+    assert len(REAL_OPERATIONAL) == 997
 
 
 def test_soul_md_token_estimate_stays_within_its_stated_share_of_the_window():
     tokens = history.estimate_tokens(REAL_SOUL)
     assert tokens == pytest.approx(338, abs=5)
     both = history.estimate_tokens(REAL_SOUL) + history.estimate_tokens(REAL_OPERATIONAL)
-    assert both == pytest.approx(512, abs=5)
+    assert both == pytest.approx(588, abs=5)  # 512 before U2's operational.md paragraph
     # ~1.6% of the window for both. The ceilings that actually govern growth are
     # SOUL_MAX_CHARS and OPERATIONAL_MAX_CHARS; this bound only catches an
     # order-of-magnitude mistake.
@@ -126,11 +127,13 @@ def test_soul_md_is_well_under_the_ceiling_with_headroom_for_later_phases():
     ceiling: soul.md 3,000 and operational.md 1,500. The thresholds are restated
     against those: soul.md has 1,825 characters of headroom and this fails if about
     325 more arrive unreviewed; operational.md has 804 and this fails if about 200 do.
+    U2 (decision #47) added operational.md's reviewed paragraph on uploaded files (301
+    characters): it has 503 left, and this now fails if about 100 more arrive unreviewed.
     """
     assert len(REAL_SOUL) < prompt.SOUL_MAX_CHARS
     assert prompt.SOUL_MAX_CHARS - len(REAL_SOUL) > 1500
     assert len(REAL_OPERATIONAL) < prompt.OPERATIONAL_MAX_CHARS
-    assert prompt.OPERATIONAL_MAX_CHARS - len(REAL_OPERATIONAL) > 600
+    assert prompt.OPERATIONAL_MAX_CHARS - len(REAL_OPERATIONAL) > 400
 
 
 # --- S9: required markers ----------------------------------------------------

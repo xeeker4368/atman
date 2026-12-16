@@ -33,7 +33,10 @@ from program.tools import memory_search
 #: soul.md, which gains one sentence on describing its own states. The rendering of corrections is
 #: unchanged: with the previous soul.md (commit 1930965) the previous value holds. Stable across
 #: two runs.
-BEFORE_RENDER_SETTING = "f8c8e42c872370480bd8ada463ca7d000923eb26b576ca46cd8ab6e06061b624"
+#:
+#: **Re-taken 2026-12-16 (U2, decision #47)**, f8c8e42c... -> this: operational.md gains its
+#: paragraph on uploaded files. With the previous operational.md the previous value holds.
+BEFORE_RENDER_SETTING = "24ff1bdb966ed95e23f69d2974cb56452215e4a00b0feec1278f86fd16190a96"
 
 QUERY = "dentist Tuesday"
 

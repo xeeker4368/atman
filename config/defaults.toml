@@ -167,13 +167,13 @@ in_flight_grace_minutes = 41
 #   - the uploaded-this-turn line beside the speaker line (U2): its longest text (99 ch
 #       with placeholders) + a 64-ch name + an 80-ch filename + a 300-ch note
 #       + separator = 545 ch                                                    -137
-#   - tool schemas, the FULL catalogue (B20): 10 tools, 5,276 ch of JSON, estimated   -1,319
-#       (re-read 2026-12-01; 11 tools were 6,156 ch / -1,539 before Notes v2 removed
+#   - tool schemas, the FULL catalogue (B20): 10 tools, 5,277 ch of JSON, estimated   -1,320
+#       (re-read 2026-12-16 after U2's image_generate wording; 5,276 ch / -1,319 on 2026-12-01; 11 tools were 6,156 ch / -1,539 before Notes v2 removed
 #       note_propose; 9 tools were 4,854 ch / 1,214 estimated / 1,052 on the real tokenizer;
 #       the 9-and-11-tool real-tokenizer figures are in changelog/2026-10-02-notes-piece-3-tools.md)
-#   = 15,698 tokens x 4.0 = 62,792 characters at top_k 5
-#     (18,835 tokens x 4.0 = 75,340 before U2's attached records;
-#     12,585 tokens x 4.0 = 50,340 at top_k 10 with the same terms; 50,664 before Notes v2's
+#   = 15,697 tokens x 4.0 = 62,788 characters at top_k 5
+#     (18,835 tokens x 4.0 = 75,340 before U2's attached records and line;
+#     before U2, 12,585 tokens x 4.0 = 50,340 at top_k 10; 50,664 before Notes v2's
 #     listing and schema change; 51,608 before the speaker line and the earlier-tools list;
 #     52,608 before 3.6's record headers; 51,108 with the 6,000-ch soul.md ceiling; 51,236
 #     before CO17's tool text)
@@ -182,9 +182,9 @@ in_flight_grace_minutes = 41
 # schema term covers EVERY tool, enabled or not, so switching one on cannot break
 # this silently.
 #
-# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~3,198
-# tokens of earlier history beside a maximal message (15,698 - 12,500; ~6,335 before U2's
-# attached records took 3,000 and its uploaded-this-turn line 137). This value was NOT
+# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~3,197
+# tokens of earlier history beside a maximal message (15,697 - 12,500; ~6,335 before U2's
+# attached records took 3,000, its uploaded-this-turn line 137 and its tool wording 1). This value was NOT
 # raised when top_k came down (2026-12-01): the freed room goes to earlier history. At top_k
 # 10 it left ~85 (~166 before Notes v2: its listing in, note_propose's schema out, net -81;
 # ~390 before decision #32's earlier-tools list and the speaker line took 224; ~402 before
@@ -195,7 +195,7 @@ in_flight_grace_minutes = 41
 # catalogue's schemas outgrow that headroom, and a third pins that the authored term covers
 # BOTH files (a smaller reserve only makes the first two easier to pass). Decision #25's
 # lower ceilings returned ~375 tokens and 3.6's record headers took 250 of them. If top_k goes
-# back to 10, ~85 are left and a next tool of more than ~85 tokens does not fit: then this
+# back to 10 this cap no longer fits (~85 were left before U2, and U2 takes 3,138): then this
 # value comes down.
 #
 # A maximal message is never windowed out of its own turn (B21): the turn's tool

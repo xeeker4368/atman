@@ -409,8 +409,10 @@ def test_tool_results_are_priced_against_the_window_not_appended_freely(
     exercising a drop. 3376 is 4096 less those 720 tokens, inside the band where the
     drop happens (3350 to 3450 measured), and a mutation that disables the drop makes
     this test fail. If the authored text changes size again, re-derive it the same way.
+    U2 (2026-12-16) added operational.md's uploaded-file paragraph (301 characters, about
+    76 tokens) and the band moved to about 3446 to 3620 measured, so the figure is 3500.
     """
-    monkeypatch.setenv("ANAM_MODEL_NUM_CTX", "3376")
+    monkeypatch.setenv("ANAM_MODEL_NUM_CTX", "3500")
     config.reload()
 
     history = [

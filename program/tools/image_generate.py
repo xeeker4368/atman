@@ -72,9 +72,9 @@ TIMEOUT_SECONDS = 115.0
 #: integrity gate exists to catch. Cheaper to make the tool's own output truthful
 #: than to catch the consequence downstream.
 _NOT_SEEN = (
-    "Nothing in this system has seen this image — there is no vision capability "
-    "here. Describing what it looks like would be fabrication; the file itself is "
-    "the record."
+    "You have not seen this image. It was made from the prompt above, and nothing has "
+    "shown it to you. Describing what it looks like would be fabrication; the prompt and "
+    "the saved file are the record."
 )
 
 
@@ -132,7 +132,7 @@ IMAGE_GENERATE = Tool(
     name="image_generate",
     description=(
         "Generate an image from a text description and save it. Returns the saved "
-        "file's path and id, not the image itself — nothing here can see images. "
+        "file's path and id, not the image itself — so you will not have seen it. "
         "Describe what should be in the picture; style and composition belong in the "
         "same description. One image per call, at 1024x1024."
     ),

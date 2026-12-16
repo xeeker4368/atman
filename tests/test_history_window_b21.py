@@ -292,7 +292,10 @@ def _probe_call(name, **arguments):
 #: **Re-taken 2026-10-09 (decision #35)**, 443de41e... -> this: the system prompt holds soul.md,
 #: which gains one sentence on describing its own states. With the previous soul.md (commit
 #: 1930965) the previous value holds. Stable across two runs.
-BEFORE_B20_B21 = "c82de6de727c01ef9c970d5ea29d9431718d37a3d7e51021c1b7954dc9431b03"
+#:
+#: **Re-taken 2026-12-16 (U2, decision #47)**, c82de6de... -> this: operational.md gains its
+#: paragraph on uploaded files. With the previous operational.md the previous value holds.
+BEFORE_B20_B21 = "246c0e14c99a022d257cb0c31598359aa8ff5e8b7ba8396d7f745986e8fb4b3f"
 
 
 def test_a_turn_that_fits_sends_what_it_sent_before_b20_b21(monkeypatch):
