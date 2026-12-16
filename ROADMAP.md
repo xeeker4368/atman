@@ -45,9 +45,9 @@ How to read it:
 - [x] Registry, agent loop, chat authentication, `memory_search`, `web_search`, `web_fetch`,
   file ingestion, the governance blocklist (`changelog/2026-09-01-task-2-1-tool-registry.md`,
   the `2026-09-08-task-2-*` entries, `changelog/2026-09-15-governance-blocklist.md`)
-- [ ] **Owed:** the `db.py` write-contention task, partly done.
+- [ ] **[before go-live]** **Owed:** the `db.py` write-contention task, partly done.
   - Done: a retry on every writer (`tests/test_db_contention.py::test_every_write_in_db_carries_the_retry`).
-  - The rest (unverified).
+  - The rest (unverified). A read-only check of what is actually left comes first.
 
 ## Phase 3: Memory integrity
 
@@ -65,9 +65,9 @@ How to read it:
 - [x] Decision #32: the gate's ordinary reading, the speaker line on every turn and the earlier-tools
   list (`b4eab13`; `tests/test_gate.py::test_the_prompt_reads_the_statement_the_ordinary_way`,
   `tests/test_speaker_line.py`, `tests/test_earlier_tools.py`)
-- [ ] **Open:** CO10.2, a false link after a "nothing found" claim (`docs/BACKLOG.md`, "Notes must
+- [ ] **[after go-live]** **Open:** CO10.2, a false link after a "nothing found" claim (`docs/BACKLOG.md`, "Notes must
   be tested against CO10.2").
-- [ ] **Open:** PN9. `corrections.person_corrects_entity` stays `false` in
+- [ ] **[after go-live]** **Open:** PN9. `corrections.person_corrects_entity` stays `false` in
   `config/defaults.toml` (`docs/BACKLOG.md`, "`PN9`").
 
 ## Phase 4: Media and creative
@@ -119,17 +119,24 @@ Built:
   `ANAM_*` sets that failed 14 and 31 tests before it)
 
 Open:
-- [ ] Notes on or off by default. `notes.enabled = false` in `config/defaults.toml`; the decision is
-  open in `NOW.md`, "Next, not yet ordered".
-- [ ] The retrieval decision: `top_k` is 5, provisional (checked above); the relevance floor is still
-  uncalibrated (`docs/BACKLOG.md`, "Retrieval floor calibration").
-- [ ] The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
+- [ ] **[after go-live]** Notes on or off by default. `notes.enabled = false` in `config/defaults.toml`; the decision is
+  open in `NOW.md`, "Next, not yet ordered". `cc/notes-default` stays unmerged; `docs/NOTES_BUILD_PLAN.md`
+  lines 345-350 are the condition.
+- [ ] **[after go-live]** The retrieval decision, floor calibration: the relevance floor is still
+  uncalibrated (`docs/BACKLOG.md`, "Retrieval floor calibration"); it needs real conversation volume.
+- [ ] **[before go-live]** The retrieval decision, `top_k`: 5, provisional (checked above), settled by the
+  retrieval eval. The longest record header fits at `top_k` 5 (242 of 400 characters) but not at
+  `top_k` 10, so the header allowance must scale if `top_k` changes
+  (`tests/test_record_origin.py::test_the_longest_upload_header_fits_the_allowance`).
+- [ ] **[after go-live]** The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
   (`program/tools/note_texts.py:50`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
   follow-ups).
-- [ ] Misreporting its own past actions, under decision #23's stage 2 (`docs/BACKLOG.md`, "A
-  plain-language action claim with no tool call is not flagged"). Done so far: the candidate pass
+- [ ] **[before go-live]** Misreporting its own past actions, under decision #23's stage 2 (`docs/BACKLOG.md`, "A
+  plain-language action claim with no tool call is not flagged"): the measurement and design before
+  go-live; any gate code is undecided. Done so far: the candidate pass
   over every measurement store (162 candidate claims) and hand labels. Not done: a decision and any
   code (`docs/BACKLOG.md`, "Stage 2 action-claim design").
+  - If it is not fixed by go-live, it is recorded as a known limitation Lyle accepts.
 - [ ] **[before go-live]** Bounded research execution: the entity runs it when asked, and each run records only
   the sources it used (full trace collection stays after go-live; see the source trace line below).
   There is no research code in `program/`, and
@@ -159,7 +166,7 @@ Open:
 - [ ] **[before go-live]** Retrieval eval harness
 - [ ] **[before go-live]** Behavioural probe harness
 - [ ] **[before go-live]** Raw-gemma control arm, with its day-zero baseline captured
-- [ ] Backend test-suite coverage pass (unverified)
+- [ ] **[after go-live]** Backend test-suite coverage pass (unverified)
 
 ## Phase 8: Moltbook (not started)
 
@@ -179,7 +186,7 @@ Open:
 - [ ] **[after go-live]** Admin settings panel plus the loopback gate (no admin route)
 - [ ] **[after go-live]** Save button, and the check/verify button framework (no admin route)
 - [ ] **[after go-live]** Moltbook capability toggles (no admin route)
-- [ ] Mobile pass. `app.css` has a `max-width: 700px` rule; the device test the phase gate asks
+- [ ] **[before go-live]** Mobile pass, folded into the UI styling pass. `app.css` has a `max-width: 700px` rule; the device test the phase gate asks
   for has not been done (unverified).
 - [ ] **[after go-live]** Notes review UI. None exists: no notes route, and the page's JS and HTML never mention
   notes. Review is `scripts.note` only.
@@ -192,6 +199,13 @@ Open:
   conversations (decision #47, Lyle 2026-12-15). Open: `program/api/routes/upload.py` and
   `program/artifacts/ingest.py` exist, but the `artifacts` table has no link to a conversation or
   message, nothing writes an image description, and the chat page has no file picker.
+  - Uploads must work from the phone and from the desktop web UI.
+  - The UI must show `extraction_note`: an undecodable or over-cap PNG or JPEG now returns 200 as
+    `metadata_only`.
+  - The image record header does not name the model, although decision #47 asks for it; the name is
+    only in `extraction_note`.
+  - Duplicate uploads are detected per uploader, so the same image from the other user is described
+    again.
 
 ## Phase 10: Go-live readiness (not started)
 
