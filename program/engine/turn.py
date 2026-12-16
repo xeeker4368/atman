@@ -98,7 +98,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -137,6 +137,28 @@ class ConversationAccessError(PermissionError):
     discover which conversation ids exist — the same reasoning as
     ``AUTH_DESIGN.md``'s single 401 (A8).
     """
+
+
+class AttachmentAccessError(PermissionError):
+    """An attachment id that does not exist, is not this actor's, or is not an upload.
+
+    One exception for every case, as :class:`ConversationAccessError` is, so the reply never
+    confirms that another person's file exists (decision #47, U2).
+    """
+
+
+class TooManyAttachmentsError(ValueError):
+    """More attachment ids than :data:`MAX_ATTACHMENTS_PER_MESSAGE`. Refused before writing."""
+
+
+#: How many files one message may carry. One file per message before go-live; it may be
+#: raised later, once a turn with several files has been measured (decision #47, U2).
+MAX_ATTACHMENTS_PER_MESSAGE = 1
+
+#: The artifact kinds a person can attach: the two an upload produces. A generated image or a
+#: piece of the entity's writing is not "a file uploaded with this message", so it is refused
+#: the same way an unknown id is.
+ATTACHABLE_TYPES = frozenset({"upload", "uploaded_image"})
 
 
 class EmptyMessageError(ValueError):
@@ -202,6 +224,40 @@ def _resolve_conversation(actor: Actor, conversation_id: str | None) -> tuple[st
         )
         return db.start_conversation(actor.user_id), True
     return conversation_id, False
+
+
+def _resolve_attachments(actor: Actor, attachment_ids: Sequence[str]) -> list:
+    """The ``artifacts`` rows for ``attachment_ids``, each checked to be this actor's upload.
+
+    Runs **before anything is written**, so a refused id leaves no message, no conversation
+    and no model call. Ownership is ``artifacts.user_id == actor.user_id``; anything else,
+    an unknown id included, raises the one :class:`AttachmentAccessError`.
+    """
+    ids = list(attachment_ids or ())
+    if len(ids) > MAX_ATTACHMENTS_PER_MESSAGE:
+        raise TooManyAttachmentsError(
+            f"a message can carry at most {MAX_ATTACHMENTS_PER_MESSAGE} file; "
+            f"{len(ids)} were attached.")
+    rows = []
+    for artifact_id in ids:
+        row = db.get_artifact(artifact_id) if isinstance(artifact_id, str) else None
+        if (row is None or row["user_id"] != actor.user_id
+                or row["artifact_type"] not in ATTACHABLE_TYPES):
+            raise AttachmentAccessError("attachment not found")
+        rows.append(row)
+    return rows
+
+
+@db.retry_on_locked
+def _link_attachments(message_id: str, attachments: Sequence) -> None:
+    """Record which files came with the person's message (migration 12). ``working.db`` only,
+    in its own transaction after the message is saved; the message text is never touched."""
+    if not attachments:
+        return
+    with db.transaction() as conn:
+        conn.executemany(
+            "INSERT INTO message_attachments (message_id, artifact_id) VALUES (?, ?)",
+            [(message_id, row["id"]) for row in attachments])
 
 
 def _retrieve(query: str) -> RetrievalResult | None:
@@ -358,6 +414,7 @@ def handle_user_message(
     situation: str | None = None,
     registry: ToolRegistry | None = None,
     defer_corrections: bool = False,
+    attachment_ids: Sequence[str] = (),
 ) -> TurnOutcome:
     """Take one message from a person and produce one answer.
 
@@ -369,8 +426,13 @@ def handle_user_message(
     rather than reaching the model.
 
     Raises ``ConversationAccessError``, ``EmptyMessageError``,
-    ``MessageTooLongError``, ``TurnAlreadyRunning``, and whatever
-    ``ollama`` raises when the model cannot be reached.
+    ``MessageTooLongError``, ``AttachmentAccessError``, ``TooManyAttachmentsError``,
+    ``TurnAlreadyRunning``, and whatever ``ollama`` raises when the model cannot be reached.
+
+    **``attachment_ids``** (decision #47, U2): at most :data:`MAX_ATTACHMENTS_PER_MESSAGE`
+    uploads, each checked to be this actor's **before anything is written**. After the
+    person's message is saved, one ``message_attachments`` row links it to each file; the
+    message text is stored exactly as typed.
 
     **One turn at a time per conversation.** The guard is taken after the
     conversation is resolved — it needs the id — and before anything is written,
@@ -396,6 +458,8 @@ def handle_user_message(
             f"the message is {len(content):,} characters; the limit is {limit:,}. "
             f"Longer text can be uploaded as a file instead."
         )
+    # Before the conversation is resolved: resolving a new one writes a row.
+    attachments = _resolve_attachments(actor, attachment_ids)
 
     conversation_id, is_new = _resolve_conversation(actor, conversation_id)
 
@@ -409,6 +473,7 @@ def handle_user_message(
             situation=situation,
             registry=registry,
             defer_corrections=defer_corrections,
+            attachments=attachments,
         )
 
 
@@ -421,6 +486,7 @@ def _answer(
     situation: str | None,
     registry: ToolRegistry | None,
     defer_corrections: bool = False,
+    attachments: Sequence = (),
 ) -> TurnOutcome:
     """The turn itself, with the conversation already resolved and held.
 
@@ -446,6 +512,7 @@ def _answer(
         )
         user_message_id = db.save_message(
             conversation_id, actor.user_id, "user", content)
+    _link_attachments(user_message_id, attachments)
     call_timing.set_message(conversation_id, user_message_id)
 
     if situation is None:

@@ -63,6 +63,11 @@ class ChatRequest(BaseModel):
     #: cannot be continued; a new one is started and its id comes back with
     #: ``new_conversation`` set.
     conversation_id: str | None = None
+    #: Uploads (``/api/upload``'s ``artifact_id``) that come with this message, each the
+    #: sender's own (decision #47, U2). At most ``turn.MAX_ATTACHMENTS_PER_MESSAGE``: one file
+    #: per message before go-live, which may be raised later.
+    attachment_ids: list[str] = Field(
+        default_factory=list, max_length=turn.MAX_ATTACHMENTS_PER_MESSAGE)
 
 
 class ChatResponse(BaseModel):
@@ -169,7 +174,17 @@ def chat(
             # The correction calls run after the response, on correction_jobs' worker
             # (CORRECTION_DESIGN C8, revised 2026-11-27). Only this route opts in.
             defer_corrections=True,
+            attachment_ids=payload.attachment_ids,
         )
+    except turn.AttachmentAccessError:
+        # 404 whether the file is missing or someone else's: never confirm that it exists.
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="attachment not found"
+        ) from None
+    except turn.TooManyAttachmentsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from None
     except turn.ConversationAccessError:
         # 404 rather than 403: a 403 would confirm the conversation exists.
         raise HTTPException(
