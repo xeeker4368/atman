@@ -468,3 +468,40 @@ def test_without_the_uploader_the_header_falls_back_to_the_plain_label():
 def test_the_new_labels_pass_the_authored_text_check():
     for text in (*prompt._UPLOAD_ORIGINS.values(), prompt._SOURCE_LABELS["image_description"]):
         prompt.check_authored_text(text, "upload origin")
+
+
+# --- live (item 7) ---------------------------------------------------------------------------
+
+
+def shapes_png() -> bytes:
+    """A red circle beside a blue square on white."""
+    from PIL import ImageDraw
+
+    image = Image.new("RGB", (320, 160), "white")
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((20, 20, 140, 140), fill=(220, 0, 0))
+    draw.rectangle((180, 20, 300, 140), fill=(0, 0, 220))
+    out = io.BytesIO()
+    image.save(out, format="PNG")
+    return out.getvalue()
+
+
+@pytest.mark.live("ollama")
+def test_a_live_upload_is_described_by_the_real_model(isolated_data_dir):
+    """Reaches Ollama through the tracked config/defaults.toml host (localhost:11434) and
+    chat model: conftest clears every ANAM_* variable and never reads config/local.toml, so
+    a shell override of ANAM_OLLAMA_HOST does not reach this test."""
+    from program.memory import vectors
+
+    vectors.reset_vector_store()
+    db.init_databases()
+    user_id = db.create_user("Lyle", role="admin")
+
+    result = ingest.ingest(shapes_png(), "shapes.png", user_id)
+
+    row = db.get_artifact(result.artifact_id)
+    assert row["artifact_type"] == "uploaded_image"
+    assert row["extraction_status"] == "extracted"
+    assert row["extracted_text"].strip()
+    assert config.chat_model() in row["extraction_note"]
+    assert result.chunks_written >= 1
