@@ -886,6 +886,27 @@ def _v11_notes_v2(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _v12_message_attachments(conn: sqlite3.Connection) -> None:
+    """Version 12 — which uploaded file a person attached to which message (decision #47, U2).
+
+    One row per (message, artifact), written by ``program/engine/turn.py`` after the user's
+    message is saved, in its own transaction. The message text itself is stored exactly as
+    the person typed it; this table is the only record that a file came with it.
+
+    **In ``working.db``, not ``archive.db``.** ``messages`` is dual-written, but ``artifacts``
+    exists only here, and SQLite enforces a foreign key only within one database file, so
+    this is the one place both references can be checked. ``archive.db`` has no migration
+    path (``test_archive_has_no_migration_path``), and its schema is Tier 3.
+    """
+    _execute_script(conn, """
+        CREATE TABLE message_attachments (
+            message_id   TEXT NOT NULL REFERENCES messages(id),
+            artifact_id  TEXT NOT NULL REFERENCES artifacts(id),
+            PRIMARY KEY (message_id, artifact_id)
+        );
+    """)
+
+
 MIGRATIONS: list[Migration] = [
     Migration(version=2, name="artifacts_and_chunk_link", apply=_v2_artifacts),
     Migration(version=3, name="message_integrity_check", apply=_v3_integrity_check),
@@ -897,6 +918,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=9, name="retrieval_capture", apply=_v9_retrieval_capture),
     Migration(version=10, name="brave_calls", apply=_v10_brave_calls),
     Migration(version=11, name="notes_v2", apply=_v11_notes_v2),
+    Migration(version=12, name="message_attachments", apply=_v12_message_attachments),
 ]
 
 

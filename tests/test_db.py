@@ -71,6 +71,7 @@ def test_working_has_the_expected_tables(store):
         "turn_retrieved_records",
         "brave_calls",
         "note_passes",
+        "message_attachments",
     }
 
 
