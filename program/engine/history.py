@@ -173,6 +173,8 @@ class BudgetBreakdown:
     #: The records of a file attached to this turn's message (decision #47, U2). Their own
     #: term, apart from ``retrieved_tokens``: they are not retrieval and have their own cap.
     attached_tokens: int = 0
+    #: An image attached to this turn's message (U2), priced at ``prompt.IMAGE_TOKENS``.
+    image_tokens: int = 0
 
     @property
     def reserved_tokens(self) -> int:
@@ -180,6 +182,7 @@ class BudgetBreakdown:
             self.system_prompt_tokens
             + self.retrieved_tokens
             + self.attached_tokens
+            + self.image_tokens
             + self.output_tokens
             + self.safety_tokens
             + self.tool_schema_tokens
@@ -221,6 +224,7 @@ def plan_budget(
     context_tokens: int | None = None,
     tool_schema_chars: int = 0,
     attached_chars: int = 0,
+    image_tokens: int = 0,
 ) -> BudgetBreakdown:
     """Divide the context window, returning what is left for history.
 
@@ -235,7 +239,8 @@ def plan_budget(
     (4.61 real characters per token against the 4.0 divisor), the safe direction.
 
     ``attached_chars`` is the rendered records of a file attached to this turn's message
-    (U2), priced the same way and reported as ``attached_tokens``.
+    (U2), priced the same way and reported as ``attached_tokens``. ``image_tokens`` is an
+    attached image's cost, already in tokens (``prompt.IMAGE_TOKENS``).
     """
     ctx = context_tokens if context_tokens is not None else int(
         config.model_options().get("num_ctx", 32768)
@@ -247,7 +252,8 @@ def plan_budget(
     output = config.history_output_reserve_tokens()
     safety = config.history_safety_margin_tokens()
 
-    remaining = ctx - (system_tokens + retrieved + attached + output + safety + schemas)
+    remaining = ctx - (system_tokens + retrieved + attached + image_tokens + output + safety
+                       + schemas)
     return BudgetBreakdown(
         context_tokens=ctx,
         system_prompt_tokens=system_tokens,
@@ -257,6 +263,7 @@ def plan_budget(
         history_tokens=max(0, remaining),
         tool_schema_tokens=schemas,
         attached_tokens=attached,
+        image_tokens=image_tokens,
     )
 
 

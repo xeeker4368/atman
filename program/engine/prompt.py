@@ -949,6 +949,12 @@ class AttachedRecords:
         return self.sent < self.total
 
 
+#: What one attached image is priced at in the window (U2), in tokens. The largest value
+#: measured for an image sent to the chat model at upload (U1, two large samples), so it is
+#: a ceiling from two samples only, not a fixed cost: image tokens vary with the image's size
+#: (U2 scoping measured 74 for a 320 x 160 image).
+IMAGE_TOKENS = 338
+
 #: Each attached chunk's marker. Apart from retrieval's "record N", so an attached record is
 #: never read as a retrieval rank.
 ATTACHED_MARKER = "attached record {n}"
@@ -1072,6 +1078,9 @@ class AssembledPrompt:
     attached_chars: int = 0
     #: The uploaded-this-turn line (U2), its own part so the parts sum to ``system``.
     uploaded_chars: int = 0
+    #: Where this turn's user message is in ``messages`` (B21 pins it), or None when the
+    #: caller did not say which message is the current turn's. An attached image goes on it.
+    current_message_index: int | None = None
     scaffolding_chars: int = 0
     budget: BudgetBreakdown | None = None
     window: HistoryWindow | None = None
@@ -1210,6 +1219,7 @@ def assemble_turn(
     notes_listing: str | None = None,
     attached_records: Sequence[RetrievedChunk] = (),
     uploaded: UploadedLine | None = None,
+    with_image: bool = False,
 ) -> AssembledPrompt:
     """Build the system prompt, then give history whatever window is left (S12).
 
@@ -1248,6 +1258,8 @@ def assemble_turn(
     ``retrieval``, so neither the retrieval capture nor the correction candidates see them.
     ``uploaded`` is the line saying a file came with this message, placed after the speaker
     line; which of its two forms is sent follows the attached records as finally sent.
+    ``with_image`` prices one attached image at :data:`IMAGE_TOKENS`; the caller puts its
+    bytes on the message at ``current_message_index`` (``loop.run_turn``).
     """
     soul, operational = _authored(soul_text)
 
@@ -1273,10 +1285,11 @@ def assemble_turn(
             context_tokens=context_tokens,
             tool_schema_chars=tool_schema_chars,
             attached_chars=len(attached),
+            image_tokens=IMAGE_TOKENS if with_image else 0,
         )
         return _SECTION_SEP.join(parts), scaffolding, budget
 
-    def finish(records: RenderedRecords, window, events=(), needs_final=False):
+    def finish(records: RenderedRecords, window, events=(), needs_final=False, current=None):
         retrieved = records.text
         system, scaffolding, budget = compose(retrieved, attached.text)
         return AssembledPrompt(
@@ -1291,6 +1304,7 @@ def assemble_turn(
             retrieved_chars=len(retrieved),
             attached_chars=len(attached.text),
             uploaded_chars=len(upload_line()),
+            current_message_index=current,
             scaffolding_chars=scaffolding,
             budget=budget,
             window=window,
@@ -1390,7 +1404,7 @@ def assemble_turn(
         overflowed=any(e["window_event"] == "overflow" for e in events)
         or budget.over_committed,
     )
-    return finish(records, window, events)
+    return finish(records, window, events, current=len(older))
 
 
 def _tool_rounds(extras: Sequence[Mapping[str, Any]]) -> list[list[Mapping[str, Any]]]:

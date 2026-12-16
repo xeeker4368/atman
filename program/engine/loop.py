@@ -261,6 +261,17 @@ def _dispatch_call(
     )
 
 
+def _with_image(assembled: prompt.AssembledPrompt, image: str | None) -> list[dict[str, Any]]:
+    """The call's messages, with ``image`` on this turn's user message and nowhere else."""
+    sent = assembled.to_messages()
+    index = assembled.current_message_index
+    if image is None or index is None:
+        return sent
+    position = index + 1  # after the system message
+    sent[position] = {**sent[position], "images": [image]}
+    return sent
+
+
 def run_turn(
     messages: Sequence[Mapping[str, Any]],
     situation: str = "",
@@ -278,6 +289,7 @@ def run_turn(
     notes_listing: str = "",
     attached_records: Sequence[Any] = (),
     uploaded: prompt.UploadedLine | None = None,
+    image: str | None = None,
 ) -> TurnResult:
     """Run one turn to a terminal answer.
 
@@ -299,6 +311,10 @@ def run_turn(
     ``attached_records`` are the chunks of a file attached to this turn's message (decision
     #47, U2), sent on every call of the turn under their own cap (``prompt.render_attached``).
     ``uploaded`` is the line saying a file came with this message (built by ``turn.py``).
+
+    ``image`` is an attached image's downscaled copy, base64 (U2). It goes in the ``images``
+    of **this turn's user message only**, on every call of the turn, after assembly; the
+    history the next turn sends is built from stored rows, so it never carries it.
 
     ``messages`` is the conversation so far, **including the user message being
     answered** — which the caller has already persisted (task 2.2's obligation
@@ -342,7 +358,7 @@ def run_turn(
                 tool_schema_chars=len(json.dumps(payload)) if payload else 0,
                 speaker=speaker, earlier_tools=earlier_tools,
                 notes_listing=notes_listing, attached_records=attached_records,
-                uploaded=uploaded,
+                uploaded=uploaded, with_image=image is not None,
             )
             events = list(assembled.window_events)
             if assembled.needs_final_call:
@@ -354,7 +370,7 @@ def run_turn(
                     current_turn_start=current_turn_start, tool_schema_chars=0,
                     speaker=speaker, earlier_tools=earlier_tools,
                     notes_listing=notes_listing, attached_records=attached_records,
-                    uploaded=uploaded,
+                    uploaded=uploaded, with_image=image is not None,
                 )
                 events.extend(assembled.window_events)
             for event in events:
@@ -362,7 +378,7 @@ def run_turn(
                 trace.append({"iteration": iteration, **event})
 
             response = ollama.chat(
-                assembled.to_messages(), model=model, options=options, tools=payload
+                _with_image(assembled, image), model=model, options=options, tools=payload
             )
             if response.get("done_reason") == "length":
                 # Before content or tool_calls are read: see "A reply is bounded".

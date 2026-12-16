@@ -103,10 +103,10 @@ def test_the_parts_still_sum_to_the_system_string_and_the_budget_counts_the_line
     real = prompt.history.plan_budget
 
     def spy(system_prompt_chars=0, retrieved_chars=0, context_tokens=None, tool_schema_chars=0,
-            attached_chars=0):
+            attached_chars=0, image_tokens=0):
         captured["system_prompt_chars"] = system_prompt_chars
         return real(system_prompt_chars, retrieved_chars, context_tokens, tool_schema_chars,
-                    attached_chars)
+                    attached_chars, image_tokens)
 
     monkeypatch.setattr(prompt.history, "plan_budget", spy)
     without = prompt.assemble_turn([], SITUATION_NO_ELAPSED)

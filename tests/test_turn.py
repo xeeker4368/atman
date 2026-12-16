@@ -505,7 +505,9 @@ def _reserved_beside_a_maximal_message() -> int:
 
     longest = max(len(t) for t in (turn_module.UPLOADED_IMAGE, turn_module.UPLOADED_READ,
                                    turn_module.UPLOADED_CUT, turn_module.UPLOADED_NOT_READ))
-    attached = history.estimate_tokens_from_chars(config.ingestion_attached_chars()) + (
+    # One file per message, so the larger of a document's records and one image (U2 item 5).
+    attached = max(history.estimate_tokens_from_chars(config.ingestion_attached_chars()),
+                   prompt.IMAGE_TOKENS) + (
         history.estimate_tokens_from_chars(
             longest + 64 + prompt.HEADER_FILENAME_MAX_CHARS
             + turn_module.UPLOADED_NOTE_MAX_CHARS + 2))

@@ -162,6 +162,8 @@ in_flight_grace_minutes = 41
 #       (top_k 10, before 2026-12-01: 50,000 + 6,000 + 2,000 = 58,000 ch, -14,500)
 #   - an attached file's records at their cap, ingestion.attached_chars (U2, decision #47;
 #       one file per message; 12,000 ch, a placeholder)                      -3,000
+#       (one file per message, so this is the larger of that and one image, priced at
+#       prompt.IMAGE_TOKENS = 338, a ceiling from two measured samples)
 #   - the uploaded-this-turn line beside the speaker line (U2): its longest text (99 ch
 #       with placeholders) + a 64-ch name + an 80-ch filename + a 300-ch note
 #       + separator = 545 ch                                                    -137

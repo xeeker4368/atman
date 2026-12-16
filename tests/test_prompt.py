@@ -500,7 +500,7 @@ def test_plan_budget_receives_the_right_character_counts(monkeypatch):
     real = history.plan_budget
 
     def spy(system_prompt_chars=0, retrieved_chars=0, context_tokens=None,
-            tool_schema_chars=0, attached_chars=0):
+            tool_schema_chars=0, attached_chars=0, image_tokens=0):
         captured.update(
             system_prompt_chars=system_prompt_chars,
             retrieved_chars=retrieved_chars,
@@ -508,7 +508,7 @@ def test_plan_budget_receives_the_right_character_counts(monkeypatch):
             tool_schema_chars=tool_schema_chars,
         )
         return real(system_prompt_chars, retrieved_chars, context_tokens,
-                    tool_schema_chars, attached_chars)
+                    tool_schema_chars, attached_chars, image_tokens)
 
     monkeypatch.setattr(prompt.history, "plan_budget", spy)
     retrieval = make_retrieval()

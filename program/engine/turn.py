@@ -96,6 +96,7 @@ Retrieval is deliberately *not* filtered by actor: see that decision.
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 from collections.abc import Iterator, Sequence
@@ -105,6 +106,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from program import config
+from program.artifacts import images, kinds
 from program.attribution import AttributionContext
 from program.engine import (
     call_timing,
@@ -187,6 +189,9 @@ UPLOADED_NOTE_MAX_CHARS = 300
 NOT_INDEXED_NOTE = "its text was stored but not indexed into memory"
 #: The not-read line's note when the row records no reason. Awaits review.
 NO_NOTE = "no reason was recorded"
+#: The not-read line's note when a described image's stored original cannot be opened. Fixed,
+#: so no path reaches the prompt. Awaits review.
+IMAGE_UNOPENED_NOTE = "the stored image could not be opened"
 
 
 class EmptyMessageError(ValueError):
@@ -283,6 +288,8 @@ class _Attached:
     rows: tuple = ()
     chunks: tuple[RetrievedChunk, ...] = ()
     uploaded: prompt.UploadedLine | None = None
+    #: A described image's downscaled copy, base64, for this turn's user message only.
+    image: str | None = None
 
 
 def _cut_at_upload(row) -> bool:
@@ -296,7 +303,21 @@ def _cut_at_upload(row) -> bool:
             or "truncated" in (row["extraction_note"] or ""))
 
 
-def _uploaded_line(actor: Actor, row, chunk_count: int) -> prompt.UploadedLine:
+def _is_described_image(row) -> bool:
+    return (row["artifact_type"] == "uploaded_image" and row["extraction_status"] == "extracted"
+            and bool((row["extracted_text"] or "").strip()))
+
+
+def _image_copy(row) -> str:
+    """The model copy of a described image, re-derived from the stored original (U1's
+    ``images`` module), base64. Raises ``images.ImageError`` or ``OSError``."""
+    original = (kinds.root_for(row["artifact_type"]) / row["storage_path"]).read_bytes()
+    copy = images.prepare_for_model(original, row["content_type"])
+    return base64.b64encode(copy.data).decode("ascii")
+
+
+def _uploaded_line(actor: Actor, row, chunk_count: int,
+                   image_error: str | None = None) -> prompt.UploadedLine:
     """The uploaded-this-turn line for one attached file. Never claims text that is not sent:
     an image's line says it is shown, a read document's says its text is in the records
     (``cut`` when only part is), and anything else says it could not be read and why."""
@@ -312,15 +333,14 @@ def _uploaded_line(actor: Actor, row, chunk_count: int) -> prompt.UploadedLine:
         return template.format(person=person, filename=filename, extraction_note=note)
 
     status = row["extraction_status"]
-    if (row["artifact_type"] == "uploaded_image" and status == "extracted"
-            and (row["extracted_text"] or "").strip()):
+    if _is_described_image(row) and image_error is None:
         return prompt.UploadedLine(line(UPLOADED_IMAGE))
     if row["artifact_type"] == "upload" and status == "extracted":
         if chunk_count:
             cut = line(UPLOADED_CUT)
             return prompt.UploadedLine(cut if _cut_at_upload(row) else line(UPLOADED_READ), cut)
         return prompt.UploadedLine(line(UPLOADED_NOT_READ, NOT_INDEXED_NOTE))
-    note = prompt.clean_filename(row["extraction_note"], UPLOADED_NOTE_MAX_CHARS)
+    note = prompt.clean_filename(image_error or row["extraction_note"], UPLOADED_NOTE_MAX_CHARS)
     note = (note or "").rstrip(". ") or NO_NOTE
     return prompt.UploadedLine(line(UPLOADED_NOT_READ, note))
 
@@ -331,9 +351,19 @@ def _prepare_attachments(actor: Actor, rows: Sequence) -> _Attached:
     if not rows:
         return _Attached()
     chunks = _attached_chunks(actor, rows)
-    # One file per message (MAX_ATTACHMENTS_PER_MESSAGE), so one line.
-    return _Attached(rows=tuple(rows), chunks=tuple(chunks),
-                     uploaded=_uploaded_line(actor, rows[0], len(chunks)))
+    # One file per message (MAX_ATTACHMENTS_PER_MESSAGE), so one line and at most one image.
+    row = rows[0]
+    image = image_error = None
+    if _is_described_image(row):
+        try:
+            image = _image_copy(row)
+        except (images.ImageError, OSError) as exc:
+            # The line then says it could not be read, and no image is sent.
+            logger.warning("attached image %s could not be prepared: %s", row["id"][:8], exc)
+            image_error = (str(exc) if isinstance(exc, images.ImageError) else None) \
+                or IMAGE_UNOPENED_NOTE
+    return _Attached(rows=tuple(rows), chunks=tuple(chunks), image=image,
+                     uploaded=_uploaded_line(actor, row, len(chunks), image_error))
 
 
 def _attached_chunks(actor: Actor, attachments: Sequence) -> list[RetrievedChunk]:
@@ -658,6 +688,8 @@ def _answer(
             attached_records=attachments.chunks,
             # Beside the speaker line: that a file came with this message, and where it is.
             uploaded=attachments.uploaded,
+            # On this turn's user message only, on every call of the turn (U2).
+            image=attachments.image,
         )
 
     if not result.text.strip():
