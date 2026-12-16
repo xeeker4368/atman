@@ -218,6 +218,13 @@ Open:
     only in `extraction_note`.
   - Duplicate uploads are detected per uploader, so the same image from the other user is described
     again.
+  - The same file can appear twice in one turn: as its attached records and again through ordinary
+    retrieval, which is not filtered against them (left for the gate and replay measurement).
+  - There is no correction path for an image description: corrections find a chunk's candidates
+    through its messages (`program/memory/db.py::get_messages_in_chunks`, joined on the chunk's
+    first and last message ids), and an artifact chunk has none.
+  - The record header allowance does not hold at `top_k` 10; recorded on the retrieval decision's
+    `top_k` line above.
 
 ## Phase 10: Go-live readiness (not started)
 
