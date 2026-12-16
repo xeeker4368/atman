@@ -1,6 +1,6 @@
 # soul.md seed + `build_system_prompt()` — design for approval
 
-**Tier 3 · Opus · design only, no code written.**
+**Tier 3 · Opus · built** (`changelog/2026-09-01-soul-md-and-prompt-assembly.md`; `program/engine/prompt.py::build_system_prompt`).
 
 Decisions numbered `S1`–`S12` so later work can cite them.
 

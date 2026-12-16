@@ -1,6 +1,6 @@
 # Chat endpoint authentication — design for approval
 
-**Tier 3 · Opus · design only, no code written.**
+**Tier 3 · Opus · built** (`changelog/2026-09-08-chat-endpoint-authentication.md`; `program/api/routes/auth.py`).
 
 Decisions are numbered `A1`–`A11` so later work can cite them the way task 1.5's
 design is cited (`the retrieval design, D4`).

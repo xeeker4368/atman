@@ -1,9 +1,9 @@
 # Retrieval and supersession — task 3.5 design
 
 **Tier 3.** `AGENTS.md` lists *"retrieval changes that implement the
-supersedes/correction link"* as a stop-and-verify category. This is design only:
-**nothing here is implemented**, and one item (R4) is a schema change that
-`AGENTS.md` requires be raised *before* it is coded, not disclosed afterwards.
+supersedes/correction link"* as a stop-and-verify category. **Built:** R4,
+a schema change, at stage 1, and R1–R3 and R5–R12 at stage 3
+(`changelog/2026-09-19-task-3-5-retrieval-respects-supersedes.md`; `program/memory/supersession.py`).
 
 Design of record for the classifier that writes these links:
 `docs/CORRECTION_DESIGN.md` (C1–C13, CO1–CO8). This document is its read side.

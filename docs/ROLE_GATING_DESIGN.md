@@ -1,6 +1,6 @@
 # Multi-user attribution + role gating — spec for approval
 
-**Tier 2 · Sonnet · spec only, no code written.**
+**Tier 2 · Sonnet · built** (`changelog/2026-09-01-multi-user-role-gating.md`; `program/settings/permissions.py`).
 
 Decisions numbered `R1`–`R8`.
 

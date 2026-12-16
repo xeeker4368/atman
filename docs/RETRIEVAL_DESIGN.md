@@ -1,6 +1,6 @@
 # Task 1.5 — Hybrid retrieval design
 
-**Tier 3 · Opus · design for approval. No code written.**
+**Tier 3 · Opus · built** (task 1.5: `changelog/2026-09-01-task-1-5-hybrid-retrieval.md`; `program/memory/retrieval.py::search`).
 
 Decisions are numbered `D1`–`D9` so later work can cite them the way task 1.3's
 design is cited (`the task 1.3 design, D3`).

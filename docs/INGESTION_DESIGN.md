@@ -1,6 +1,6 @@
 # INGESTION_DESIGN.md — file/artifact ingestion (task 2.6)
 
-**Status: PROPOSAL. Nothing here is built.** The schema portion is Tier 3 by
+**Status: built** (task 2.6: `changelog/2026-09-08-task-2-6-file-ingestion.md`; `program/artifacts/ingest.py`). The schema portion is Tier 3 by
 `AGENTS.md`'s stop-and-verify list ("Database schema... and any migration"),
 which the list says is kept in sync with BUILD_PLAN's tiers regardless of what
 that row's own tier column says. Design first, review, then code — the pattern

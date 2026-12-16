@@ -1,6 +1,6 @@
 # `db.py` write contention — fix design for approval
 
-**Tier 3 · Sonnet · design only, no code written.**
+**Tier 3 · Sonnet · built** (`changelog/2026-09-02-db-write-contention-retry.md`; `program/memory/db.py::retry_on_locked`).
 
 Decisions numbered `C1`–`C8`.
 

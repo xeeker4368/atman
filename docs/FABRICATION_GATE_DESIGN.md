@@ -1,7 +1,8 @@
 # FABRICATION_GATE_DESIGN.md — the unified fabrication gate
 
-**Status: REVISION 3 — PROPOSAL, pending review. The gate is built and
-measured; nothing in revision 3 is implemented.** Tier 3 (design) / Sonnet
+**Status: the gate is built and
+measured; revision 3 is implemented** (task 3.6c: `changelog/2026-09-16-task-3-6c-gate-rebuild.md`;
+`program/integrity/classifier.py`). This line covers revision 3 only; later revisions follow below. Tier 3 (design) / Sonnet
 (runtime calls), Opus to design. `docs/DECISIONS.md` #1.
 
 **Read F7 first.** Revisions 1 and 2 were written before any measurement
