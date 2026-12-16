@@ -663,12 +663,14 @@ HEADER_FILENAME_MAX_CHARS = 80
 _WHITESPACE = re.compile(r"\s+")
 
 
-def clean_filename(filename: str | None) -> str | None:
+def clean_filename(filename: str | None,
+                   limit: int = HEADER_FILENAME_MAX_CHARS) -> str | None:
     """An uploaded file's name made safe for a record's opening line, or None.
 
     Control and format characters (newlines and line separators included) become spaces,
-    whitespace runs collapse to one space, and the result is capped at
-    ``HEADER_FILENAME_MAX_CHARS``, so a name cannot break the line or forge a new one.
+    whitespace runs collapse to one space, and the result is capped at ``limit``
+    (``HEADER_FILENAME_MAX_CHARS`` by default), so a name cannot break the line or forge a
+    new one. The uploaded-this-turn line (U2) cleans an extraction note the same way.
     """
     if not filename:
         return None
@@ -677,8 +679,7 @@ def clean_filename(filename: str | None) -> str | None:
     text = _WHITESPACE.sub(" ", text).strip()
     if not text:
         return None
-    return text if len(text) <= HEADER_FILENAME_MAX_CHARS else (
-        text[:HEADER_FILENAME_MAX_CHARS - 1] + "…")
+    return text if len(text) <= limit else (text[:limit - 1] + "…")
 
 
 #: An upload's opening line, by source type (decision #47, U1).
@@ -1069,6 +1070,8 @@ class AssembledPrompt:
     retrieved_chars: int = 0
     #: The attached file's records (U2), their own part and their own budget term.
     attached_chars: int = 0
+    #: The uploaded-this-turn line (U2), its own part so the parts sum to ``system``.
+    uploaded_chars: int = 0
     scaffolding_chars: int = 0
     budget: BudgetBreakdown | None = None
     window: HistoryWindow | None = None
@@ -1120,6 +1123,24 @@ def speaker_line(speaker: str | None) -> str:
     line = SPEAKER_LINE.format(name=name)
     check_authored_text(line, "speaker line")
     return line
+
+
+@dataclass(frozen=True)
+class UploadedLine:
+    """The uploaded-this-turn line (decision #47, U2): built by ``turn.py``, placed after
+    the speaker line, never inside a message.
+
+    ``whole`` is sent when every attached chunk is in the prompt; ``cut`` when the cap or the
+    turn's room left some out. They are the same text for an image or a file that was not
+    read, which has no attached records. So the line never says the text is in the records
+    when it is not.
+    """
+
+    whole: str
+    cut: str = ""
+
+    def for_records(self, records: "AttachedRecords") -> str:
+        return self.cut if records.truncated and self.cut else self.whole
 
 
 def _listing(text: str | None) -> str:
@@ -1188,6 +1209,7 @@ def assemble_turn(
     earlier_tools: str | None = None,
     notes_listing: str | None = None,
     attached_records: Sequence[RetrievedChunk] = (),
+    uploaded: UploadedLine | None = None,
 ) -> AssembledPrompt:
     """Build the system prompt, then give history whatever window is left (S12).
 
@@ -1224,6 +1246,8 @@ def assemble_turn(
     (decision #47, U2), rendered by :func:`render_attached` under their own cap, placed
     before the retrieved records and priced as their own term. They never enter
     ``retrieval``, so neither the retrieval capture nor the correction candidates see them.
+    ``uploaded`` is the line saying a file came with this message, placed after the speaker
+    line; which of its two forms is sent follows the attached records as finally sent.
     """
     soul, operational = _authored(soul_text)
 
@@ -1234,15 +1258,16 @@ def assemble_turn(
     tools_list = (earlier_tools or "").strip()
 
     def compose(retrieved: str, attached: str = "") -> tuple[str, int, history.BudgetBreakdown]:
-        parts = [part for part in (soul, operational, situation, said_by, listing, tools_list,
-                                   attached, retrieved) if part]
+        line = upload_line()
+        parts = [part for part in (soul, operational, situation, said_by, line, listing,
+                                   tools_list, attached, retrieved) if part]
         # Separators plus the retrieved header, which render_retrieved() folds into
         # the retrieved text. Counted against the system side so the two reported
         # figures sum to what was actually sent.
         scaffolding = max(0, len(parts) - 1) * len(_SECTION_SEP)
         budget = history.plan_budget(
             system_prompt_chars=(
-                len(soul) + len(operational) + len(situation) + len(said_by)
+                len(soul) + len(operational) + len(situation) + len(said_by) + len(line)
                 + len(listing) + len(tools_list) + scaffolding),
             retrieved_chars=len(retrieved),
             context_tokens=context_tokens,
@@ -1265,6 +1290,7 @@ def assemble_turn(
             earlier_tools_chars=len(tools_list),
             retrieved_chars=len(retrieved),
             attached_chars=len(attached.text),
+            uploaded_chars=len(upload_line()),
             scaffolding_chars=scaffolding,
             budget=budget,
             window=window,
@@ -1279,6 +1305,10 @@ def assemble_turn(
     full = full_records.text
     full_attached = render_attached(attached_records)
     attached = full_attached
+
+    def upload_line() -> str:
+        """The uploaded-this-turn line for the attached records as currently rendered."""
+        return uploaded.for_records(attached).strip() if uploaded is not None else ""
     if current_turn_start is None:
         _, _, budget = compose(full, attached.text)
         return finish(full_records, history.select_history(messages, budget))

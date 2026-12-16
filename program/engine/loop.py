@@ -277,6 +277,7 @@ def run_turn(
     earlier_tools: str = "",
     notes_listing: str = "",
     attached_records: Sequence[Any] = (),
+    uploaded: prompt.UploadedLine | None = None,
 ) -> TurnResult:
     """Run one turn to a terminal answer.
 
@@ -297,6 +298,7 @@ def run_turn(
 
     ``attached_records`` are the chunks of a file attached to this turn's message (decision
     #47, U2), sent on every call of the turn under their own cap (``prompt.render_attached``).
+    ``uploaded`` is the line saying a file came with this message (built by ``turn.py``).
 
     ``messages`` is the conversation so far, **including the user message being
     answered** — which the caller has already persisted (task 2.2's obligation
@@ -340,6 +342,7 @@ def run_turn(
                 tool_schema_chars=len(json.dumps(payload)) if payload else 0,
                 speaker=speaker, earlier_tools=earlier_tools,
                 notes_listing=notes_listing, attached_records=attached_records,
+                uploaded=uploaded,
             )
             events = list(assembled.window_events)
             if assembled.needs_final_call:
@@ -351,6 +354,7 @@ def run_turn(
                     current_turn_start=current_turn_start, tool_schema_chars=0,
                     speaker=speaker, earlier_tools=earlier_tools,
                     notes_listing=notes_listing, attached_records=attached_records,
+                    uploaded=uploaded,
                 )
                 events.extend(assembled.window_events)
             for event in events:

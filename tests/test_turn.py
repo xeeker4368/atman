@@ -498,8 +498,17 @@ def _reserved_beside_a_maximal_message() -> int:
         prompt.retrieved_records_max_chars()
         + 6000  # annotation bound asserted by test_the_worst_case_render_is_bounded
     )
-    # An attached file's records at their own cap (U2): one file per message.
-    attached = history.estimate_tokens_from_chars(config.ingestion_attached_chars())
+    # An attached file's records at their own cap (U2): one file per message. And the line
+    # saying it came, at its longest: its longest text, a 64-character name allowance (the
+    # speaker line's), the filename and note at their caps, and its separator.
+    from program.engine import turn as turn_module
+
+    longest = max(len(t) for t in (turn_module.UPLOADED_IMAGE, turn_module.UPLOADED_READ,
+                                   turn_module.UPLOADED_CUT, turn_module.UPLOADED_NOT_READ))
+    attached = history.estimate_tokens_from_chars(config.ingestion_attached_chars()) + (
+        history.estimate_tokens_from_chars(
+            longest + 64 + prompt.HEADER_FILENAME_MAX_CHARS
+            + turn_module.UPLOADED_NOTE_MAX_CHARS + 2))
     return (
         config.history_output_reserve_tokens()
         + config.history_safety_margin_tokens()
@@ -532,13 +541,14 @@ def test_the_headroom_beside_a_maximal_message_is_what_the_notes_v2_design_state
     design's 96, less 11 tokens for note_search's longer description). The bound moved to 6,335
     because retrieval.top_k went to 5 (2026-12-01); at top_k 10 it is 85 on current code.
     Pinned so that raising top_k or the listing cap moves it again on purpose, not found
-    later. U2's attached records (12,000 characters, 3,000 tokens) brought it to 3,335."""
+    later. U2's attached records (12,000 characters, 3,000 tokens) and its uploaded-this-turn
+    line (545 characters, 137 tokens) brought it to 3,198."""
     from program.engine import history
 
     context = int(config.model_options()["num_ctx"])
     free = (context - _reserved_beside_a_maximal_message()
             - history.estimate_tokens_from_chars(config.chat_max_message_chars()))
-    assert 0 <= free <= 3335, f"{free} tokens free beside a maximal message"
+    assert 0 <= free <= 3198, f"{free} tokens free beside a maximal message"
 
 
 def test_the_derivation_reserves_both_authored_files_at_their_ceilings():

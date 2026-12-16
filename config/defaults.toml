@@ -162,11 +162,14 @@ in_flight_grace_minutes = 41
 #       (top_k 10, before 2026-12-01: 50,000 + 6,000 + 2,000 = 58,000 ch, -14,500)
 #   - an attached file's records at their cap, ingestion.attached_chars (U2, decision #47;
 #       one file per message; 12,000 ch, a placeholder)                      -3,000
+#   - the uploaded-this-turn line beside the speaker line (U2): its longest text (99 ch
+#       with placeholders) + a 64-ch name + an 80-ch filename + a 300-ch note
+#       + separator = 545 ch                                                    -137
 #   - tool schemas, the FULL catalogue (B20): 10 tools, 5,276 ch of JSON, estimated   -1,319
 #       (re-read 2026-12-01; 11 tools were 6,156 ch / -1,539 before Notes v2 removed
 #       note_propose; 9 tools were 4,854 ch / 1,214 estimated / 1,052 on the real tokenizer;
 #       the 9-and-11-tool real-tokenizer figures are in changelog/2026-10-02-notes-piece-3-tools.md)
-#   = 15,835 tokens x 4.0 = 63,340 characters at top_k 5
+#   = 15,698 tokens x 4.0 = 62,792 characters at top_k 5
 #     (18,835 tokens x 4.0 = 75,340 before U2's attached records;
 #     12,585 tokens x 4.0 = 50,340 at top_k 10 with the same terms; 50,664 before Notes v2's
 #     listing and schema change; 51,608 before the speaker line and the earlier-tools list;
@@ -177,9 +180,9 @@ in_flight_grace_minutes = 41
 # schema term covers EVERY tool, enabled or not, so switching one on cannot break
 # this silently.
 #
-# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~3,335
-# tokens of earlier history beside a maximal message (15,835 - 12,500; ~6,335 before U2's
-# attached records took 3,000). This value was NOT
+# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~3,198
+# tokens of earlier history beside a maximal message (15,698 - 12,500; ~6,335 before U2's
+# attached records took 3,000 and its uploaded-this-turn line 137). This value was NOT
 # raised when top_k came down (2026-12-01): the freed room goes to earlier history. At top_k
 # 10 it left ~85 (~166 before Notes v2: its listing in, note_propose's schema out, net -81;
 # ~390 before decision #32's earlier-tools list and the speaker line took 224; ~402 before

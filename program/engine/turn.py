@@ -112,6 +112,7 @@ from program.engine import (
     earlier_tools,
     loop,
     notes_listing,
+    prompt,
     turn_locks,
 )
 from program.engine import situation as situation_block
@@ -159,6 +160,33 @@ MAX_ATTACHMENTS_PER_MESSAGE = 1
 #: piece of the entity's writing is not "a file uploaded with this message", so it is refused
 #: the same way an unknown id is.
 ATTACHABLE_TYPES = frozenset({"upload", "uploaded_image"})
+
+
+#: The uploaded-this-turn line (decision #47, U2): a system-prompt part after the speaker line,
+#: never inside a message. Prompt-facing. The first two are approved texts; ``UPLOADED_CUT``
+#: and ``UPLOADED_NOT_READ`` await review. Each is checked by ``prompt.check_authored_text``
+#: with the person's name and the note in it; the filename, which the uploader chose, goes
+#: through ``prompt.clean_filename``, as in a record's opening line.
+UPLOADED_IMAGE = (
+    '{person} attached an image to this message: "{filename}". '
+    "You can see it with this message.")
+UPLOADED_READ = (
+    '{person} uploaded a file with this message: "{filename}". '
+    "Its text is in the records below.")
+UPLOADED_CUT = (
+    '{person} uploaded a file with this message: "{filename}". '
+    "Part of its text is in the records below.")
+UPLOADED_NOT_READ = (
+    '{person} uploaded a file with this message: "{filename}". '
+    "It could not be read: {extraction_note}.")
+
+#: Longest extraction note the not-read line carries; a longer one is cut with an ellipsis.
+UPLOADED_NOTE_MAX_CHARS = 300
+#: The not-read line's note for a document whose text was read but has no chunks (its
+#: indexing failed at upload), so there are no records to send. Awaits review.
+NOT_INDEXED_NOTE = "its text was stored but not indexed into memory"
+#: The not-read line's note when the row records no reason. Awaits review.
+NO_NOTE = "no reason was recorded"
 
 
 class EmptyMessageError(ValueError):
@@ -246,6 +274,66 @@ def _resolve_attachments(actor: Actor, attachment_ids: Sequence[str]) -> list:
             raise AttachmentAccessError("attachment not found")
         rows.append(row)
     return rows
+
+
+@dataclass(frozen=True)
+class _Attached:
+    """What this turn's attached file adds to the prompt, prepared before anything is written."""
+
+    rows: tuple = ()
+    chunks: tuple[RetrievedChunk, ...] = ()
+    uploaded: prompt.UploadedLine | None = None
+
+
+def _cut_at_upload(row) -> bool:
+    """Whether extraction kept only part of the file (``ingestion.max_extracted_chars``).
+
+    Read from the row: extraction clips the text to exactly the ceiling and its note says
+    so. A file exactly at the ceiling also reads as cut, which is the safe direction.
+    """
+    text = row["extracted_text"] or ""
+    return (len(text) >= config.ingestion_max_extracted_chars()
+            or "truncated" in (row["extraction_note"] or ""))
+
+
+def _uploaded_line(actor: Actor, row, chunk_count: int) -> prompt.UploadedLine:
+    """The uploaded-this-turn line for one attached file. Never claims text that is not sent:
+    an image's line says it is shown, a read document's says its text is in the records
+    (``cut`` when only part is), and anything else says it could not be read and why."""
+    person = (actor.name or "").strip()
+    filename = prompt.clean_filename(row["filename"]) or "unnamed"
+
+    def line(template: str, note: str = "") -> str:
+        # The system's words, the name and the note are checked; the filename is the
+        # uploader's text and is cleaned, never checked (S9's rule for a person's words).
+        prompt.check_authored_text(
+            template.format(person=person, filename="", extraction_note=note),
+            "uploaded-this-turn line")
+        return template.format(person=person, filename=filename, extraction_note=note)
+
+    status = row["extraction_status"]
+    if (row["artifact_type"] == "uploaded_image" and status == "extracted"
+            and (row["extracted_text"] or "").strip()):
+        return prompt.UploadedLine(line(UPLOADED_IMAGE))
+    if row["artifact_type"] == "upload" and status == "extracted":
+        if chunk_count:
+            cut = line(UPLOADED_CUT)
+            return prompt.UploadedLine(cut if _cut_at_upload(row) else line(UPLOADED_READ), cut)
+        return prompt.UploadedLine(line(UPLOADED_NOT_READ, NOT_INDEXED_NOTE))
+    note = prompt.clean_filename(row["extraction_note"], UPLOADED_NOTE_MAX_CHARS)
+    note = (note or "").rstrip(". ") or NO_NOTE
+    return prompt.UploadedLine(line(UPLOADED_NOT_READ, note))
+
+
+def _prepare_attachments(actor: Actor, rows: Sequence) -> _Attached:
+    """The attached file's records and line, from reads only: run before anything is written,
+    so a line that fails the authored-text check leaves no message behind."""
+    if not rows:
+        return _Attached()
+    chunks = _attached_chunks(actor, rows)
+    # One file per message (MAX_ATTACHMENTS_PER_MESSAGE), so one line.
+    return _Attached(rows=tuple(rows), chunks=tuple(chunks),
+                     uploaded=_uploaded_line(actor, rows[0], len(chunks)))
 
 
 def _attached_chunks(actor: Actor, attachments: Sequence) -> list[RetrievedChunk]:
@@ -479,7 +567,7 @@ def handle_user_message(
             f"Longer text can be uploaded as a file instead."
         )
     # Before the conversation is resolved: resolving a new one writes a row.
-    attachments = _resolve_attachments(actor, attachment_ids)
+    attachments = _prepare_attachments(actor, _resolve_attachments(actor, attachment_ids))
 
     conversation_id, is_new = _resolve_conversation(actor, conversation_id)
 
@@ -506,7 +594,7 @@ def _answer(
     situation: str | None,
     registry: ToolRegistry | None,
     defer_corrections: bool = False,
-    attachments: Sequence = (),
+    attachments: _Attached = _Attached(),
 ) -> TurnOutcome:
     """The turn itself, with the conversation already resolved and held.
 
@@ -532,7 +620,7 @@ def _answer(
         )
         user_message_id = db.save_message(
             conversation_id, actor.user_id, "user", content)
-    _link_attachments(user_message_id, attachments)
+    _link_attachments(user_message_id, attachments.rows)
     call_timing.set_message(conversation_id, user_message_id)
 
     if situation is None:
@@ -567,7 +655,9 @@ def _answer(
             earlier_tools=earlier_tools.system_list(history),
             # The file attached to this message, apart from retrieval (U2): it never enters
             # `retrieved`, so the capture and the correction candidates below never see it.
-            attached_records=_attached_chunks(actor, attachments),
+            attached_records=attachments.chunks,
+            # Beside the speaker line: that a file came with this message, and where it is.
+            uploaded=attachments.uploaded,
         )
 
     if not result.text.strip():
