@@ -101,6 +101,21 @@ async def upload(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
         ) from None
+    except (ingest.DescriptionBusyError, ingest.DescriptionFailedError) as exc:
+        # An image is described at upload (decision #47, U1), and nothing is stored unless
+        # that worked, so a retry is the right advice and cannot make a duplicate.
+        logger.warning("image upload %r not described: %s", file.filename, exc)
+        busy = isinstance(exc, ingest.DescriptionBusyError)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "A reply is being written, so the image could not be described yet. "
+                "Nothing was stored; try again in a moment."
+                if busy else
+                "The image could not be described, so nothing was stored. "
+                "Try again in a moment."
+            ),
+        ) from None
     except ingest.FileTooLargeError as exc:
         raise HTTPException(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail=str(exc)

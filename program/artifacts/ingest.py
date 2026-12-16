@@ -42,6 +42,8 @@ path check cannot work at this seam and how the directory rule still drives it.
 
 from __future__ import annotations
 
+import base64
+import dataclasses
 import hashlib
 import logging
 import threading
@@ -49,9 +51,10 @@ import uuid
 from dataclasses import dataclass, field
 
 from program import config
-from program.artifacts import blocklist, indexing, kinds
+from program.artifacts import blocklist, images, indexing, kinds
 from program.artifacts import extract as extraction
 from program.artifacts.extract import ExtractionStatus
+from program.engine import ollama, prompt, turn_locks
 from program.memory import db
 
 logger = logging.getLogger(__name__)
@@ -86,6 +89,30 @@ class IngestionError(RuntimeError):
 
 class FileTooLargeError(IngestionError):
     """Over ``ingestion.max_upload_bytes``."""
+
+
+class DescriptionBusyError(IngestionError):
+    """A turn is running, so an image cannot be described now. Nothing is stored."""
+
+
+class DescriptionFailedError(IngestionError):
+    """The model call that describes an image failed. Nothing is stored, so a retry works."""
+
+
+#: What an uploaded image is recorded as (decision #47, U1).
+IMAGE_ARTIFACT_TYPE = "uploaded_image"
+
+#: The fixed, system-authored instruction for an image's description (U1). Prompt-facing:
+#: ``prompt.check_authored_text`` runs over it before every call.
+DESCRIPTION_INSTRUCTION = (
+    "Describe this image plainly: say what is visible in it. If there is any visible "
+    "text, transcribe it exactly as written. Do not guess who any person in it is. "
+    "Where you are unsure of something, say that you are unsure."
+)
+
+#: The user turn the image is attached to. Fixed, so the filename (untrusted) never reaches
+#: this call.
+DESCRIPTION_REQUEST = "Describe this image."
 
 
 @dataclass
@@ -143,6 +170,118 @@ def _index_text(
 _CHECK_AND_INSERT = threading.Lock()
 
 
+def _duplicate(existing) -> IngestResult:
+    """The result for a byte-identical re-upload: the existing row, nothing new written."""
+    logger.info("artifact %s re-uploaded; returning the existing row", existing["id"])
+    return IngestResult(
+        artifact_id=existing["id"],
+        filename=existing["filename"],
+        content_type=existing["content_type"],
+        size_bytes=existing["size_bytes"],
+        extraction_status=existing["extraction_status"],
+        extraction_note=existing["extraction_note"],
+        chars_extracted=len(existing["extracted_text"] or ""),
+        chunks_written=len(db.get_artifact_chunks(existing["id"])),
+        duplicate_of=existing["id"],
+    )
+
+
+def _describe(copy: images.ModelCopy) -> tuple[str, str]:
+    """``(description, model)``: one model call with the downscaled copy attached.
+
+    Raises :class:`DescriptionBusyError` when any turn is running (Ollama serves one model,
+    and a reply must not wait on a description), and :class:`DescriptionFailedError` when the
+    call fails or returns nothing.
+    """
+    prompt.check_authored_text(DESCRIPTION_INSTRUCTION, "image description instruction")
+    prompt.check_authored_text(DESCRIPTION_REQUEST, "image description request")
+    if turn_locks.any_held():
+        raise DescriptionBusyError("a reply is being written; the image was not described.")
+    messages = [
+        {"role": "system", "content": DESCRIPTION_INSTRUCTION},
+        {"role": "user", "content": DESCRIPTION_REQUEST,
+         "images": [base64.b64encode(copy.data).decode("ascii")]},
+    ]
+    try:
+        response = ollama.chat(
+            messages, timeout=config.ingestion_image_description_timeout_seconds())
+    except ollama.OllamaError as exc:
+        raise DescriptionFailedError(f"the image could not be described: {exc}") from None
+    description = ((response.get("message") or {}).get("content") or "").strip()
+    if not description:
+        raise DescriptionFailedError("the image could not be described: the reply was empty.")
+    return description, response.get("model") or config.chat_model()
+
+
+def _unread_image_note(content_type: str, exc: images.ImageError) -> str:
+    """Why a PNG or JPEG was stored without a description. It keeps today's treatment."""
+    if isinstance(exc, images.ImageOverCapError):
+        size = f"{exc.pixels:,} pixels" if exc.pixels is not None else "too many pixels to count"
+        return (f"{content_type} is stored but not read: the image has {size}, over the "
+                f"{exc.cap:,}-pixel limit, so it was not described.")
+    return (f"{content_type} is stored but not read: it could not be decoded as an image, "
+            f"so it was not described.")
+
+
+def _ingest_image(
+    data: bytes, filename: str, user_id: str, digest: str, content_type: str,
+    copy: images.ModelCopy,
+) -> IngestResult:
+    """A PNG or JPEG (decision #47, U1) that decoded within the pixel cap: described once, at
+    upload, then indexed. One that did not keeps today's ``metadata_only`` treatment, in
+    :func:`ingest`.
+
+    **Nothing is written unless a description exists**: a failed or refused model call
+    leaves no file, no row and no chunks, so a retry starts clean. The lock is **never held
+    across the model call**: it is taken for the duplicate check, released, and taken again
+    for a second duplicate check and the insert, so an identical upload that finished while
+    this one was being described is returned rather than described and stored twice.
+    """
+    with _CHECK_AND_INSERT:
+        existing = db.get_artifact_by_hash(digest, user_id)
+    if existing is not None:
+        return _duplicate(existing)
+
+    description, model = _describe(copy)
+    note = f"A description of the image, written by the model {model} at upload."
+
+    with _CHECK_AND_INSERT:
+        existing = db.get_artifact_by_hash(digest, user_id)
+        if existing is not None:
+            return _duplicate(existing)
+        artifact_id = uuid.uuid4().hex
+        relative, absolute = _storage_path(artifact_id, IMAGE_ARTIFACT_TYPE)
+        absolute.write_bytes(data)
+        db.insert_artifact(
+            artifact_id=artifact_id,
+            user_id=user_id,
+            filename=filename,
+            content_type=content_type,
+            size_bytes=len(data),
+            sha256=digest,
+            storage_path=relative,
+            artifact_type=IMAGE_ARTIFACT_TYPE,
+            extraction_status=ExtractionStatus.EXTRACTED.value,
+            extracted_text=description,
+            extraction_note=note,
+        )
+
+    written, chunk_ids = _index_text(artifact_id, user_id, description, IMAGE_ARTIFACT_TYPE)
+    logger.info("ingested image %s (%s, %d bytes) as %s: described by %s, %d chunk(s)",
+                filename, content_type, len(data), artifact_id[:8], model, written)
+    return IngestResult(
+        artifact_id=artifact_id,
+        filename=filename,
+        content_type=content_type,
+        size_bytes=len(data),
+        extraction_status=ExtractionStatus.EXTRACTED.value,
+        extraction_note=note,
+        chars_extracted=len(description),
+        chunks_written=written,
+        chunk_ids=chunk_ids,
+    )
+
+
 def ingest(
     data: bytes,
     filename: str,
@@ -172,6 +311,18 @@ def ingest(
     # IngestionError subclass — the route maps it to its own fixed response.
     blocklist.check(data, digest)
 
+    content_type = extraction.detect_content_type(data, filename)
+    unread_image_note = None
+    if artifact_type == ARTIFACT_TYPE and images.is_accepted(content_type):
+        try:
+            copy = images.prepare_for_model(data, content_type)
+        except images.ImageError as exc:
+            # Undecodable or over the pixel cap: stored metadata_only exactly as before, with
+            # the reason on the record, and never described.
+            unread_image_note = _unread_image_note(content_type, exc)
+        else:
+            return _ingest_image(data, filename, user_id, digest, content_type, copy)
+
     # The duplicate check and the row insert are one step. Without this, two identical uploads
     # that overlap both pass the check and both insert (B9). The route runs ingest in a worker
     # thread so it does not block the event loop; that is what makes the overlap possible, so the
@@ -182,26 +333,15 @@ def ingest(
             # Byte-identical re-upload. Recorded rather than re-indexed: embedding
             # the same text twice would put two copies in competition for the same
             # retrieval slots.
-            logger.info("artifact %s re-uploaded; returning the existing row",
-                        existing["id"])
-            return IngestResult(
-                artifact_id=existing["id"],
-                filename=existing["filename"],
-                content_type=existing["content_type"],
-                size_bytes=existing["size_bytes"],
-                extraction_status=existing["extraction_status"],
-                extraction_note=existing["extraction_note"],
-                chars_extracted=len(existing["extracted_text"] or ""),
-                chunks_written=len(db.get_artifact_chunks(existing["id"])),
-                duplicate_of=existing["id"],
-            )
+            return _duplicate(existing)
 
         artifact_id = uuid.uuid4().hex
-        content_type = extraction.detect_content_type(data, filename)
         relative, absolute = _storage_path(artifact_id, artifact_type)
         absolute.write_bytes(data)
 
         result = extraction.extract(data, content_type)
+        if unread_image_note is not None:
+            result = dataclasses.replace(result, note=unread_image_note)
 
         db.insert_artifact(
             artifact_id=artifact_id,

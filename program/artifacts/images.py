@@ -38,6 +38,16 @@ class ImageError(ValueError):
     """The image cannot be used: not really a PNG or JPEG, corrupt, or over the pixel cap."""
 
 
+class ImageOverCapError(ImageError):
+    """Over ``ingestion.max_image_pixels``. ``pixels`` is ``None`` when the canvas is so large
+    that Pillow refused it at open, before its size could be read."""
+
+    def __init__(self, message: str, *, pixels: int | None, cap: int):
+        super().__init__(message)
+        self.pixels = pixels
+        self.cap = cap
+
+
 @dataclass(frozen=True)
 class ModelCopy:
     """The downscaled, re-encoded copy, and the sizes before and after."""
@@ -69,9 +79,9 @@ def prepare_for_model(data: bytes, content_type: str) -> ModelCopy:
                 raise ImageError(f"the file does not decode as {expected}.")
             width, height = image.size
             if width * height > cap:
-                raise ImageError(
+                raise ImageOverCapError(
                     f"the image is {width} x {height} = {width * height:,} pixels, over the "
-                    f"{cap:,}-pixel limit.")
+                    f"{cap:,}-pixel limit.", pixels=width * height, cap=cap)
             image.load()
             upright = ImageOps.exif_transpose(image)
             original_size = upright.size
@@ -82,7 +92,8 @@ def prepare_for_model(data: bytes, content_type: str) -> ModelCopy:
             upright.save(out, format=expected)
             return ModelCopy(out.getvalue(), expected, original_size, upright.size)
     except Image.DecompressionBombError:
-        raise ImageError(f"the image is over the {cap:,}-pixel limit.") from None
+        raise ImageOverCapError(
+            f"the image is over the {cap:,}-pixel limit.", pixels=None, cap=cap) from None
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
         if isinstance(exc, ImageError):
             raise
