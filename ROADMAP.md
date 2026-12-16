@@ -196,9 +196,21 @@ Open:
 ## Uploads (decision #47)
 
 - [ ] **[before go-live]** Uploads of images, PDF and text files, which the entity may refer to in later
-  conversations (decision #47, Lyle 2026-12-15). Open: `program/api/routes/upload.py` and
-  `program/artifacts/ingest.py` exist, but the `artifacts` table has no link to a conversation or
-  message, nothing writes an image description, and the chat page has no file picker.
+  conversations (decision #47, Lyle 2026-12-15).
+  - **Built, U1** (backend): a PNG or JPEG is described once at upload and indexed as the model's
+    description (`ac86fa1`), and a retrieved upload's header names the uploader and the file
+    (`35f9324`); U1 ends at `b7156bb`.
+  - **Built, U2** (chat wiring): a message carries one attachment, linked in `message_attachments`
+    (migration 12), and that turn sends the file's records or the image and says the file was
+    uploaded (`daa3f36`; `changelog/2026-12-16-uploads-u2.md`).
+  - **Open:**
+    - U3, the frontend: the chat page has no file picker.
+    - U2b, a tool for the entity to look at an image again.
+    - The gate re-measure and the replay of upload turns (the frozen set as a control, plus upload
+      turns through `turn.handle_user_message`).
+    - Archive protection, B22 (`docs/BACKLOG.md`, "B22").
+    - Phone checks: HEIC photos (only PNG and JPEG are described, `program/artifacts/images.py`
+      `ACCEPTED`) and the 10 MB limit (`ingestion.max_upload_bytes`).
   - Uploads must work from the phone and from the desktop web UI.
   - The UI must show `extraction_note`: an undecodable or over-cap PNG or JPEG now returns 200 as
     `metadata_only`.
