@@ -187,6 +187,9 @@ class RetrievedChunk:
     user_id: str | None = None
     chunk_index: int | None = None
     first_message_id: str | None = None
+    #: The artifact a file, image or entity-output chunk came from; ``None`` for a
+    #: conversation chunk. From the chunk row, read by nothing in the ranking path.
+    artifact_id: str | None = None
     # Provenance. Metadata only — read by nothing in the ranking path (D6).
     source_type: str | None = None
     source_trust: str | None = None
@@ -209,6 +212,11 @@ class RetrievedChunk:
     #: (when the conversation happened, who said what). ``None`` for an artifact, or
     #: when the lookup failed; read by nothing in the ranking path.
     messages: list[ChunkMessage] | None = None
+    #: The uploader's name and the filename as uploaded (untrusted: ``prompt`` cleans it
+    #: before use), attached after fusion for an artifact chunk, for presentation only
+    #: (decision #47, U1). ``None`` for a conversation chunk, or when the lookup failed.
+    uploader_name: str | None = None
+    filename: str | None = None
 
     @property
     def legs(self) -> list[str]:
@@ -499,6 +507,7 @@ def _to_result(row: sqlite3.Row) -> RetrievedChunk:
         user_id=row["user_id"],
         chunk_index=row["chunk_index"],
         first_message_id=row["first_message_id"],
+        artifact_id=row["artifact_id"],
         source_type=row["source_type"],
         source_trust=row["source_trust"],
     )
@@ -630,6 +639,7 @@ def search(
 
     _attach_supersessions(result)
     _attach_messages(result)
+    _attach_artifacts(result)
     return result
 
 
@@ -655,6 +665,36 @@ def _attach_messages(result: RetrievalResult) -> None:
             chunk.messages = [ChunkMessage(role=r["role"], content=r["content"],
                                            timestamp=r["timestamp"], speaker=r["speaker"])
                               for r in rows]
+
+
+def _attach_artifacts(result: RetrievalResult) -> None:
+    """Attach each artifact chunk's uploader name and filename, for presentation (U1).
+
+    One batched query, shaped like :func:`_attach_messages` and degrading the same way: a
+    failed lookup leaves both ``None``, which renders as the kind's plain label, never as a
+    guessed uploader.
+    """
+    chunks = [c for item in result.results for c in (item, *item.siblings) if c.artifact_id]
+    if not chunks:
+        return
+    ids = sorted({c.artifact_id for c in chunks})
+    placeholders = ",".join("?" * len(ids))
+    try:
+        with db.connection() as conn:
+            rows = conn.execute(
+                f"SELECT a.id, a.filename, u.name AS uploader_name FROM artifacts a "
+                f"LEFT JOIN users u ON u.id = a.user_id WHERE a.id IN ({placeholders})",
+                ids,
+            ).fetchall()
+    except Exception as exc:  # noqa: BLE001 — degrades to the plain label, logged
+        logger.warning("could not read the artifacts behind retrieved records: %s", exc)
+        return
+    by_id = {row["id"]: row for row in rows}
+    for chunk in chunks:
+        row = by_id.get(chunk.artifact_id)
+        if row is not None:
+            chunk.uploader_name = row["uploader_name"]
+            chunk.filename = row["filename"]
 
 
 def _attach_supersessions(result: RetrievalResult) -> None:

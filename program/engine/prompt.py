@@ -60,6 +60,7 @@ not on what people said.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -555,6 +556,9 @@ _SOURCE_LABELS = {
     "generated_image": "generated image, prompt only",
     "creative_writing": "creative writing",
     "file": "uploaded file",
+    # Decision #47 (U1). The fallback when the uploader and filename cannot be read; the
+    # full form is in _origin. Either way it says the text is a model's description.
+    "image_description": "a model's description of an uploaded image",
     # J5, kept verbatim as decided: the second half is what stops an entry being read
     # as something somebody said.
     "reflection_journal": (
@@ -652,12 +656,50 @@ def _name(speaker: str | None) -> str | None:
         speaker[:HEADER_NAME_MAX_CHARS - 1] + "…")
 
 
+#: Longest filename shown in a record's opening line (U1). The name is untrusted: whoever
+#: uploaded the file chose it.
+HEADER_FILENAME_MAX_CHARS = 80
+
+_WHITESPACE = re.compile(r"\s+")
+
+
+def clean_filename(filename: str | None) -> str | None:
+    """An uploaded file's name made safe for a record's opening line, or None.
+
+    Control and format characters (newlines and line separators included) become spaces,
+    whitespace runs collapse to one space, and the result is capped at
+    ``HEADER_FILENAME_MAX_CHARS``, so a name cannot break the line or forge a new one.
+    """
+    if not filename:
+        return None
+    text = "".join(" " if unicodedata.category(ch)[0] in "CZ" and ch != " " else ch
+                   for ch in filename)
+    text = _WHITESPACE.sub(" ", text).strip()
+    if not text:
+        return None
+    return text if len(text) <= HEADER_FILENAME_MAX_CHARS else (
+        text[:HEADER_FILENAME_MAX_CHARS - 1] + "…")
+
+
+#: An upload's opening line, by source type (decision #47, U1).
+_UPLOAD_ORIGINS = {
+    "file": "a file uploaded by {person} as \"{filename}\"",
+    "image_description": (
+        "the model's description of an image uploaded by {person} as \"{filename}\""
+    ),
+}
+
+
 def _origin(chunk: RetrievedChunk) -> str:
     """Where a record came from, in plain words: whose conversation, or what kind of thing."""
     if chunk.first_message_id:
         people = [_name(m.speaker) for m in chunk.messages or () if m.role == "user"]
         person = next((p for p in people if p), None)
         return f"from a conversation with {person}" if person else "from a conversation"
+    template = _UPLOAD_ORIGINS.get(chunk.source_type or "")
+    person, filename = _name(chunk.uploader_name), clean_filename(chunk.filename)
+    if template and person and filename:
+        return template.format(person=person, filename=filename)
     return _SOURCE_LABELS.get(chunk.source_type or "") or "a stored record"
 
 

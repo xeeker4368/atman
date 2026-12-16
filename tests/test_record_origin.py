@@ -149,6 +149,18 @@ def test_the_longest_header_fits_the_allowance():
     assert overhead <= prompt.RECORD_HEADER_ALLOWANCE_CHARS // config.retrieval_top_k()
 
 
+def test_the_longest_upload_header_fits_the_allowance():
+    """U1: an upload's opening line names the uploader and the filename, so it is checked at
+    both names' caps against the same per-record share."""
+    for source_type in ("file", "image_description"):
+        chunk = RetrievedChunk(
+            chunk_id="c", text="x", created_at="2026-11-01T06:30:00+00:00", artifact_id="a",
+            source_type=source_type, uploader_name="N" * 128, filename="F" * 500)
+        marker = f"record {config.retrieval_top_k()}"
+        overhead = len(prompt._render_chunk(chunk, marker)) - len("x") - 2
+        assert overhead <= prompt.RECORD_HEADER_ALLOWANCE_CHARS // config.retrieval_top_k()
+
+
 def test_the_header_wording_passes_the_authored_text_checks():
     prompt.check_authored_text(prompt._RETRIEVED_HEADER, "records header")
     assert '"you:"' in prompt._RETRIEVED_HEADER
