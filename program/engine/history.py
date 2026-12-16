@@ -170,12 +170,16 @@ class BudgetBreakdown:
     #: priced nowhere before B20, so each new tool silently spent the headroom
     #: beside a maximal message. Zero on the final, tool-free call.
     tool_schema_tokens: int = 0
+    #: The records of a file attached to this turn's message (decision #47, U2). Their own
+    #: term, apart from ``retrieved_tokens``: they are not retrieval and have their own cap.
+    attached_tokens: int = 0
 
     @property
     def reserved_tokens(self) -> int:
         return (
             self.system_prompt_tokens
             + self.retrieved_tokens
+            + self.attached_tokens
             + self.output_tokens
             + self.safety_tokens
             + self.tool_schema_tokens
@@ -216,6 +220,7 @@ def plan_budget(
     retrieved_chars: int = 0,
     context_tokens: int | None = None,
     tool_schema_chars: int = 0,
+    attached_chars: int = 0,
 ) -> BudgetBreakdown:
     """Divide the context window, returning what is left for history.
 
@@ -228,6 +233,9 @@ def plan_budget(
     ``tool_schema_chars`` is the length of the JSON the call sends as ``tools``
     (B20). Priced with the same estimator: measured on these schemas it over-counts
     (4.61 real characters per token against the 4.0 divisor), the safe direction.
+
+    ``attached_chars`` is the rendered records of a file attached to this turn's message
+    (U2), priced the same way and reported as ``attached_tokens``.
     """
     ctx = context_tokens if context_tokens is not None else int(
         config.model_options().get("num_ctx", 32768)
@@ -235,10 +243,11 @@ def plan_budget(
     system_tokens = estimate_tokens_from_chars(system_prompt_chars)
     retrieved = estimate_tokens_from_chars(retrieved_chars)
     schemas = estimate_tokens_from_chars(tool_schema_chars)
+    attached = estimate_tokens_from_chars(attached_chars)
     output = config.history_output_reserve_tokens()
     safety = config.history_safety_margin_tokens()
 
-    remaining = ctx - (system_tokens + retrieved + output + safety + schemas)
+    remaining = ctx - (system_tokens + retrieved + attached + output + safety + schemas)
     return BudgetBreakdown(
         context_tokens=ctx,
         system_prompt_tokens=system_tokens,
@@ -247,6 +256,7 @@ def plan_budget(
         safety_tokens=safety,
         history_tokens=max(0, remaining),
         tool_schema_tokens=schemas,
+        attached_tokens=attached,
     )
 
 

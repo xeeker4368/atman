@@ -160,12 +160,15 @@ in_flight_grace_minutes = 41
 #         now generous: the test's worst case scales with top_k)
 #       + record opening and end lines 2,000 ch (3.6; was 1,000)  = 33,000 ch   -8,250
 #       (top_k 10, before 2026-12-01: 50,000 + 6,000 + 2,000 = 58,000 ch, -14,500)
+#   - an attached file's records at their cap, ingestion.attached_chars (U2, decision #47;
+#       one file per message; 12,000 ch, a placeholder)                      -3,000
 #   - tool schemas, the FULL catalogue (B20): 10 tools, 5,276 ch of JSON, estimated   -1,319
 #       (re-read 2026-12-01; 11 tools were 6,156 ch / -1,539 before Notes v2 removed
 #       note_propose; 9 tools were 4,854 ch / 1,214 estimated / 1,052 on the real tokenizer;
 #       the 9-and-11-tool real-tokenizer figures are in changelog/2026-10-02-notes-piece-3-tools.md)
-#   = 18,835 tokens x 4.0 = 75,340 characters at top_k 5
-#     (12,585 tokens x 4.0 = 50,340 at top_k 10 with the same terms; 50,664 before Notes v2's
+#   = 15,835 tokens x 4.0 = 63,340 characters at top_k 5
+#     (18,835 tokens x 4.0 = 75,340 before U2's attached records;
+#     12,585 tokens x 4.0 = 50,340 at top_k 10 with the same terms; 50,664 before Notes v2's
 #     listing and schema change; 51,608 before the speaker line and the earlier-tools list;
 #     52,608 before 3.6's record headers; 51,108 with the 6,000-ch soul.md ceiling; 51,236
 #     before CO17's tool text)
@@ -174,8 +177,9 @@ in_flight_grace_minutes = 41
 # schema term covers EVERY tool, enabled or not, so switching one on cannot break
 # this silently.
 #
-# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~6,335
-# tokens of earlier history beside a maximal message (18,835 - 12,500). This value was NOT
+# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~3,335
+# tokens of earlier history beside a maximal message (15,835 - 12,500; ~6,335 before U2's
+# attached records took 3,000). This value was NOT
 # raised when top_k came down (2026-12-01): the freed room goes to earlier history. At top_k
 # 10 it left ~85 (~166 before Notes v2: its listing in, note_propose's schema out, net -81;
 # ~390 before decision #32's earlier-tools list and the speaker line took 224; ~402 before
@@ -690,6 +694,16 @@ image_max_edge = 1024
 
 # Ceiling on the one model call that writes an image's description at upload.
 image_description_timeout_seconds = 120
+
+# Most characters of an attached file's records sent with the message it came with (U2,
+# decision #47), header and end lines included. Whole chunks in order until the next one does
+# not fit; the uploaded-this-turn line then says only part of the text is there. The first
+# chunk is always sent, so the line is never false (a chunk holds at most
+# chunking.target_chars, 2,500, of text, so at 12,000 the first always fits anyway).
+#
+# PLACEHOLDER, not measured: a first guess, to be set from a measurement of upload turns.
+# [chat] max_message_chars' derivation prices it.
+attached_chars = 12000
 
 [journal]
 # Reflection journal (docs/REFLECTION_JOURNAL_DESIGN.md J3).

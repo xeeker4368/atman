@@ -498,12 +498,15 @@ def _reserved_beside_a_maximal_message() -> int:
         prompt.retrieved_records_max_chars()
         + 6000  # annotation bound asserted by test_the_worst_case_render_is_bounded
     )
+    # An attached file's records at their own cap (U2): one file per message.
+    attached = history.estimate_tokens_from_chars(config.ingestion_attached_chars())
     return (
         config.history_output_reserve_tokens()
         + config.history_safety_margin_tokens()
         + config.history_message_overhead_tokens()
         + authored + situation + speaker_and_tools
         + history.estimate_tokens_from_chars(retrieved_chars)
+        + attached
         + _full_catalogue_schema_tokens()
     )
 
@@ -529,13 +532,13 @@ def test_the_headroom_beside_a_maximal_message_is_what_the_notes_v2_design_state
     design's 96, less 11 tokens for note_search's longer description). The bound moved to 6,335
     because retrieval.top_k went to 5 (2026-12-01); at top_k 10 it is 85 on current code.
     Pinned so that raising top_k or the listing cap moves it again on purpose, not found
-    later."""
+    later. U2's attached records (12,000 characters, 3,000 tokens) brought it to 3,335."""
     from program.engine import history
 
     context = int(config.model_options()["num_ctx"])
     free = (context - _reserved_beside_a_maximal_message()
             - history.estimate_tokens_from_chars(config.chat_max_message_chars()))
-    assert 0 <= free <= 6335, f"{free} tokens free beside a maximal message"
+    assert 0 <= free <= 3335, f"{free} tokens free beside a maximal message"
 
 
 def test_the_derivation_reserves_both_authored_files_at_their_ceilings():

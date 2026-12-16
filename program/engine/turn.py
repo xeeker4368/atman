@@ -123,7 +123,7 @@ from program.engine.turn_locks import TurnAlreadyRunning  # noqa: F401
 # ``corrections`` is re-exported: tests and harnesses patch ``turn.corrections.*``.
 from program.integrity import corrections, gate  # noqa: F401
 from program.memory import db, retrieval, retrieval_capture
-from program.memory.retrieval import RetrievalResult
+from program.memory.retrieval import RetrievalResult, RetrievedChunk
 from program.settings.permissions import Actor
 from program.tools.registry import ToolRegistry
 
@@ -246,6 +246,26 @@ def _resolve_attachments(actor: Actor, attachment_ids: Sequence[str]) -> list:
             raise AttachmentAccessError("attachment not found")
         rows.append(row)
     return rows
+
+
+def _attached_chunks(actor: Actor, attachments: Sequence) -> list[RetrievedChunk]:
+    """The chunks, in order, of each attached document whose text was read (U2).
+
+    Built from the file's own rows, never from retrieval, so they cannot enter the turn's
+    ``RetrievalResult``. An image's description is not sent this way: the image itself is.
+    """
+    chunks: list[RetrievedChunk] = []
+    for row in attachments:
+        if row["artifact_type"] != "upload" or row["extraction_status"] != "extracted":
+            continue
+        for chunk in db.get_artifact_chunks(row["id"]):
+            chunks.append(RetrievedChunk(
+                chunk_id=chunk["id"], text=chunk["text"], created_at=chunk["created_at"],
+                user_id=chunk["user_id"], chunk_index=chunk["chunk_index"],
+                artifact_id=row["id"], source_type=chunk["source_type"],
+                source_trust=chunk["source_trust"], uploader_name=actor.name,
+                filename=row["filename"]))
+    return chunks
 
 
 @db.retry_on_locked
@@ -545,6 +565,9 @@ def _answer(
             # every turn: a note Lyle approved between turns is listed on the next one.
             notes_listing=notes_listing.system_listing(),
             earlier_tools=earlier_tools.system_list(history),
+            # The file attached to this message, apart from retrieval (U2): it never enters
+            # `retrieved`, so the capture and the correction candidates below never see it.
+            attached_records=_attached_chunks(actor, attachments),
         )
 
     if not result.text.strip():

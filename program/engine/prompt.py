@@ -929,6 +929,58 @@ def render_records(
                            continuations_withheld=withheld, hits_left_out=dropped_hits)
 
 
+@dataclass(frozen=True)
+class AttachedRecords:
+    """The records of a file attached to this turn's message, as sent (decision #47, U2).
+
+    **Never part of the ``RetrievalResult`` or of :class:`RenderedRecords`.** The retrieval
+    capture (decision #33) and the correction candidates read those, and a file the person
+    attached is not something retrieval found. ``sent`` of ``total`` chunks went into the
+    prompt; ``truncated`` is what the uploaded-this-turn line reports.
+    """
+
+    text: str = ""
+    sent: int = 0
+    total: int = 0
+
+    @property
+    def truncated(self) -> bool:
+        return self.sent < self.total
+
+
+#: Each attached chunk's marker. Apart from retrieval's "record N", so an attached record is
+#: never read as a retrieval rank.
+ATTACHED_MARKER = "attached record {n}"
+
+
+def render_attached(
+    chunks: Sequence[RetrievedChunk] | None, keep: int | None = None,
+) -> AttachedRecords:
+    """An attached file's chunks, in order, each with the normal record header (U2).
+
+    Bounded by ``ingestion.attached_chars``: whole chunks in order until the next one does
+    not fit, never part of one. **The first chunk is always sent**, so a cut file still has
+    some of its text where the uploaded-this-turn line says it is; a chunk holds at most
+    ``chunking.target_chars`` of text, far under the default cap. ``keep`` is the turn's own
+    budget (B21's order): at most that many chunks, never fewer than one.
+    """
+    chunks = list(chunks or ())
+    if not chunks:
+        return AttachedRecords()
+    cap = config.ingestion_attached_chars()
+    most = len(chunks) if keep is None else max(1, min(keep, len(chunks)))
+    blocks: list[str] = []
+    used = 0
+    for position, chunk in enumerate(chunks[:most], start=1):
+        block = _render_chunk(chunk, ATTACHED_MARKER.format(n=position))
+        cost = len(block) + (len(_SECTION_SEP) if blocks else 0)
+        if blocks and used + cost > cap:
+            break
+        blocks.append(block)
+        used += cost
+    return AttachedRecords(text=_SECTION_SEP.join(blocks), sent=len(blocks), total=len(chunks))
+
+
 def _hits_left_out(count: int) -> str:
     """Said when lower-ranked records were dropped for this turn's room (B21).
 
@@ -1015,12 +1067,17 @@ class AssembledPrompt:
     #: The earlier-tools list (``earlier_tools.system_list``), its own part as well.
     earlier_tools_chars: int = 0
     retrieved_chars: int = 0
+    #: The attached file's records (U2), their own part and their own budget term.
+    attached_chars: int = 0
     scaffolding_chars: int = 0
     budget: BudgetBreakdown | None = None
     window: HistoryWindow | None = None
     retrieval: RetrievalResult | None = None
     #: The records as sent, with what the caps kept out (decision #33's capture reads it).
     records: RenderedRecords = field(default_factory=lambda: RenderedRecords(text=""))
+    #: The attached file's records as sent (U2). Apart from ``records`` on purpose: the
+    #: capture reads ``records``, and an attached file is not retrieval.
+    attached: AttachedRecords = field(default_factory=AttachedRecords)
     #: B21: what had to be given up to fit this call, beyond ordinary history
     #: windowing. Each is a dict with a ``window_event`` kind. The loop logs it and
     #: writes it into the turn's trace, so a loss is never silent.
@@ -1130,6 +1187,7 @@ def assemble_turn(
     speaker: str | None = None,
     earlier_tools: str | None = None,
     notes_listing: str | None = None,
+    attached_records: Sequence[RetrievedChunk] = (),
 ) -> AssembledPrompt:
     """Build the system prompt, then give history whatever window is left (S12).
 
@@ -1151,6 +1209,8 @@ def assemble_turn(
        an event: it is the normal path, and what falls out stays retrievable.
     2. **the retrieved records**: continuation pieces first (a smaller cap, B17's
        order), then whole hits from the lowest rank up. Event ``records_shrunk``.
+    2b. **the attached file's records** (U2): whole chunks from the last, down to the
+       first, which is never dropped. Event ``attached_shrunk``.
     3. **the oldest whole tool rounds**, never part of one. Event ``rounds_dropped``.
     4. **the last resort**: ``needs_final_call``, so the caller drops the tools and
        assembles again without their schemas.
@@ -1159,6 +1219,11 @@ def assemble_turn(
 
     Without ``current_turn_start`` the behaviour is the pre-B21 one apart from the
     schema term: the newest message is pinned and older ones fill the rest.
+
+    ``attached_records`` are the chunks, in order, of a file attached to this turn's message
+    (decision #47, U2), rendered by :func:`render_attached` under their own cap, placed
+    before the retrieved records and priced as their own term. They never enter
+    ``retrieval``, so neither the retrieval capture nor the correction candidates see them.
     """
     soul, operational = _authored(soul_text)
 
@@ -1168,9 +1233,9 @@ def assemble_turn(
     listing = _listing(notes_listing)
     tools_list = (earlier_tools or "").strip()
 
-    def compose(retrieved: str) -> tuple[str, int, history.BudgetBreakdown]:
+    def compose(retrieved: str, attached: str = "") -> tuple[str, int, history.BudgetBreakdown]:
         parts = [part for part in (soul, operational, situation, said_by, listing, tools_list,
-                                   retrieved) if part]
+                                   attached, retrieved) if part]
         # Separators plus the retrieved header, which render_retrieved() folds into
         # the retrieved text. Counted against the system side so the two reported
         # figures sum to what was actually sent.
@@ -1182,12 +1247,13 @@ def assemble_turn(
             retrieved_chars=len(retrieved),
             context_tokens=context_tokens,
             tool_schema_chars=tool_schema_chars,
+            attached_chars=len(attached),
         )
         return _SECTION_SEP.join(parts), scaffolding, budget
 
     def finish(records: RenderedRecords, window, events=(), needs_final=False):
         retrieved = records.text
-        system, scaffolding, budget = compose(retrieved)
+        system, scaffolding, budget = compose(retrieved, attached.text)
         return AssembledPrompt(
             system=system,
             messages=window.messages,
@@ -1198,19 +1264,23 @@ def assemble_turn(
             notes_listing_chars=len(listing),
             earlier_tools_chars=len(tools_list),
             retrieved_chars=len(retrieved),
+            attached_chars=len(attached.text),
             scaffolding_chars=scaffolding,
             budget=budget,
             window=window,
             retrieval=retrieval,
             records=records,
+            attached=attached,
             window_events=list(events),
             needs_final_call=needs_final,
         )
 
     full_records = render_records(retrieval)
     full = full_records.text
+    full_attached = render_attached(attached_records)
+    attached = full_attached
     if current_turn_start is None:
-        _, _, budget = compose(full)
+        _, _, budget = compose(full, attached.text)
         return finish(full_records, history.select_history(messages, budget))
 
     prior = list(messages[:current_turn_start])
@@ -1219,7 +1289,7 @@ def assemble_turn(
     cost = history.estimate_message_tokens
 
     def room(retrieved: str) -> int:
-        return compose(retrieved)[2].history_tokens
+        return compose(retrieved, attached.text)[2].history_tokens
 
     def fits(retrieved: str, kept_rounds: list[list[Mapping[str, Any]]]) -> bool:
         need = cost(current) + sum(cost(m) for r in kept_rounds for m in r)
@@ -1239,6 +1309,17 @@ def assemble_turn(
                        "records_chars_after": len(retrieved),
                        "hits": len(retrieval.results), "hits_kept": hits_kept})
 
+    # 2b. The attached file's records: whole chunks from the last, never the first.
+    if not fits(retrieved, kept) and attached.sent > 1:
+        for keep in range(attached.sent - 1, 0, -1):
+            attached = render_attached(attached_records, keep=keep)
+            if fits(retrieved, kept):
+                break
+        events.append({"window_event": "attached_shrunk",
+                       "attached_chars_before": len(full_attached.text),
+                       "attached_chars_after": len(attached.text),
+                       "chunks": full_attached.total, "chunks_kept": attached.sent})
+
     # 3. The oldest whole tool rounds.
     dropped = 0
     while kept and not fits(retrieved, kept):
@@ -1253,7 +1334,7 @@ def assemble_turn(
             # 4. The last resort: no tools on this call, and assemble again.
             events.append({"window_event": "final_call_forced",
                            "reason": "the turn does not fit beside the tool schemas"})
-            _, _, budget = compose(retrieved)
+            _, _, budget = compose(retrieved, attached.text)
             return finish(records, history.HistoryWindow(budget=budget), events,
                           needs_final=True)
         # 5. Nothing left to give up: the user's message goes over budget, as before.
@@ -1261,7 +1342,7 @@ def assemble_turn(
                        "message_tokens": cost(current),
                        "history_tokens": room(retrieved)})
 
-    _, _, budget = compose(retrieved)
+    _, _, budget = compose(retrieved, attached.text)
     pinned = [current, *[m for r in kept for m in r]]
     used = sum(cost(m) for m in pinned)
     older: list[Mapping[str, Any]] = []

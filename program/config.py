@@ -1212,6 +1212,21 @@ def ingestion_image_description_timeout_seconds() -> float:
     return value
 
 
+def ingestion_attached_chars() -> int:
+    """Most characters of an attached file's records one turn carries (decision #47, U2).
+
+    Header lines included, as ``prompt.retrieved_records_max_chars`` counts them. A
+    placeholder pending measurement; see config/defaults.toml. The chat message cap's
+    derivation prices it (``tests/test_turn.py``).
+    """
+    value = int(get("ingestion", "attached_chars", 12_000))
+    if value < 1:
+        raise ConfigError(
+            f"ingestion.attached_chars is {value}; it must be at least 1."
+        )
+    return value
+
+
 def journal_max_message_chars() -> int:
     """Per-message clip when rendering a day for the reflection journal (J3).
 
