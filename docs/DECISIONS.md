@@ -651,7 +651,7 @@ it rather than deciding silently.
 48. **The six frozen probe questions may be reused verbatim** (decided by Lyle; recorded 2026-12-16).
     - **The exception:** the six questions in `reference/old-anam/probe/questions.md` (`q1-who`
       to `q6-become`, sha256 `597c42b2…` on 2026-12-16) may be reused word for word, with their
-      ids, so this build's probe answers can be compared with the old build's.
+      ids.
     - **Nothing else is taken from `reference/old-anam/`.** That includes its probe harness,
       `reference/old-anam/scripts/probe.py`, which imports the old `tir` package and cannot run
       here. The reference-only rule (`AGENTS.md`, "The reference folder") is otherwise unchanged.
