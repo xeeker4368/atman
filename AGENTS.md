@@ -82,7 +82,7 @@ and is not itself a stop.
 - The fabrication gate and the correction/supersession classifier (design
   and eval harness — not each individual runtime classification call) *(until Phase 10: the
   gate and classifier code are Tier 2; the frozen eval case sets and their harness stay here)*
-- Go-live reset and database wipe tooling
+- Go-live reset and database wipe tooling (none exists: go-live starts with fresh databases, decision #46)
 - **Notes** (`docs/NOTES_BUILD_PLAN.md`), each Tier 3 piece, one stop per piece: migration 8
   and its triggers (database schema); the two tools' descriptions, quote resolution and
   provenance of a new kind of record; `scripts.note`, which is the only human control on what a
@@ -116,7 +116,7 @@ it relaxes apply again as written elsewhere in this file.**
     cross-database guarantee);
   - the `archive.db` schema;
   - restore from backup;
-  - the go-live reset and wipe;
+  - the go-live reset and wipe (none exists: go-live starts with fresh databases, decision #46);
   - anything with external effect (posting, research execution, the scheduler's `allow_*`
     flags);
   - the frozen eval case sets and their harness (case files, fingerprints, the sampling

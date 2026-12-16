@@ -23,10 +23,9 @@ Complexity in the substrate is not the same thing as richness in the entity.
 
 Phases 0 to 4 are built and Phase 5 is in progress; the current state is in `NOW.md` ("Current state") and the status of each phase in `BUILD_PLAN.md`. The prior implementation (`xeeker4368/Anam`) is kept at `reference/old-anam/` for consultation only, and `AGENTS.md` forbids copying code from it.
 
-The database in this build is disposable test data. It will be wiped before
-go-live, without exception, unlike the prior project's more cautious
-partial-preservation stance. Do not build any "preserve genuine history"
-carve-out into the wipe tooling for this iteration.
+The database in this build is disposable test data. Go-live starts with fresh
+databases, without exception, unlike the prior project's more cautious
+partial-preservation stance; no reset or wipe tooling exists (decision #46).
 
 ## Stack
 

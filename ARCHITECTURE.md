@@ -328,7 +328,7 @@ This is not `program/integrity/architecture.md`, which is the fabrication gate's
 
 ## Go-live readiness
 
-- Nothing exists here: no reset command and no wipe tooling. `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface`
+- Nothing exists here: go-live starts with fresh databases, and there is no reset command and no wipe tooling (decision #46). `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface`
 
 ## Known unverified
 

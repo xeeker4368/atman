@@ -625,6 +625,8 @@ it rather than deciding silently.
     reset and wipe tasks are removed from `BUILD_PLAN.md` and `ROADMAP.md`.
     `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface` asserts that no such surface exists.
     This entry does not change the text of #16.
+    - **Amends #16** and the older wipe lines without editing #16's text: go-live starts with fresh
+      databases, and no reset or wipe tooling exists.
 
 47. **Uploads of images and documents are in scope before go-live, and the entity may refer to them
     in later conversations** (DECIDED by Lyle 2026-12-15).

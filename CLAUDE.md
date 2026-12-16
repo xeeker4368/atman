@@ -97,9 +97,8 @@ instead of deciding silently. The ones most likely to be reinvented by accident:
   deleted or summarized; older turns just stop being resent and stay retrievable.
 - **No self-modification seam anywhere.** Not deferred-but-stubbed — absent. The
   review queue goes with it, since self-mod was its only consumer.
-- **Full database wipe before go-live, no carve-outs.** Do not build a
-  "preserve genuine history" exception into the wipe tooling; this build's data
-  is disposable test data throughout.
+- **Go-live starts with fresh databases, no carve-outs** (decision #46, amending #16). No reset or
+  wipe tooling exists; this build's data is disposable test data throughout.
 
 ## Architecture
 
@@ -123,9 +122,9 @@ complexity in the substrate is not the same thing as richness in the entity.
 - **Stop and wait for review** after: database schema (initial or migration),
   provenance/source-trust semantics, `soul.md` and `operational.md` content and prompt assembly,
   restore-from-backup logic, the fabrication gate and correction/supersession
-  classifier, and go-live reset / wipe tooling.
+  classifier, and go-live reset / wipe tooling (none exists: go-live starts with fresh databases, decision #46).
   **Until Phase 10 begins, `AGENTS.md` "Until go-live" relaxes this:** Tier 3 is only
-  authentication, `db.py` locking and atomicity, the `archive.db` schema, restore, the wipe,
+  authentication, `db.py` locking and atomicity, the `archive.db` schema, restore, the wipe (none exists: go-live starts with fresh databases, decision #46),
   external effects, and the frozen eval case sets and their harness; the rest is Tier 2.
 - **Check, don't assert.** If a claim about system state is directly checkable —
   a config value, a database row, whether a process actually died, whether a

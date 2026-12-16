@@ -25,7 +25,7 @@ tasks can often be parallelized if noted. Every task lists a **Tier**
 
 **Until Phase 10 begins** (`AGENTS.md` "Until go-live"): Tier 3 stays only for
 authentication, `db.py` locking and atomicity, the `archive.db` schema, restore, the go-live
-wipe, anything with external effect (posting, research execution, the scheduler's `allow_*`
+wipe (none exists: go-live starts with fresh databases, decision #46), anything with external effect (posting, research execution, the scheduler's `allow_*`
 flags), and the frozen eval case sets and their harness. Every other Tier 3 row below,
 including prompt-facing text, `soul.md`, `operational.md`, `working.db` schema, the gate and
 classifier code, provenance, retrieval scoring, chunking and Notes, is **Tier 2** until then.
