@@ -647,3 +647,13 @@ it rather than deciding silently.
       is prompt-facing, so the fabrication gate is re-measured after it lands.
     - **UI:** a file picker beside the text box, using the existing `/api/upload`.
     - **#46 applies:** nothing uploaded before go-live carries over.
+
+48. **The six frozen probe questions may be reused verbatim** (decided by Lyle; recorded 2026-12-16).
+    - **The exception:** the six questions in `reference/old-anam/probe/questions.md` (`q1-who`
+      to `q6-become`, sha256 `597c42b2…` on 2026-12-16) may be reused word for word, with their
+      ids, so this build's probe answers can be compared with the old build's.
+    - **Nothing else is taken from `reference/old-anam/`.** That includes its probe harness,
+      `reference/old-anam/scripts/probe.py`, which imports the old `tir` package and cannot run
+      here. The reference-only rule (`AGENTS.md`, "The reference folder") is otherwise unchanged.
+    - **No probe script needs a change:** this build has none. Running the questions here would
+      be a new piece, written fresh.
