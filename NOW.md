@@ -228,6 +228,8 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 46. Go-live starts with fresh databases; no reset tooling
 47. Uploads of images and documents are in scope before go-live (amends #11, supplements #17)
 48. The six frozen probe questions may be reused verbatim (an exception to the reference-only rule)
+49. Moltbook posts as the existing account; its inherited name is an exception to #24 for that account only
+50. Moltbook posting has three bootstrap-only settings, and ships off
 
 ## Go-live checklist
 

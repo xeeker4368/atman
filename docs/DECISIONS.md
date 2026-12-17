@@ -657,3 +657,32 @@ it rather than deciding silently.
       here. The reference-only rule (`AGENTS.md`, "The reference folder") is otherwise unchanged.
     - **No probe script needs a change:** this build has none. Running the questions here would
       be a new piece, written fresh.
+
+49. **Moltbook posts as the existing account; its inherited name is an exception to #24 for that
+    account only** (decided by Lyle; recorded 2026-12-16). Answers `docs/MOLTBOOK_READ_DESIGN.md`
+    M0's open question.
+    - **The account:** the existing one, under Lyle's control (M0). A fresh account is not registered.
+    - **The name, an explicit exception to #24, dated 2026-12-16, for the existing account only.** The
+      account's name stays for now. It belongs to Lyle's existing account, not to the entity: it is
+      not a name given to the entity, and the entity is never told it. Nothing about the entity naming
+      itself changes. #24 stands as written.
+    - **Renaming:** Lyle will try to rename the account later. The new name is the entity's own choice,
+      made when it names itself, which keeps #24. If renaming is not possible, Lyle explains the name
+      publicly. Whether the API can rename an account is not recorded: neither
+      `docs/MOLTBOOK_READ_DESIGN.md` nor `tests/fixtures/moltbook/README.md` mentions renaming.
+    - **No account name or handle is written anywhere in this repository** (M0).
+    - **The order before the first real post:** posting is built and tested against a stub; Lyle
+      reviews the account's public profile text himself; the key is rotated after testing; then
+      **one live test post, approved by Lyle**. The live test post does not go out until Lyle has
+      reviewed the profile text.
+
+50. **Moltbook posting has three bootstrap-only settings, and ships off** (decided by Lyle; recorded
+    2026-12-16). Applies #12's two axes to posting. All are under `[moltbook]` and read at call time:
+    - **`enabled`**, default `false`: the read tools, unchanged.
+    - **`posting_enabled`**, default `false`: the posting tool exists. It needs `enabled`; the tool
+      is offered only when both are true.
+    - **`approval_required`**, default `true`: a post is queued as a draft, with a pending, approved
+      or rejected state, and Lyle approves it with a command in the `scripts.note review` style.
+    - **Posting ships off:** both flags default false, and nothing posts until Lyle turns posting on
+      for the live test post (#49).
+    - The key is read only on the posting path. The design is `docs/MOLTBOOK_POST_DESIGN.md`.
