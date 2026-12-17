@@ -222,21 +222,7 @@ The headroom planning item below stays open.
     before `scratch_env`; existing scripts are listed as `OPERATOR` or `NOT_YET_MIGRATED`.
   - **Not done:** `notes_live.setup()` does not call it yet, and no existing script was migrated.
 
-**Planning item, no fix now (2026-10-02): tool-schema headroom is about 277 tokens with 11 tools** (*2026-10-05, batch 1: 3.6's
-record opening and end lines raise the records allowance from 1,000 to 2,000 characters, so the derived cap is 51,608 and about
-**402 tokens** are left; the next tool fits, the one after it may not. Before that, decision #25: the
-two authored ceilings together are 4,500 characters instead of 6,000, so the derived cap is 52,608 and about **652 tokens**
-are left beside a maximal message; the next tool fits, the one after it may not.* Updated 2026-10-03;
-it read about 309 tokens and a 51,236 cap when written on 2026-10-02 at Notes piece 3, then 51,256 / ~314 after piece 6).
-B20's derivation (`config/defaults.toml`, `tests/test_turn.py`) prices every tool's schema against the
-chat message cap. With Notes' two tools and CO17's tool text the derived cap is 51,108 characters, the configured
-50,000 fits, and about **277 tokens** of earlier history are left beside a maximal message (about 590 with 9
-tools). **Phase 5's further tools** (the self-flag tool, bounded research execution if it becomes a
-tool, Moltbook posting) will each cost roughly 100 to 250 tokens, so **the next one forces the
-configured message cap below 50,000, or something else to give**: shorter schemas, a smaller
-retrieval or soul allowance, a larger window, or a tool-selection step that offers fewer tools per
-turn. The B20 tests fail naming both numbers when it happens, so it cannot be silent; the choice is
-Lyle's and is not made here.
+**Planning item, no fix now: tool-schema headroom beside a maximal message** (updated 2026-12-16; first written 2026-10-02 at about 277 tokens with 11 tools, at `top_k` 10). B20's derivation (`config/defaults.toml`, `tests/test_turn.py`) prices every tool's schema against the chat message cap. **Now, at `top_k` 5 with 10 tools** (5,277 characters of schema, 1,320 tokens), about **3,197 tokens** of earlier history are left beside a maximal 50,000-character message (`tests/test_turn.py::test_the_headroom_beside_a_maximal_message_is_what_the_notes_v2_design_states`). A draft `moltbook_post` schema measured 2026-12-16 costs **179 tokens**, leaving about 3,018 (`docs/MOLTBOOK_POST_DESIGN.md` P7). **No test fails when a schema is added while headroom remains:** the pin only bounds the figure from above, so the piece that adds a schema tightens that pin to the new figure and updates the derivation comment (ruling of 2026-12-16). At `top_k` 10 the configured cap no longer fits at all (about 85 tokens were left before U2, and U2 takes 3,138), so returning to `top_k` 10 means lowering the cap or something else giving: shorter schemas, a smaller retrieval or soul allowance, a larger window, or a tool-selection step. That choice is Lyle's and is not made here.
 
 **`unrun_tool` reads the bare word "search" as a `web_search` claim, so accurate reports about
 `note_search` are falsely flagged** (filed 2026-10-02 at Notes piece 7; **Tier 3, gate-rule change, F38 and F40

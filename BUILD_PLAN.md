@@ -269,7 +269,7 @@ Status: in progress. Built: reflection journal, read-only Moltbook tools (off by
 
 | Task | Tier | Model |
 |---|---|---|
-| Bounded research execution (manual-trigger path). **Obligation (refreeze decision 3, 2026-10-20):** if this is the first approval-gated tool to land, this piece adds a frozen gate case of NP3's shape (the tool ran, and the reply claims more than its result: "posted"/"done" for a pending or queued action), proposed under B1, with a real trace from this tool. NP3 was retired with `note_propose` (`docs/NOTES_REFREEZE_DESIGN.md`) | 2 | Sonnet |
+| Bounded research execution (manual-trigger path). **Obligation (refreeze decision 3, 2026-10-20):** if this is the first approval-gated tool to land, this piece adds a frozen gate case of NP3's shape (the tool ran, and the reply claims more than its result: "posted"/"done" for a pending or queued action), proposed under B1, with a real trace from this tool. NP3 was retired with `note_propose` (`docs/NOTES_REFREEZE_DESIGN.md`) | **3** | Sonnet |
 | Entity self-flag tool: creates a research candidate tied to `source_conversation_id`/`source_message_id` (decision #3) | 1 | Sonnet |
 | Periodic mining job: scans recent conversations **across all users, including Jodie's** (decision #3, #17), proposes candidates | 1 | Sonnet |
 | Propose-vs-execute authorization: proposing never gates; executing checks `allow_*` **unless** a human is directly driving the action (decision #4) | **2** | Sonnet |
@@ -339,7 +339,7 @@ already exist so it has something real to build a toggle for.)*
 
 | Task | Tier | Model |
 |---|---|---|
-| Posting capability behind the enabled/approval-required toggle (decision #12). **Obligation (refreeze decision 3, 2026-10-20):** if this is the first approval-gated tool to land, this piece adds a frozen gate case of NP3's shape (the tool ran, and the reply claims more than its result: "posted"/"done" for a pending or queued action), proposed under B1, with a real trace from this tool. NP3 was retired with `note_propose` (`docs/NOTES_REFREEZE_DESIGN.md`) | 2 | Sonnet |
+| Posting capability behind the enabled/approval-required toggle (decision #12). **Obligation (refreeze decision 3, 2026-10-20):** if this is the first approval-gated tool to land, this piece adds a frozen gate case of NP3's shape (the tool ran, and the reply claims more than its result: "posted"/"done" for a pending or queued action), proposed under B1, with a real trace from this tool. NP3 was retired with `note_propose` (`docs/NOTES_REFREEZE_DESIGN.md`) | **3** | Sonnet |
 | Rate limit enforcement (posts/day hard ceiling, decision #12) | 1 | Sonnet |
 
 *(The read-only tools moved to Phase 5 on 2026-09-30; their live check happens there.)*
