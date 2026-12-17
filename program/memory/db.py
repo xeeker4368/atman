@@ -237,6 +237,64 @@ _RETRY_DELAY_CAP = 1.0
 # ---------------------------------------------------------------------------
 
 
+class ArchiveGuardError(RuntimeError):
+    """``archive.db``'s triggers are not the guards ``archive.sql`` defines (decision #51)."""
+
+
+def _normalised_sql(sql: str) -> str:
+    return " ".join(sql.split())
+
+
+def expected_archive_guards() -> dict[str, str]:
+    """Trigger name to normalised SQL, as ``archive.sql`` defines them.
+
+    Read by building the file in an in-memory database, so the comparison sees exactly what
+    SQLite stores (``IF NOT EXISTS`` is not kept) rather than a parse of the file.
+    """
+    conn = sqlite3.connect(":memory:")
+    try:
+        conn.executescript(_read_schema("archive.sql"))
+        rows = conn.execute(
+            "SELECT name, sql FROM sqlite_master WHERE type = 'trigger'").fetchall()
+    finally:
+        conn.close()
+    return {name: _normalised_sql(sql) for name, sql in rows}
+
+
+def verify_archive_guards(conn: sqlite3.Connection, schema: str = "main") -> None:
+    """Refuse an archive whose triggers are not exactly the guards in ``archive.sql``.
+
+    ``init_databases()`` runs ``archive.sql`` first, so ``IF NOT EXISTS`` has already installed
+    any guard that was missing; what is left to catch is a guard of the same name with
+    **different** SQL (``IF NOT EXISTS`` keeps the old one) and a trigger the file does not
+    define. Either is refused, naming it, rather than run on: a guard that is silently not the
+    one reviewed is the unmounted-gate shape (B22). Whitespace is ignored. ``schema`` is
+    ``"main"`` on an archive-only connection and ``"archive"`` on an attached one.
+    """
+    expected = expected_archive_guards()
+    actual = {
+        name: _normalised_sql(sql or "")
+        for name, sql in conn.execute(
+            f"SELECT name, sql FROM {schema}.sqlite_master WHERE type = 'trigger'")
+    }
+    missing = sorted(set(expected) - set(actual))
+    extra = sorted(set(actual) - set(expected))
+    differ = sorted(n for n in set(expected) & set(actual) if expected[n] != actual[n])
+    if missing or extra or differ:
+        parts = []
+        if missing:
+            parts.append(f"missing {', '.join(missing)}")
+        if differ:
+            parts.append(f"different from archive.sql: {', '.join(differ)}")
+        if extra:
+            parts.append(f"not defined by archive.sql: {', '.join(extra)}")
+        raise ArchiveGuardError(
+            f"archive.db at {archive_path()} does not carry the append-only guards "
+            f"archive.sql defines ({'; '.join(parts)}). Refusing to start: the archive must "
+            f"not run unguarded or with guards nobody reviewed (decision #51)."
+        )
+
+
 class StoreWouldMigrateError(RuntimeError):
     """A command that must never migrate was pointed at a store whose schema is not the code's."""
 
@@ -301,6 +359,7 @@ def init_databases() -> None:
     try:
         conn.executescript(_read_schema("archive.sql"))
         conn.commit()
+        verify_archive_guards(conn)
     finally:
         conn.close()
 

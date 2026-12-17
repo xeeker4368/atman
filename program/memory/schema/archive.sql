@@ -46,3 +46,75 @@ CREATE INDEX IF NOT EXISTS idx_archive_messages_timestamp
     ON messages(timestamp);
 CREATE INDEX IF NOT EXISTS idx_archive_messages_user
     ON messages(user_id);
+
+-- ---------------------------------------------------------------------------
+-- Guards: append-only in the schema, not only by convention (decision #51, B22)
+-- ---------------------------------------------------------------------------
+--
+-- "SHAPE FROZEN" above covers the tables and columns. These triggers add none;
+-- they refuse every statement that would change or remove a row already here:
+-- UPDATE, DELETE, and an INSERT that would replace one (INSERT OR REPLACE and
+-- REPLACE delete the old row without firing a DELETE trigger, so the insert
+-- itself is guarded, by id and by an explicit rowid, as approval_log is). A
+-- negative explicit rowid is refused after the insert: new.rowid is -1 in a
+-- BEFORE INSERT trigger when none was given, so -1 cannot be told apart there.
+--
+-- init_databases() re-runs this file on every start, so IF NOT EXISTS gives an
+-- existing archive.db the guards, and db.verify_archive_guards() then refuses
+-- to start if the archive's triggers differ from these. Changing them is a
+-- schema change to the archive (Tier 3). Keep comments outside the bodies: the
+-- check compares the stored SQL.
+
+CREATE TRIGGER IF NOT EXISTS archive_messages_no_update
+BEFORE UPDATE ON messages
+BEGIN
+    SELECT RAISE(ABORT, 'archive.db is append-only: a message is never updated');
+END;
+
+CREATE TRIGGER IF NOT EXISTS archive_messages_no_delete
+BEFORE DELETE ON messages
+BEGIN
+    SELECT RAISE(ABORT, 'archive.db is append-only: a message is never deleted');
+END;
+
+CREATE TRIGGER IF NOT EXISTS archive_messages_no_replace
+BEFORE INSERT ON messages
+WHEN EXISTS (SELECT 1 FROM messages WHERE id = new.id)
+  OR (new.rowid <> -1 AND EXISTS (SELECT 1 FROM messages WHERE rowid = new.rowid))
+BEGIN
+    SELECT RAISE(ABORT, 'archive.db is append-only: an existing message is never replaced');
+END;
+
+CREATE TRIGGER IF NOT EXISTS archive_messages_no_negative_rowid
+AFTER INSERT ON messages
+WHEN new.rowid < 0
+BEGIN
+    SELECT RAISE(ABORT, 'archive.db is append-only: a negative rowid is refused');
+END;
+
+CREATE TRIGGER IF NOT EXISTS archive_users_no_update
+BEFORE UPDATE ON users
+BEGIN
+    SELECT RAISE(ABORT, 'archive.db is append-only: a user row is never updated');
+END;
+
+CREATE TRIGGER IF NOT EXISTS archive_users_no_delete
+BEFORE DELETE ON users
+BEGIN
+    SELECT RAISE(ABORT, 'archive.db is append-only: a user row is never deleted');
+END;
+
+CREATE TRIGGER IF NOT EXISTS archive_users_no_replace
+BEFORE INSERT ON users
+WHEN EXISTS (SELECT 1 FROM users WHERE id = new.id)
+  OR (new.rowid <> -1 AND EXISTS (SELECT 1 FROM users WHERE rowid = new.rowid))
+BEGIN
+    SELECT RAISE(ABORT, 'archive.db is append-only: an existing user row is never replaced');
+END;
+
+CREATE TRIGGER IF NOT EXISTS archive_users_no_negative_rowid
+AFTER INSERT ON users
+WHEN new.rowid < 0
+BEGIN
+    SELECT RAISE(ABORT, 'archive.db is append-only: a negative rowid is refused');
+END;
