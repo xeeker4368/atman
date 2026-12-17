@@ -12,8 +12,8 @@ table with ``scripts/reconcile_vectors.py``.
 
 **Writers block for the duration of the snapshot.** Milliseconds at this scale.
 
-This never deletes, prunes, rotates or overwrites anything. There is no restore
-command: restore is a Tier 3 task and has not been designed.
+This never deletes, prunes, rotates or overwrites anything. Restore is
+``python -m scripts.restore``, into a new folder only.
 """
 
 from __future__ import annotations

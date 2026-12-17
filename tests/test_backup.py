@@ -187,10 +187,11 @@ def test_the_manifest_hash_matches_the_file_on_disk(populated):
     assert recorded["archive.db"] == backup._sha256(result.directory / "archive.db")
 
 
-def test_the_manifest_says_restore_does_not_exist(populated):
-    """Restore is Tier 3 and undesigned; the manifest must not imply otherwise."""
+def test_the_manifest_names_the_restore_command_and_its_one_rule(populated):
+    """Restore exists (decision #52); the manifest says how, and that it never writes in place."""
     manifest = backup.read_manifest(backup.create_backup(include_vectors=False).directory)
-    assert "Tier 3" in manifest["restore"]
+    assert "scripts.restore" in manifest["restore"]
+    assert "new folder only" in manifest["restore"]
 
 
 # --- Never destructive ------------------------------------------------------

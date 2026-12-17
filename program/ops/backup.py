@@ -70,8 +70,8 @@ overwrites — a destination that already exists is refused rather than replaced
 Backup rotation is deliberately absent: it is the one part of a backup tool that
 can destroy data, and nothing has asked for it.
 
-**Restore is not here and is not stubbed.** It is a Tier 3 task (BUILD_PLAN:
-"Restore CLI (atomic, verified)") and needs its own design pass.
+**Restore is not here**: it is ``program/ops/restore.py`` (``python -m scripts.restore``),
+which brings this pair back into a new, empty folder only (decisions #52 and #54).
 """
 
 from __future__ import annotations
@@ -467,8 +467,10 @@ def _write_manifest(result: BackupResult) -> None:
             ),
         },
         "restore": (
-            "No restore tooling exists. Restore is a Tier 3 task and has not "
-            "been designed; do not improvise one from these files without it."
+            "python -m scripts.restore <this directory> <a new folder>. It verifies "
+            "these files, restores the pair of databases with the uploads, workspace "
+            "and vector store copy into the new folder only, and never writes in place "
+            "(decisions #52 and #54). Do not copy these files over a live store by hand."
         ),
     }
     (result.directory / MANIFEST_NAME).write_text(
