@@ -230,6 +230,12 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 48. The six frozen probe questions may be reused verbatim (an exception to the reference-only rule)
 49. Moltbook posts as the existing account; its inherited name is an exception to #24 for that account only
 50. Moltbook posting has three bootstrap-only settings, and ships off
+51. `archive.db`'s append-only rule is enforced by triggers added to the frozen `archive.sql` (B22)
+52. Restore writes only into a new, empty folder, never in place
+53. Backups taken before the guards existed are left alone
+54. `working.db` is not rebuildable from the archive; restore brings back the pair from one backup
+55. Nightly backups from a launchd job Lyle installs, keeping the last N copies
+56. A reply that fails to save is logged as a fact, never as text
 
 ## Go-live checklist
 

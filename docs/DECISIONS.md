@@ -686,3 +686,45 @@ it rather than deciding silently.
     - **Posting ships off:** both flags default false, and nothing posts until Lyle turns posting on
       for the live test post (#49).
     - The key is read only on the posting path. The design is `docs/MOLTBOOK_POST_DESIGN.md`.
+
+51. **`archive.db`'s append-only rule is enforced by triggers, added to the frozen `archive.sql`**
+    (decided by Lyle 2026-12-17; B22).
+    - **Why `archive.sql` was frozen:** the archive is the one record nothing can rebuild, and it has
+      no migration path by design (`tests/test_migrations.py::test_archive_has_no_migration_path`).
+      A column or table added there is permanent on every archive that exists, so its shape was
+      fixed: two tables, never migrated.
+    - **What this changes:** the freeze now covers the *shape* (tables and columns), not the file.
+      Guard triggers on both tables are added to `archive.sql`, refusing `UPDATE`, `DELETE` and an
+      `INSERT` that would replace an existing row (the `approval_log` pattern). They add no table or
+      column. `init_databases()` already re-runs `archive.sql` on every start, so `CREATE TRIGGER IF
+      NOT EXISTS` gives an existing `archive.db` the guards, and a startup check refuses to start when
+      a guard is missing or differs from the file. A later change to the guards is a schema change to
+      the archive and stays Tier 3. Migrations still never touch the archive.
+52. **Restore writes only into a new, empty folder, never in place** (decided by Lyle 2026-12-17).
+    A target that exists, or is not empty, is refused. The live store is never overwritten; Lyle
+    points the configuration at the restored folder.
+53. **Backups taken before the guards existed are left alone** (decided by Lyle 2026-12-17). Nothing
+    rewrites, repairs or migrates an existing backup, and restore does not refuse one; the startup
+    check (#51) installs the guards when a server starts on a restored copy. They are test data, and
+    go-live starts fresh (#46).
+54. **`working.db` is not rebuildable from the archive; restore means bringing back the pair from one
+    backup** (decided by Lyle 2026-12-17). The earlier claim (`working.sql`, `db.py`, `archive.sql`,
+    `docs/DB_SCHEMA.md`) is corrected. What exists only in `working.db`: users' roles, password hashes
+    and last-seen times; conversations' close state; chunk ids, and so every row that names a chunk;
+    correction links; notes, note proposals, note passes and the approval log; upload records, image
+    descriptions and the entity's own writing, and attachment links; gate verdicts and advisories;
+    retrieval captures; Brave call counts; settings. Vectors and the FTS index are rebuildable from
+    `chunks`.
+55. **Backups run nightly from a launchd job that Lyle installs, keeping the last N copies** (decided
+    by Lyle 2026-12-17).
+    - The repository carries a plist **template** and the script changes; CC installs nothing on the
+      machine.
+    - N is a configuration value, 7 by default.
+    - **Amends the "no prune or rotate surface" rule** (`ARCHITECTURE.md`, "Backup / restore") for
+      this one case: removing old copies is a separate step, run only after a backup that succeeded,
+      and only on this tool's own backup folders under `backup_dir`. `program/ops/backup.py` itself
+      still only creates files.
+56. **A reply that fails to save is logged as a fact, never as text** (decided by Lyle 2026-12-17).
+    The log line carries the conversation id, the message id if there is one, the reply's length and
+    the error, and never the reply's text (the public-repo and privacy rule, `AGENTS.md` rule 3, also
+    covers logs).
