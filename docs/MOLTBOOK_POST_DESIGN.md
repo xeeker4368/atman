@@ -3,8 +3,10 @@
 Status: **proposed, not built** (2026-12-16). **Tier 3** until go-live (`AGENTS.md` "Until go-live",
 item 1: anything with external effect). Builds on `docs/MOLTBOOK_READ_DESIGN.md` (M0 to M11), which
 stays the design of record for reading. Decisions: #12 (posting, rate limit), #4 (propose vs execute),
-#24 and its exception #49 (the account name), #50 (the settings). Points marked **[LYLE REVIEW]** need
-his answer before the piece that builds them.
+#24 and its exception #49 (the account name), #50 (the settings) and #58 (the Moltbook tools are
+Lyle's only). Points marked **[LYLE REVIEW]** need his answer before the piece that builds them.
+
+**Amended 2026-12-17** (#58): P1, P4, P7, P8 and P9 changed; P10 is new.
 
 ## P0. What is settled, and what the repository does not know
 
@@ -38,8 +40,9 @@ time, changed with a restart), the same as the existing `moltbook.enabled`.
 | `posts_per_day` | `1` | a hard ceiling on sends per local calendar day (#12; ruling 13 of 2026-12-16) |
 | `api_key` | none | already in `_ENV_MAP` (`program/config.py:196`); read only by the send function (P4) |
 
-- **The tool is offered** only when `enabled` and `posting_enabled` are both true. `default_registry()`
-  reads both at call time, as it does for every tool.
+- **The tool is offered** only when `enabled` and `posting_enabled` are both true, and then only on a
+  turn whose speaker is an admin (P10). `default_registry()` reads both flags when it is built, as it
+  does for every tool.
 - **`approval_required = false`:** **[LYLE REVIEW]** the recommendation is that the accessor refuses
   `false` with a `ConfigError` until a later piece designs immediate posting. That piece would have to
   decide whether an entity-initiated post in a live turn counts as "a human directly driving" under #4.
@@ -126,10 +129,13 @@ draft through the `Record(kind="moltbook_draft", id)` stored in that assistant m
     held in `config/local.toml` as `moltbook.own_author_id`, not a secret and not committed;
   - (c) hide the author on every result.
   - Recommendation: (b), since it keeps the read tools useful and never shows the name.
-- **[LYLE REVIEW] Whose conversations can draft.** Decision #17 does not mention Moltbook. A draft
-  written in Jodie's conversation could quote her. Every draft is read by Lyle before it goes out.
-  Recommendation: offer the tool in every conversation, and show the draft's conversation and speaker
-  in `review`.
+- **Whose conversations can draft: Lyle's only** (decision #58; P10 has the mechanism). This replaces
+  the earlier recommendation to offer the tool in every conversation.
+- **A draft in Lyle's conversation can still draw on what Jodie said.** Retrieval is shared between
+  the two of them (decisions #20 and #26), so a record from one of her conversations can reach a turn
+  of his and from there a draft. Restricting the tool restricts who is speaking, not what the entity
+  remembers.
+  - **With approval on, `review` is the control:** Lyle reads every draft in full before it is sent.
 - **Provenance (M6):** a draft is not indexed in v1. Its text is in the turn's `tool_trace` and the
   table. A `source_type` is registered only when something ingests Moltbook content.
 
@@ -200,6 +206,13 @@ The catalogue was measured with the draft description above, in a scratch proces
     15,876 tokens);
   - it updates the backlog's tool-schema line.
 - At `top_k` 10 the cap already does not fit.
+- **Offering the tools only on Lyle's turns (P10) changes none of these numbers.** The cap is derived
+  over the full catalogue, enabled or not (`tests/test_turn.py::_full_catalogue_schema_tokens`), so
+  the pin is the same.
+  - Each call's history window uses the schemas actually sent (`program/engine/loop.py:358`,
+    `program/engine/history.py:225-250`). A turn of Jodie's, which carries no Moltbook schemas, gets
+    their tokens back as history room.
+  - The four read tools' share of the 5,277 characters was not measured for this amendment.
 
 ## P8. Test plan (no live API, and no real key read by CC)
 
@@ -233,12 +246,29 @@ The catalogue was measured with the draft description above, in a scratch proces
   - with the stub: 200, 4xx, 429 (no retry), redirect (refused), timeout (`unknown`);
   - only the pinned host is ever contacted.
 - **Gate:** P6's rule tests and both frozen cases, through B1.
+- **Lyle only (P10):**
+  - `test_a_non_admin_speaker_is_never_offered_a_moltbook_tool`: a turn of Jodie's with every flag on.
+    The scripted model records the `tools` payload of every call in the turn, and no Moltbook name
+    appears.
+  - `test_lyles_turn_is_offered_every_moltbook_tool`: the same turn as Lyle; all four read tools and
+    `moltbook_post` appear.
+  - `test_a_forced_call_from_a_non_admin_speaker_is_refused`: in Jodie's turn the scripted model emits
+    a `moltbook_post` call and a `moltbook_browse` call anyway. Both are refused with the fixed text.
+    A spy shows the handlers never ran; no row is written; the stub transport records no request; and
+    the refused calls do not count as tools that ran.
+  - `test_the_handler_refuses_without_an_admin_actor`: each handler called directly, with Jodie's
+    actor and with none, refuses before doing any work.
+  - `test_dispatch_with_no_actor_is_refused`: the default registry, with no actor, as a script or a run
+    with no person present would call it.
+  - Mutation checks, one per layer: with the offering filter removed, the not-offered test fails and
+    the forced-call test still passes; with the dispatch check removed, the handler still refuses.
 - **Live:** none run by CC. Lyle runs the one live test post himself (P0).
 
 ## P9. Build sequence (one `cc/` branch each, each merged before the next)
 
 | # | piece | tier (until go-live) |
 |---|---|---|
+| 0 | Lyle-only Moltbook tools (P10): the `moltbook.use` capability, the per-speaker registry, the dispatch and handler refusals, applied to the four read tools that exist today | 3 (who may use an external tool) |
 | 1 | Settings and accessors (P1), with the raising key accessor and its tests | 3 (credential) |
 | 2 | Migration 13 and the `db.py` functions for drafts, decisions and the ceiling reservation (P3) | 2 (`working.db` schema) |
 | 3 | `moltbook_post.send()` against the stub transport, with the key and isolation tests (P2) | 3 (external effect) |
@@ -249,3 +279,81 @@ The catalogue was measured with the draft description above, in a scratch proces
 
 Every piece ships with posting off (`posting_enabled = false`). Piece 6 lands before Lyle turns
 posting on for the live test.
+
+## P10. The Moltbook tools are Lyle's only (decision #58)
+
+This applies to all five tools: the four read tools (`moltbook_browse`, `moltbook_search`,
+`moltbook_read_post`, `moltbook_read_agent`) and `moltbook_post`. A tool is **not offered** on a turn
+whose speaker is not Lyle, and it is **refused inside the handler** if it is called anyway: it fails
+closed.
+
+**How Lyle is identified: by role, not by name.**
+- The speaker's `Actor.role` is `Role.ADMIN`. The role comes from `users.role`, which is set when the
+  user is created (`program/memory/db.py::create_user`). The seed makes Lyle `admin` and Jodie `user`
+  (`program/ops/seed.py:92`), and decision #17 keeps Jodie off settings for good.
+- The check uses the existing capability registry: a new entry `moltbook.use` with minimum role
+  `ADMIN` in `permissions.CAPABILITIES` (`program/settings/permissions.py:86-100`), checked with
+  `Actor.can`. No user name is typed anywhere.
+- **What the role means:** "an admin", not "Lyle". Any user created as `admin` would get the tools.
+  There is one today.
+- `Actor.operator()` is also admin (`permissions.py:124-137`). It is the person at a shell, and it is
+  never passed into a turn's tool path.
+
+**How the per-turn tool list is built today:**
+- `registry.default_registry()` builds one registry from `catalog.TOOLS`, keeping each tool whose
+  `enabled` predicate holds, and caches it for the process (`program/tools/registry.py:827-847`).
+  Every turn of every speaker gets the same list.
+- The turn calls `loop.run_turn(..., registry=registry, attribution=AttributionContext(user_id=…))`
+  (`program/engine/turn.py:667-678`); the registry is `None` in production, so the default is used.
+  The loop sends `registry.ollama_schema()` (`program/engine/loop.py:352`) and dispatches through
+  `registry.dispatch` (`loop.py:241-261`).
+- The speaker's role deliberately stops at the turn. The comment at `turn.py:674-677` ("so nothing
+  downstream can gate on it") and `program/attribution.py`'s docstring both say so.
+
+**The change.**
+1. **Offering.** A `Tool` declares `capability: str | None`, here `"moltbook.use"`. The turn builds
+   its speaker's registry: the default one minus every tool whose capability the speaker lacks
+   (`ToolRegistry.for_actor(actor)`, a filtered copy; cheap, and it may be cached per role). That
+   registry goes to `loop.run_turn`, so the schemas sent and the names dispatched are the same set. A
+   speaker who is not an admin never has the schemas in any call.
+2. **Refusing, twice** (fail closed):
+   - **At dispatch.** `ToolRegistry.dispatch` gains an `actor` keyword. A tool that declares a
+     capability is refused before its handler runs when `actor` is `None` or `not actor.can(...)`. The
+     result is a `ToolResult` with an error status and a fixed text ("This tool is not available in
+     this conversation."), never an exception. This covers every caller that uses the default
+     registry: scripts, runs with no person present, and future code.
+   - **In the handler.** A tool that declares a capability receives the actor as a reserved keyword,
+     the way `attribution` is passed today (`registry.py:128-130`, `:677-685`). Its first statement is
+     `permissions.require(actor, "moltbook.use")`. So a handler called directly (a test, a script, a
+     path that skips dispatch) refuses too.
+   - **No person present** (the journal, mining, the scheduler): there is no actor, so the call is
+     refused.
+3. **At the gate,** a refused call did not run. It never counts as a side-effect tool that ran, so it
+   cannot clear an `ACTION` claim, and receipts show it as refused.
+
+**`tests/test_attribution.py::test_it_carries_a_user_id_and_nothing_else`.**
+- It asserts that `AttributionContext`'s fields are exactly `{"user_id"}`, and that none of `role`,
+  `actor`, `name` or `permissions` is among them.
+- **Recommended, (A): its assertions stay unchanged; its docstring changes.**
+  - The role does not join `AttributionContext`. The actor travels as its own keyword, and only to
+    tools that declare a capability.
+  - The assertions then guard more than before: the record-ownership object stays free of
+    authorization.
+  - Three texts change to say that authorization reaches the tool path only for tools that declare a
+    capability, as a separate keyword: its docstring ("several tests across the build assert the tool
+    path has no authorization object in it"), `program/attribution.py`'s module docstring, and the
+    comment at `turn.py:674-677`.
+  - Why not the alternative: putting the role inside `AttributionContext` would make the read tools
+    take attribution. `side_effect_tools()` is derived from `takes_attribution`
+    (`registry.py:797-821`), so the four read tools would become side-effect tools and would clear
+    `ACTION` claims at the gate.
+- **Alternative, (B): add `role` to `AttributionContext`.** The test would assert
+  `{"user_id", "role"}` and drop `role` from the forbidden set. It is not recommended, for the reason
+  above. **[LYLE REVIEW]** A or B; the recommendation is A.
+- The other tests that keep an actor out of their paths stay as they are, because none of those tools
+  declares a capability: `tests/test_creative_write.py:67`, `tests/test_corrections.py:425` and
+  `tests/test_supersession.py:253`.
+
+**Budget (B20):** none of P7's numbers move. P7 has the detail.
+
+**Tests:** P8, "Lyle only".

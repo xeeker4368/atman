@@ -728,3 +728,13 @@ it rather than deciding silently.
     The log line carries the conversation id, the message id if there is one, the reply's length and
     the error, and never the reply's text (the public-repo and privacy rule, `AGENTS.md` rule 3, also
     covers logs).
+
+58. **The Moltbook tools, read and post, are Lyle's only** (decided by Lyle 2026-12-17).
+    - They are not offered to the model on a turn whose speaker is not Lyle, and they are refused
+      inside the handler if called anyway (fail closed).
+    - Lyle is identified by the existing role mechanism (`admin`, through `Actor.can` and a new
+      `moltbook.use` capability), never by a typed user name.
+    - A draft in Lyle's conversation can still draw on what Jodie said through shared retrieval.
+      With approval on, review is the control for that.
+    - The design is `docs/MOLTBOOK_POST_DESIGN.md` P10. Amends the "whose conversations can draft"
+      recommendation in that design's P4, and supplements #17.
