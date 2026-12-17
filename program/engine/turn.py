@@ -415,6 +415,40 @@ def _retrieve(query: str) -> RetrievalResult | None:
         return None
 
 
+def _log_unsaved_reply(
+    conversation_id: str, question_id: str, reply: str, exc: BaseException,
+) -> None:
+    """Log that a generated reply could not be saved: **the fact, never the text** (decision #56).
+
+    The reply exists nowhere else once this raises, but its words are a person's conversation and
+    the log is not the place for them (``AGENTS.md`` rule 3). What is logged: the conversation, the
+    question's message id (the reply never got one), the reply's length and the error.
+    """
+    logger.error(
+        "a generated reply could not be saved and is lost: conversation %s, question message "
+        "%s, reply of %d characters; %s: %s",
+        conversation_id, question_id, len(reply), type(exc).__name__, exc,
+    )
+
+
+def _save_reply(
+    conversation_id: str, user_id: str, text: str, trace_json: str | None, question_id: str,
+) -> str:
+    """``db.save_message`` for the assistant's reply; a failure is logged as a fact, then raised.
+
+    :class:`db.ConversationClosed` is not a failure here: the caller saves the reply into a new
+    conversation, so it passes through unlogged.
+    """
+    try:
+        return db.save_message(
+            conversation_id, user_id, "assistant", text, tool_trace=trace_json)
+    except db.ConversationClosed:
+        raise
+    except Exception as exc:
+        _log_unsaved_reply(conversation_id, question_id, text, exc)
+        raise
+
+
 @contextmanager
 def _after_durable(step: str, conversation_id: str) -> Iterator[None]:
     """A step that runs after the answer is durable must never fail the turn.
@@ -721,13 +755,8 @@ def _answer(
     # Stored form: snippets dropped while search.store_snippets is off (decision #39).
     trace_json = json.dumps(loop.storable_trace(result.trace)) if result.trace else None
     try:
-        assistant_message_id = db.save_message(
-            conversation_id,
-            actor.user_id,
-            "assistant",
-            result.text,
-            tool_trace=trace_json,
-        )
+        assistant_message_id = _save_reply(
+            conversation_id, actor.user_id, result.text, trace_json, user_message_id)
     except db.ConversationClosed:
         # The conversation closed while this turn was running (another process's
         # sweep, or the operator). The answer exists and the person is waiting for
@@ -741,20 +770,19 @@ def _answer(
         # happen. The cost is that the new conversation's first chunk is an answer
         # with no question in front of it, and that nothing links the two.
         closed_conversation_id = conversation_id
-        conversation_id = db.start_conversation(actor.user_id)
+        try:
+            conversation_id = db.start_conversation(actor.user_id)
+        except Exception as exc:
+            _log_unsaved_reply(closed_conversation_id, user_message_id, result.text, exc)
+            raise
         is_new = True
         logger.warning(
             "conversation %s closed while a turn was running; the reply is saved "
             "in %s, on its own",
             closed_conversation_id[:8], conversation_id[:8],
         )
-        assistant_message_id = db.save_message(
-            conversation_id,
-            actor.user_id,
-            "assistant",
-            result.text,
-            tool_trace=trace_json,
-        )
+        assistant_message_id = _save_reply(
+            conversation_id, actor.user_id, result.text, trace_json, user_message_id)
 
     # --- the answer is durable from here. Nothing below may fail the turn. ---
 

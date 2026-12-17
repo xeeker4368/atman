@@ -588,3 +588,64 @@ def test_tool_schemas_fit_the_headroom_beside_a_maximal_message():
         f"{headroom} are free beside a maximal {config.chat_max_message_chars():,}-char "
         f"message. Lower chat.max_message_chars or shorten the schemas (B20)."
     )
+
+
+# --- A reply that fails to save (decision #56) --------------------------------------------
+
+_SECRET_REPLY = "The surprise dinner is on Friday at the harbour place."
+
+
+def _assistant_save_fails(monkeypatch, error):
+    real = db.save_message
+
+    def save(conversation_id, user_id, role, content, *args, **kwargs):
+        if role == "assistant":
+            raise error
+        return real(conversation_id, user_id, role, content, *args, **kwargs)
+
+    monkeypatch.setattr(db, "save_message", save)
+
+
+def test_a_reply_that_fails_to_save_is_logged_as_a_fact_never_as_text(
+        store, model, monkeypatch, caplog):
+    # The second scripted answer is what the gate's classifier gets. Its own warning quotes the
+    # classifier's raw reply (gate.py), which is a separate path from the one tested here.
+    model(answer(_SECRET_REPLY), answer("no verdict here"))
+    _assistant_save_fails(monkeypatch, sqlite3.OperationalError("database or disk is full"))
+    conversation_id = db.start_conversation(store["lyle"].user_id)
+
+    with caplog.at_level(logging.DEBUG):
+        with pytest.raises(sqlite3.OperationalError):
+            turn.handle_user_message(store["lyle"], "When is it?", conversation_id)
+
+    question_id = db.get_conversation_messages(conversation_id)[0]["id"]
+    lines = [r.getMessage() for r in caplog.records
+             if "could not be saved" in r.getMessage()]
+    assert len(lines) == 1
+    assert conversation_id in lines[0] and question_id in lines[0]
+    assert f"{len(_SECRET_REPLY)} characters" in lines[0]
+    assert "OperationalError: database or disk is full" in lines[0]
+    assert "Friday" not in caplog.text and _SECRET_REPLY not in caplog.text
+
+
+def test_a_reply_lost_while_moving_to_a_new_conversation_is_logged_the_same_way(
+        store, model, monkeypatch, caplog):
+    """The conversation closed mid-turn, and starting its replacement failed too."""
+    # The second scripted answer is what the gate's classifier gets. Its own warning quotes the
+    # classifier's raw reply (gate.py), which is a separate path from the one tested here.
+    model(answer(_SECRET_REPLY), answer("no verdict here"))
+    _assistant_save_fails(monkeypatch, db.ConversationClosed("closed"))
+
+    def no_new_conversation(user_id):
+        raise sqlite3.OperationalError("database or disk is full")
+
+    conversation_id = db.start_conversation(store["lyle"].user_id)
+    monkeypatch.setattr(db, "start_conversation", no_new_conversation)
+
+    with caplog.at_level(logging.DEBUG):
+        with pytest.raises(sqlite3.OperationalError):
+            turn.handle_user_message(store["lyle"], "When is it?", conversation_id)
+
+    assert any("could not be saved" in r.getMessage() and conversation_id in r.getMessage()
+               for r in caplog.records)
+    assert "Friday" not in caplog.text

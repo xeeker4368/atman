@@ -27,3 +27,16 @@ Tier 3 (`archive.db` schema). Decisions #51 and #56 (recorded on `cc/backup-trut
   11 tests; removing the startup check fails 2.
 - **Not done:** working.db's `messages` copy is still unguarded (B22's second half). A determined
   `DROP TRIGGER` still works and is caught only at the next start.
+
+## Item 11: a reply that fails to save is logged as a fact
+- **What changed:** `program/engine/turn.py` saves the reply through `_save_reply`. On any failure
+  except `ConversationClosed`, `_log_unsaved_reply` logs one ERROR line with:
+  - the conversation id;
+  - the question's message id (the reply never got one);
+  - the reply's length;
+  - the error's type and text.
+  The reply's text is never logged. The same applies when starting the replacement conversation
+  fails.
+- **Tests:** two in `tests/test_turn.py`. Both fail against the old `turn.py`.
+- **Found, not changed:** the gate's "no usable verdict" warning quotes the classifier's raw reply
+  (`gate.py`), which can echo words of the reply.
