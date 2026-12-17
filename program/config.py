@@ -385,6 +385,14 @@ def backup_dir() -> Path:
     return _resolve_path(get("paths", "backup_dir", "backups"))
 
 
+def backup_keep() -> int:
+    """How many backups ``scripts.backup --prune`` keeps (decision #55). Bootstrap-only."""
+    value = int(get("backup", "keep", 7))
+    if value < 1:
+        raise ConfigError(f"backup.keep is {value}; it must be at least 1.")
+    return value
+
+
 def api_host() -> str:
     return get("api", "host", "127.0.0.1")
 

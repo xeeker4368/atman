@@ -23,3 +23,12 @@ Tier 3 (restore). Decisions #52, #53, #54 and #55 (recorded on `cc/backup-truth`
   is opened by `init_databases` and written to. Mutation checks: dropping the existing-target check
   fails 3, the sha256 check fails 1, the row-count check fails 1.
 - **Not done:** pre-guard backups are restored as they are (#53). No real backup has been restored.
+
+## Scheduled backups (decision #55)
+- `[backup] keep = 7` (bootstrap-only, `config.backup_keep()`, at least 1).
+- `program/ops/backup_prune.py` removes only `anam-backup-*` folders under `backup_dir` that hold a
+  parseable manifest, beyond the newest `keep`, never the one just made. `backup.py` still only
+  creates files.
+- `scripts.backup --prune` prunes only after a backup that succeeded.
+- `ops/launchd/anam-backup.plist.template` and its README: 03:30 nightly. **Not installed.**
+- Tests: `tests/test_backup_prune.py` (11). Each of three mutations makes at least one test fail.

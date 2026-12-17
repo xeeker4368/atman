@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Back up both databases and the ChromaDB vector store.
 
-    python -m scripts.backup [--destination PATH] [--no-vectors]
+    python -m scripts.backup [--destination PATH] [--no-vectors] [--prune]
 
 The two SQLite databases are captured with SQLite's online backup API under a
 single read lock held across both, so they are consistent with each other and
@@ -12,8 +12,11 @@ table with ``scripts/reconcile_vectors.py``.
 
 **Writers block for the duration of the snapshot.** Milliseconds at this scale.
 
-This never deletes, prunes, rotates or overwrites anything. Restore is
-``python -m scripts.restore``, into a new folder only.
+The backup itself never deletes, rotates or overwrites anything. ``--prune`` (the nightly
+job's flag, decision #55) then removes this tool's own backups beyond the newest
+``backup.keep``, never the one just made, and only after a backup that succeeded: see
+``program/ops/backup_prune.py``. Restore is ``python -m scripts.restore``, into a new
+folder only. ``ops/launchd/`` holds the nightly job's template, which Lyle installs.
 """
 
 from __future__ import annotations
@@ -22,7 +25,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from program.ops import backup
+from program import config
+from program.ops import backup, backup_prune
 
 
 def main() -> int:
@@ -37,6 +41,12 @@ def main() -> int:
         "--no-vectors",
         action="store_true",
         help="Skip the ChromaDB directory (it is rebuildable from chunks)",
+    )
+    parser.add_argument(
+        "--prune",
+        action="store_true",
+        help="After a backup that succeeded, keep only the newest backup.keep of this "
+             "tool's backups (never the one just made)",
     )
     args = parser.parse_args()
 
@@ -62,6 +72,15 @@ def main() -> int:
     for warning in result.warnings:
         print(f"  warning: {warning}")
     print(f"total    : {result.total_bytes:,} bytes")
+    if args.prune:
+        try:
+            removed = backup_prune.prune_backups(protect=result.directory)
+        except Exception as exc:  # noqa: BLE001 - the backup stands; say why pruning did not
+            print(f"Prune failed (the new backup stands): {exc}", file=sys.stderr)
+            return 1
+        print(f"pruned   : {len(removed)} older backup(s), keeping {config.backup_keep()}")
+        for folder in removed:
+            print(f"  removed {folder}")
     return 0
 
 

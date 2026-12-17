@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Nightly backup (decision #55). A TEMPLATE: nothing installs it; Lyle does, by
+  hand, following ops/launchd/README.md. Replace the two placeholders first:
+    __REPO__     the repository's absolute path (the folder holding venv/ and scripts/)
+    __LOG_DIR__  an existing folder for the job's output, outside the repository
+  It backs up the store the configuration points at (config/local.toml and the
+  defaults), then keeps the newest backup.keep backups (7 by default).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>local.anam.backup</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__REPO__/venv/bin/python</string>
+        <string>-m</string>
+        <string>scripts.backup</string>
+        <string>--prune</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>__REPO__</string>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>3</integer>
+        <key>Minute</key>
+        <integer>30</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>__LOG_DIR__/anam-backup.log</string>
+    <key>StandardErrorPath</key>
+    <string>__LOG_DIR__/anam-backup.err</string>
+    <key>RunAtLoad</key>
+    <false/>
+</dict>
+</plist>

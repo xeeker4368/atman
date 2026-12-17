@@ -19,6 +19,12 @@ data_dir = "data"
 workspace_dir = "workspace"
 backup_dir = "backups"
 
+[backup]
+# How many backups `python -m scripts.backup --prune` keeps (decision #55): the
+# newest N of this tool's own folders under backup_dir, never the one just made.
+# Bootstrap-only. JUDGMENT VALUE: a week of nightly copies. Must be at least 1.
+keep = 7
+
 [api]
 # Loopback by default. start.sh --lan overrides the host via ANAM_API_HOST.
 host = "127.0.0.1"
