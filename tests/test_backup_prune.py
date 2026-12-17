@@ -1,4 +1,5 @@
-"""Scheduled backups keep the newest N (decision #55); the backup itself still only creates files."""
+"""Scheduled backups keep the newest N (decision #55); backup.py itself still only creates files.
+"""
 
 from __future__ import annotations
 
