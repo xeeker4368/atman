@@ -13,8 +13,16 @@ never migrated. It answers one question: what actually happened, and who said
 it. Nothing derived lives here.
 
 **`working.db` — the operational store.** Everything else: conversation state,
-chunks, provenance, settings, correction links. All of it is either a
-mirror of the archive or derived from it, and all of it is rebuildable.
+chunks, provenance, settings, correction links. Part of it mirrors the archive,
+part is derived from it, and part exists nowhere else, so it is **not**
+rebuildable from the archive. Restore means bringing back the pair of databases
+from one backup (`program/ops/backup.py`). What the archive cannot rebuild:
+users' roles, password hashes and last-seen times; conversations' close state
+(only approximated from message times); chunk ids, so every row naming a chunk;
+correction links; notes, note proposals, note passes and the approval log;
+artifacts (upload rows, image descriptions, the entity's own writing) and
+message attachments; gate verdicts and advisories; retrieval captures; Brave
+call counts; settings. Vectors and the FTS index are rebuildable from `chunks`.
 
 The split buys one thing: the irreplaceable data lives in a small, frozen,
 append-only store that no feature has a reason to touch, while everything that

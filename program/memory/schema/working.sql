@@ -1,8 +1,18 @@
 -- working.db — the operational store.
 --
--- Everything here is either a mirror of archive.db or derived from it, and all
--- of it is rebuildable. That is the point of the split: archive.db is protected
--- by being small and frozen, and this database is free to grow and migrate.
+-- Part of it mirrors archive.db (users, messages), part is derived from it
+-- (chunks and their indexes), and part exists nowhere else, so this database is
+-- NOT rebuildable from the archive. Restore means bringing back the pair of
+-- databases from one backup (program/ops/backup.py takes both under one lock).
+-- What the archive cannot rebuild: users' roles, password hashes and last-seen
+-- times; conversations' close state (only approximated from message times);
+-- chunk ids (a re-chunk makes new ones, so every row naming a chunk is lost);
+-- correction links (model-judged); notes, note proposals, note passes and the
+-- approval log (Lyle's approvals); upload records, the model's image
+-- descriptions and the entity's own writing, and which message each upload came
+-- with; gate verdicts and advisories; retrieval captures; Brave call counts;
+-- settings. The split still holds: archive.db is protected by being
+-- small and frozen, and this database is free to grow and migrate.
 --
 -- `chunks` is the canonical record of a retrievable unit. ChromaDB and the FTS5
 -- index below are BOTH derived from it and can be rebuilt from it. The reference

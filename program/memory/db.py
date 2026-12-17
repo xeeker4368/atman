@@ -4,8 +4,11 @@ Two databases with different jobs:
 
 * ``archive.db``  — the durable record. Append-only, two tables, shape frozen,
   never migrated. What actually happened.
-* ``working.db``  — operational and derived. Migrated freely. Rebuildable from
-  the archive.
+* ``working.db``  — operational, partly derived. Migrated freely. **Not**
+  rebuildable from the archive: roles and password hashes, correction links,
+  notes and approvals, upload rows and image descriptions, gate verdicts and
+  settings exist only here (``schema/working.sql`` lists them). Restore means
+  bringing back the pair of databases from one backup.
 
 **Why the writes are atomic across both.** A message that reached one store and
 not the other is a memory the system is wrong about, in one of two directions:

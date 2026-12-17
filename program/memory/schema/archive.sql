@@ -7,8 +7,10 @@
 --
 -- Two tables, deliberately. Every additional table is another thing that can be
 -- wrong about the past. Conversation boundaries, chunking state, retrieval
--- metadata and every other derived fact live in working.db and are rebuildable
--- from this record; this record is not rebuildable from anything.
+-- metadata and every other derived fact live in working.db. Working.db is NOT
+-- rebuildable from this record alone (schema/working.sql lists what exists only
+-- there); restore brings back the pair from one backup. This record is not
+-- rebuildable from anything.
 --
 -- Deliberately NOT here, each considered and rejected:
 --   * a conversations table — start/end times are derivable from message
