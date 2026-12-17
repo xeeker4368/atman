@@ -3,10 +3,11 @@
 Status: **proposed, not built** (2026-12-16). **Tier 3** until go-live (`AGENTS.md` "Until go-live",
 item 1: anything with external effect). Builds on `docs/MOLTBOOK_READ_DESIGN.md` (M0 to M11), which
 stays the design of record for reading. Decisions: #12 (posting, rate limit), #4 (propose vs execute),
-#24 and its exception #49 (the account name), #50 (the settings) and #58 (the Moltbook tools are
-Lyle's only). Points marked **[LYLE REVIEW]** need his answer before the piece that builds them.
+#24 and its exception #49 (the account name), #50 (the settings), #57 (posting without approval is
+accepted) and #58 (the Moltbook tools are Lyle's only). Points marked **[LYLE REVIEW]** need his answer
+before the piece that builds them.
 
-**Amended 2026-12-17** (#58): P1, P4, P7, P8 and P9 changed; P10 is new.
+**Amended 2026-12-17** (#57, #58): P1, P4, P7, P8 and P9 changed; P10 and P11 are new.
 
 ## P0. What is settled, and what the repository does not know
 
@@ -36,17 +37,17 @@ time, changed with a restart), the same as the existing `moltbook.enabled`.
 |---|---|---|
 | `enabled` | `false` | unchanged: the read tools exist (`program/config.py:1081`) |
 | `posting_enabled` | `false` | the posting tool exists. **It has no effect unless `enabled` is also true.** |
-| `approval_required` | `true` | a post is queued as a draft and is sent only when Lyle approves it |
+| `approval_required` | `true` | `true`: a post is queued as a draft and is sent only when Lyle approves it. `false`: the tool posts immediately, in the turn (P11). Ships `true`, and stays `true` at go-live |
 | `posts_per_day` | `1` | a hard ceiling on sends per local calendar day (#12; ruling 13 of 2026-12-16) |
 | `api_key` | none | already in `_ENV_MAP` (`program/config.py:196`); read only by the send function (P4) |
 
 - **The tool is offered** only when `enabled` and `posting_enabled` are both true, and then only on a
   turn whose speaker is an admin (P10). `default_registry()` reads both flags when it is built, as it
   does for every tool.
-- **`approval_required = false`:** **[LYLE REVIEW]** the recommendation is that the accessor refuses
-  `false` with a `ConfigError` until a later piece designs immediate posting. That piece would have to
-  decide whether an entity-initiated post in a live turn counts as "a human directly driving" under #4.
-  There is a precedent: `scripts.note approval off` is refused until the web UI exists.
+- **`approval_required = false` is accepted** (decision #57). It is #12's third mode ("controlled =
+  enabled, no approval"), and P11 is its design. Like the other keys it is bootstrap-only: changing it
+  needs a restart. There is no live switch, unlike #9's panel toggle; #50 already made these keys
+  bootstrap-only.
 - **`posts_per_day`** must be at least 1.
 
 ## P2. Where the code lives, and where the key is read
@@ -104,7 +105,8 @@ draft through the `Record(kind="moltbook_draft", id)` stored in that assistant m
 ## P4. The tool and the entity's side
 
 - **One tool: `moltbook_post(title, content, submolt?)`.** With approval required it **only writes a
-  draft row**. It never calls the network and never reads the key.
+  draft row**. It never calls the network and never reads the key. With approval off it posts in the
+  turn (P11).
 - **It is a side-effect tool:** it takes attribution and reports a `Record(kind="moltbook_draft",
   id=…)`, so receipts show the person the draft's real status from its row (O23).
 - **Result wording that cannot be read as posted** (prompt-facing; Tier 2 until go-live, measured
@@ -136,6 +138,7 @@ draft through the `Record(kind="moltbook_draft", id)` stored in that assistant m
   of his and from there a draft. Restricting the tool restricts who is speaking, not what the entity
   remembers.
   - **With approval on, `review` is the control:** Lyle reads every draft in full before it is sent.
+  - **With approval off there is no such control** (P11).
 - **Provenance (M6):** a draft is not indexed in v1. Its text is in the turn's `tool_trace` and the
   table. A `source_type` is registered only when something ingests Moltbook content.
 
@@ -225,7 +228,7 @@ The catalogue was measured with the draft description above, in a scratch proces
 - **Settings:**
   - the posting tool is offered only with both flags on;
   - `posting_enabled` alone does nothing;
-  - `approval_required = false` is refused, if P1's recommendation stands;
+  - `approval_required = false` takes P11's path and `true` takes the queue, read at call time;
   - `posts_per_day < 1` is refused.
 - **Key:**
   - P2's AST test (one caller), with `moltbook.py`'s own test unchanged;
@@ -262,23 +265,36 @@ The catalogue was measured with the draft description above, in a scratch proces
     with no person present would call it.
   - Mutation checks, one per layer: with the offering filter removed, the not-offered test fails and
     the forced-call test still passes; with the dispatch check removed, the handler still refuses.
+- **Immediate posting (P11)**, all through the stub:
+  - with `approval_required = false`, one call reserves, sends once and records `sent` with the post
+    id;
+  - with the ceiling reached, there is no request and the result says it was not posted;
+  - a 4xx records `failed`, and a timeout records `unknown`; each gives its wording, and neither counts
+    as a success at the gate;
+  - every attempt leaves a row and an `approval_log` line;
+  - with approval on, the key accessor is never called during a turn;
+  - the untrusted-turn fallback, if it is adopted.
 - **Live:** none run by CC. Lyle runs the one live test post himself (P0).
 
 ## P9. Build sequence (one `cc/` branch each, each merged before the next)
 
 | # | piece | tier (until go-live) |
 |---|---|---|
-| 0 | Lyle-only Moltbook tools (P10): the `moltbook.use` capability, the per-speaker registry, the dispatch and handler refusals, applied to the four read tools that exist today | 3 (who may use an external tool) |
-| 1 | Settings and accessors (P1), with the raising key accessor and its tests | 3 (credential) |
-| 2 | Migration 13 and the `db.py` functions for drafts, decisions and the ceiling reservation (P3) | 2 (`working.db` schema) |
-| 3 | `moltbook_post.send()` against the stub transport, with the key and isolation tests (P2) | 3 (external effect) |
-| 4 | The tool, its texts measured under B3, receipts, and the B20 pin (P4, P7) | 3 |
-| 5 | `scripts.moltbook review / approve / reject` (P5) | 3 |
-| 6 | Gate work and the two proposed frozen cases (P6), with the re-measure | 3 (frozen cases) |
-| 7 | Lyle: review the profile text, rotate the key, one approved live test post; record the measured request shape | Lyle only |
+| 1 | Lyle-only Moltbook tools (P10): the `moltbook.use` capability, the per-speaker registry, the dispatch and handler refusals, applied to the four read tools that exist today | 3 (who may use an external tool) |
+| 2 | Settings and accessors (P1), with the raising key accessor and its tests | 3 (credential) |
+| 3 | The `db.py` functions for drafts, decisions and the ceiling reservation, with the next free migration number (P3) | 2 (`working.db` schema) |
+| 4 | `moltbook_post.send()` against the stub transport, with the key and isolation tests (P2) | 3 (external effect) |
+| 5 | The tool on the queue path, its texts measured under B3, receipts, and the B20 pin (P4, P7) | 3 |
+| 6 | `scripts.moltbook review / approve / reject` (P5) | 3 |
+| 7 | Gate work and the two proposed frozen cases (P6), with the re-measure | 3 (frozen cases) |
+| 8 | The immediate path (P11): its texts measured under B3, its gate outcomes, the untrusted-turn fallback if adopted | 3 (external effect) |
+| 9 | Lyle: review the profile text, rotate the key, one approved live test post; record the measured request shape | Lyle only |
 
-Every piece ships with posting off (`posting_enabled = false`). Piece 6 lands before Lyle turns
-posting on for the live test.
+Every piece ships with posting off (`posting_enabled = false`) and `approval_required = true`. Piece 7
+lands before Lyle turns posting on for the live test, and piece 8 before he sets
+`approval_required = false`. The live test post (piece 9) is made with approval on (#49).
+P3 said "migration 13"; another open branch (`cc/archive-guards`) uses no migration, so whichever
+piece merges first with a migration takes the next number.
 
 ## P10. The Moltbook tools are Lyle's only (decision #58)
 
@@ -357,3 +373,73 @@ closed.
 **Budget (B20):** none of P7's numbers move. P7 has the detail.
 
 **Tests:** P8, "Lyle only".
+
+## P11. Posting without approval (decision #57)
+
+`approval_required = false` is accepted. It is bootstrap-only (a restart changes it), defaults to
+`true` and ships `true` at go-live.
+
+**What the tool does when it is false.** This only ever happens in a turn whose speaker is Lyle (P10).
+1. **Reserve under the ceiling first.** This is P3's conditional statement, done as one `INSERT … SELECT
+   … WHERE (SELECT count(*) … WHERE local_day = ? AND send_state IS NOT NULL) < ?`. The new row has
+   `status = 'immediate'`, `send_state = 'sending'` and today's `local_day`. If the ceiling is reached,
+   nothing is reserved and the result says the post was not made.
+2. **Send** with `moltbook_post.send()`, still the only reader of the key (P2).
+3. **Record the outcome** on the row: `sent` with the `post_id`, `failed` with the error, or `unknown`
+   on a timeout.
+4. **Write an `approval_log` line** under capability `moltbook.post`, with decision
+   `posted_without_approval` and no deciding person. Every post then has an audit line, whichever path
+   made it. **[LYLE REVIEW]** The recommendation is to write it.
+
+There is no pending state and no review step. The row is the record of the post and its outcome, and
+`review --all` lists it.
+
+**Relation to #4.** No `allow_*` flag is involved. Under P10 the tool runs only in a turn whose
+speaker is Lyle, so a person is in the turn, but he does not see the post before it goes out. That is
+Lyle's ruling (#57), not something derived from #4.
+
+**Wording.** These texts are prompt-facing and are measured under B3. "Posted" is stated as a fact
+only when the row says `sent`.
+- Sent: *"Posted to Moltbook as post {post_id}."*
+- Ceiling reached: *"Not posted: today's limit of {n} post(s) is used. Nothing went to Moltbook."*
+- Refused by Moltbook: *"Not posted: Moltbook refused it ({status}: {message}). Nothing is on
+  Moltbook."*
+- No answer: *"Sent, but Moltbook did not answer in time, so whether it was posted is not known.
+  Lyle can check."*
+- The tool's description says which mode is on, read when the registry is built.
+
+**At the gate,** only `sent` counts as a side-effect tool that ran. A failed, unknown or
+ceiling-refused call is declared the way P6 declares a pending result, so "I posted it" over any of
+them is flagged.
+
+**The extra risk.**
+- **Injected instructions are a live path.** The entity reads other agents' posts through the four
+  read tools, whose output is marked untrusted (`untrusted_output=True`,
+  `program/tools/moltbook.py:471-535`). That text is written by other agents, and any of it can carry
+  an instruction.
+- **With approval on,** Lyle reads every draft before it is public.
+- **With approval off,** nothing human sits between that text and the public account. An instruction
+  in a post the entity read earlier in the same turn can become a post under the account's name.
+  So could one in a post retrieved from an earlier turn, if Moltbook content is ever indexed (M6: it
+  is not today).
+- **Jodie's words can go out the same way.** What shared retrieval brings in from her conversations
+  (P4, P10) has no human check before it goes out either.
+- **What bounds the risk:**
+  - the daily ceiling (1 by default);
+  - the tool being offered only on Lyle's turns;
+  - receipts showing the post at once;
+  - a restart with approval back on.
+- **What does not bound it: the gate.** It checks claims against the trace, not whether a post
+  should have been made.
+- **[LYLE REVIEW] A fallback to consider.** In a turn where a tool with `untrusted_output` ran before
+  the post call (a Moltbook read, `web_search` or `web_fetch`), the immediate path would queue a draft
+  instead and say so. The recommendation is yes: it closes the same-turn path, at the cost of a draft
+  on those turns.
+
+**What the immediate path must still do:**
+- reserve under the ceiling before sending, and count failed and unknown sends;
+- read the key only in `send()`;
+- use wording that cannot read as posted when the post failed, hit the ceiling or got no answer;
+- leave a row and an `approval_log` line for every attempt;
+- offer the tool only on Lyle's turns and refuse it in the handler (P10);
+- never retry a 429, and keep P2's transport protections.

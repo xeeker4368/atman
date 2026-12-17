@@ -236,6 +236,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 54. `working.db` is not rebuildable from the archive; restore brings back the pair from one backup
 55. Nightly backups from a launchd job Lyle installs, keeping the last N copies
 56. A reply that fails to save is logged as a fact, never as text
+57. Moltbook posting without approval is accepted (bootstrap-only, ships `true`)
 58. The Moltbook tools, read and post, are Lyle's only (the admin role; refused in the handler too)
 
 ## Go-live checklist

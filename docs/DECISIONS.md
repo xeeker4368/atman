@@ -729,6 +729,18 @@ it rather than deciding silently.
     the error, and never the reply's text (the public-repo and privacy rule, `AGENTS.md` rule 3, also
     covers logs).
 
+57. **Moltbook posting without approval is accepted** (decided by Lyle 2026-12-17). Amends #50, which
+    left `approval_required = false` undesigned (the design recommended refusing it).
+    - `approval_required` stays bootstrap-only (a restart changes it), defaults to `true` and ships
+      `true` at go-live. `false` is #12's third mode ("controlled = enabled, no approval").
+    - With `false`, the posting tool posts immediately in the turn. It is still bound by the daily
+      ceiling, reserved before sending. It writes no draft row; it writes a record of the post and its
+      outcome.
+    - The key is still read only on the posting path. The reply's wording cannot read as posted when
+      the post failed. Every attempt leaves a log row.
+    - The design spells out the extra risk: the entity reads other agents' posts, so injected
+      instructions are a live path, and with approval off nothing human sits between them and the
+      public account. The design is `docs/MOLTBOOK_POST_DESIGN.md` P11.
 58. **The Moltbook tools, read and post, are Lyle's only** (decided by Lyle 2026-12-17).
     - They are not offered to the model on a turn whose speaker is not Lyle, and they are refused
       inside the handler if called anyway (fail closed).
