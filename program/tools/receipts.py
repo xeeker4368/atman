@@ -134,6 +134,8 @@ MOLTBOOK_TEXTS = {
     mtexts.POSTED: "Posted to Moltbook.",
     mtexts.NOT_POSTED: "Not posted. Nothing is on Moltbook.",
     mtexts.POST_UNKNOWN: "Sent, but whether it was posted is not known.",
+    mtexts.POST_HIDDEN: "Sent, but Moltbook is holding it hidden until a verification challenge "
+                        "is answered. Not visible.",
     UNKNOWN: "Unknown. The draft's record could not be confirmed.",
 }
 
@@ -142,6 +144,7 @@ _MOLTBOOK_SEND_STATE = {
     "sent": mtexts.POSTED,
     "failed": mtexts.NOT_POSTED,
     "unknown": mtexts.POST_UNKNOWN,
+    "submitted_hidden": mtexts.POST_HIDDEN,
 }
 
 

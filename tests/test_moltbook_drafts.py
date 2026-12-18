@@ -275,3 +275,50 @@ def test_the_command_refuses_a_store_below_13_and_never_migrates(isolated_data_d
     assert command.main(["review"]) == 3
     assert "schema version 12" in capsys.readouterr().err
     assert migrations.current_version() == 12
+
+
+# --- migration 14 (Job L): submitted_hidden, keeping every row ---------------------------------
+
+
+def _store_at_13(monkeypatch):
+    full = list(migrations.MIGRATIONS)
+    monkeypatch.setattr(migrations, "MIGRATIONS", [m for m in full if m.version <= 13])
+    db.init_databases()
+    monkeypatch.setattr(migrations, "MIGRATIONS", full)
+    return db.create_user("Lyle", role="admin")
+
+
+def test_migration_14_keeps_every_row_and_admits_submitted_hidden(isolated_data_dir, monkeypatch):
+    uid = _store_at_13(monkeypatch)
+    sent_id = _draft(uid, title="first").draft_id
+    drafts.approve_and_reserve(sent_id, posts_per_day=5)
+    drafts.record_outcome(sent_id, "failed", error="Bad Request")
+    waiting = _draft(uid, title="second").draft_id
+    with db.connection() as conn:
+        before = [dict(r) for r in conn.execute("SELECT * FROM moltbook_drafts ORDER BY id")]
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute("UPDATE moltbook_drafts SET send_state = 'submitted_hidden'")
+    assert migrations.run_working_migrations() == ["moltbook_submitted_hidden"]
+    with db.connection() as conn:
+        after = [dict(r) for r in conn.execute("SELECT * FROM moltbook_drafts ORDER BY id")]
+        indexes = {r["name"] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE tbl_name = 'moltbook_drafts'")}
+    assert after == before
+    assert {"idx_moltbook_drafts_day", "idx_moltbook_drafts_status",
+            "moltbook_drafts_words_unchanged"} <= indexes
+    drafts.approve_and_reserve(waiting, posts_per_day=5)
+    drafts.record_outcome(waiting, "submitted_hidden", post_id="p2")
+    assert drafts.get(waiting)["send_state"] == "submitted_hidden"
+    assert drafts.count_today() == 2
+    with pytest.raises(sqlite3.IntegrityError, match="words unchanged"):
+        with db.transaction() as conn:
+            conn.execute("UPDATE moltbook_drafts SET title = 'x' WHERE id = ?", (waiting,))
+
+
+def test_the_command_refuses_a_store_at_13_until_it_is_migrated(isolated_data_dir, monkeypatch,
+                                                                capsys):
+    _store_at_13(monkeypatch)
+    assert command.main(["review"]) == 3
+    assert "schema version 13" in capsys.readouterr().err
+    assert migrations.current_version() == 13, "the command never migrates"
+

@@ -25,7 +25,7 @@ guarantees:
   * each decision and its approval_log row are written in ONE transaction.
   * a draft is decided once; its words are never changed (there is no edit in v1).
   * this command never migrates and never creates a store; it refuses a store below schema
-    version 13.
+    version 14 (start the server once to migrate).
   * `review` and `reject` never read the Moltbook key and never contact Moltbook.
   * `approve` approves and sends as ONE act: when today's limit is used it refuses and the draft
     stays pending. A send that fails or gets no answer still counts toward the limit, and is
@@ -102,6 +102,9 @@ def render_draft(row) -> str:
            f"written {when(row['created_at'])}    for: {row['user_id']}"]
     if row["post_id"] or row["send_error"]:
         out.append(f"  post id: {row['post_id'] or '-'}    error: {row['send_error'] or '-'}")
+    if row["send_state"] == "submitted_hidden":
+        out.append("  NOT VISIBLE: Moltbook is holding this post hidden until its verification "
+                   "challenge is answered; nothing here answers it.")
     out += ["", "UNTRUSTED CONTEXT (read this first)",
             f"  {_untrusted(source['tool_trace'] if source else None)}", "",
             "WHERE IT CAME FROM"]
@@ -153,7 +156,8 @@ def run(args) -> int:
     if args.command == "approve":
         message = moltbook_post.approve(args.draft_id)
         print(message)
-        return 0 if message.startswith("approved") and "NOT posted" not in message else 1
+        failed = "NOT posted" in message or "NOT visible" in message
+        return 0 if message.startswith("approved") and not failed else 1
     if args.command == "reject":
         draft_id = drafts.reject(args.draft_id, args.reason)
         print(f"rejected draft {draft_id[:8]}. Nothing was posted.")

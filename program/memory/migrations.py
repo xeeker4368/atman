@@ -956,6 +956,60 @@ def _v13_moltbook_drafts(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _v14_moltbook_submitted_hidden(conn: sqlite3.Connection) -> None:
+    """Version 14 — ``moltbook_drafts.send_state`` gains ``submitted_hidden`` (Job L).
+
+    Moltbook may accept a post and hold it **hidden** until a verification challenge is answered
+    (its ``skill.md``, read 2026-12-18: ``verification_status`` "pending"). Nothing here answers
+    the challenge, so such a send must not be recorded as ``sent`` (which receipts read as
+    "posted"). It counts toward the daily ceiling like every reserved send (``send_state IS NOT
+    NULL``). No challenge text is stored anywhere.
+
+    **Recreated rather than ALTERed**, for SQLite's reason (migration 6): a CHECK constraint
+    cannot be altered. Unlike migration 6 this one **keeps every row**: a real draft exists (the
+    first live approve). Every column, CHECK, index and the words trigger come across unchanged
+    but for the one added value; nothing references ``moltbook_drafts``.
+    """
+    conn.execute("DROP TRIGGER IF EXISTS moltbook_drafts_words_unchanged")
+    _execute_script(conn, """
+        CREATE TABLE moltbook_drafts_v14 (
+            id          TEXT PRIMARY KEY,
+            title       TEXT NOT NULL,
+            content     TEXT NOT NULL,
+            submolt     TEXT,
+            user_id     TEXT NOT NULL REFERENCES users(id),
+            status      TEXT NOT NULL
+                        CHECK (status IN ('pending', 'approved', 'rejected', 'immediate')),
+            send_state  TEXT CHECK (send_state IN ('sending', 'sent', 'failed', 'unknown',
+                                                   'submitted_hidden')),
+            local_day   TEXT CHECK (local_day GLOB
+                                    '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+            post_id     TEXT,
+            sent_at     TEXT,
+            send_error  TEXT,
+            created_at  TEXT NOT NULL,
+            decided_at  TEXT,
+            CHECK ((send_state IS NULL) = (local_day IS NULL)),
+            CHECK (send_state IS NULL OR status IN ('approved', 'immediate'))
+        );
+        INSERT INTO moltbook_drafts_v14
+            (id, title, content, submolt, user_id, status, send_state, local_day, post_id,
+             sent_at, send_error, created_at, decided_at)
+        SELECT id, title, content, submolt, user_id, status, send_state, local_day, post_id,
+               sent_at, send_error, created_at, decided_at
+          FROM moltbook_drafts;
+        DROP TABLE moltbook_drafts;
+        ALTER TABLE moltbook_drafts_v14 RENAME TO moltbook_drafts;
+        CREATE INDEX idx_moltbook_drafts_day ON moltbook_drafts(local_day);
+        CREATE INDEX idx_moltbook_drafts_status ON moltbook_drafts(status, created_at);
+        CREATE TRIGGER moltbook_drafts_words_unchanged
+            BEFORE UPDATE OF title, content, submolt, user_id, created_at ON moltbook_drafts
+            BEGIN
+                SELECT RAISE(ABORT, 'a Moltbook draft keeps the entity''s words unchanged');
+            END;
+    """)
+
+
 MIGRATIONS: list[Migration] = [
     Migration(version=2, name="artifacts_and_chunk_link", apply=_v2_artifacts),
     Migration(version=3, name="message_integrity_check", apply=_v3_integrity_check),
@@ -969,6 +1023,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=11, name="notes_v2", apply=_v11_notes_v2),
     Migration(version=12, name="message_attachments", apply=_v12_message_attachments),
     Migration(version=13, name="moltbook_drafts", apply=_v13_moltbook_drafts),
+    Migration(version=14, name="moltbook_submitted_hidden", apply=_v14_moltbook_submitted_hidden),
 ]
 
 

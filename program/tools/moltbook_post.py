@@ -52,7 +52,9 @@ RECORD_KIND = "moltbook_draft"
 # The request's shape: POST {base_url}/posts with a JSON body of title, content and submolt_name,
 # per Moltbook's skill.md (read 2026-12-18; Job L), which says submolt_name is REQUIRED (submolt is
 # an alias) and the id comes back at payload["post"]["id"]. The first live approve, of a draft with
-# no submolt, got HTTP 400, so a draft without one goes to ``moltbook.default_submolt``. The read
+# no submolt, got HTTP 400, so a draft without one goes to ``moltbook.default_submolt``. A created
+# post may come back with verification pending (hidden until a challenge is answered): that is
+# ``submitted_hidden``, never ``sent``, and nothing here answers or stores the challenge. The read
 # client's protections are kept: the pinned host (config.moltbook_base_url), no proxy from the
 # environment, no redirect followed, nothing about the request logged.
 
@@ -62,13 +64,29 @@ POST_PATH = "/posts"
 
 @dataclass(frozen=True)
 class SendResult:
-    """``outcome`` is ``sent``, ``failed`` or ``unknown`` (a timeout: entered, outcome unknown).
-    ``error`` is built from the status and Moltbook's message, never from the request."""
+    """``outcome`` is ``sent``, ``submitted_hidden`` (accepted, but held hidden until a
+    verification challenge is answered), ``failed`` or ``unknown`` (a timeout: entered, outcome
+    unknown). ``error`` is built from the status and Moltbook's message, never from the request."""
 
     outcome: str
     post_id: str | None = None
     error: str | None = None
     status: int | None = None
+
+
+def _verification_pending(payload: Any) -> bool:
+    """Whether a created post is held hidden until a verification challenge is answered: a
+    ``verification_status`` of "pending", or a ``verification`` object, on the answer or on its
+    ``post`` (skill.md). Reads nothing out of the challenge."""
+    if not isinstance(payload, dict):
+        return False
+    post = payload.get("post")
+    for part in (payload, post if isinstance(post, dict) else {}):
+        if str(part.get("verification_status") or "").strip().lower() == "pending":
+            return True
+        if isinstance(part.get("verification"), dict) and part["verification"]:
+            return True
+    return False
 
 
 def _post_id(payload: Any) -> str | None:
@@ -123,6 +141,8 @@ def send(title: str, content: str, submolt: str | None) -> SendResult:
         return SendResult("failed", status=status,
                           error=f"the rate limit is reached.{wait_note} Nothing was retried")
     if 200 <= status < 300:
+        if _verification_pending(payload):
+            return SendResult("submitted_hidden", post_id=_post_id(payload), status=status)
         return SendResult("sent", post_id=_post_id(payload), status=status)
     return SendResult("failed", status=status, error=_message(payload, status))
 
@@ -138,6 +158,10 @@ def _result_text(result: SendResult) -> str:
         return _sent_text(result)
     if result.outcome == "unknown":
         return texts.NO_ANSWER
+    if result.outcome == "submitted_hidden":
+        if result.post_id:
+            return texts.SUBMITTED_HIDDEN.format(post_id=result.post_id)
+        return texts.SUBMITTED_HIDDEN_NO_ID
     if result.status is not None:
         return texts.MOLTBOOK_REFUSED.format(status=result.status, message=result.error)
     return texts.NOT_SENT.format(reason=result.error)
@@ -179,6 +203,10 @@ def approve(draft_prefix: str) -> str:
     short = reserved.draft_id[:8]
     if result.outcome == "sent":
         return f"approved draft {short}: posted (post id {result.post_id or 'not given'})."
+    if result.outcome == "submitted_hidden":
+        return (f"approved draft {short}: sent, but NOT visible: Moltbook is holding post "
+                f"{result.post_id or '(no id given)'} hidden until its verification challenge is "
+                f"answered, and nothing here answers it. It counts toward today's limit.")
     if result.outcome == "unknown":
         return (f"approved draft {short}: sent, but Moltbook did not answer in time; whether it "
                 f"was posted is not known. Check the account.")

@@ -1322,6 +1322,9 @@ APPROVAL_DECISIONS: dict[str, frozenset[str]] = {
     "moltbook.post": frozenset({
         "approved", "rejected",
         "posted_without_approval", "refused_after_untrusted_read", "refused_ceiling",
+        # Not a decision: Moltbook held a sent post hidden pending its verification challenge
+        # (Job L). Logged so the audit shows it beside the approval that sent it.
+        "submitted_hidden",
     }),
 }
 

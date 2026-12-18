@@ -140,7 +140,8 @@ def test_the_receipt_follows_the_row(store):
 
 
 @pytest.mark.parametrize("send, word", [("sent", texts.POSTED), ("failed", texts.NOT_POSTED),
-                                        ("unknown", texts.POST_UNKNOWN)])
+                                        ("unknown", texts.POST_UNKNOWN),
+                                        ("submitted_hidden", texts.POST_HIDDEN)])
 def test_the_receipt_reads_the_send_state(store, send, word):
     entry = _entry(_dispatch(store))
     draft_id = entry["records"][0]["id"]

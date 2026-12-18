@@ -1,4 +1,4 @@
-"""Moltbook drafts and posts, in ``working.db`` (migration 13). Moltbook build, piece 2.
+"""Moltbook drafts and posts, in ``working.db`` (migrations 13 and 14). Moltbook build, piece 2.
 
 Design of record: ``docs/MOLTBOOK_POST_DESIGN.md`` P3 (the queue and the ceiling), P5 (Lyle's
 command) and P11 (posting without approval). Every function here is a plain database operation in
@@ -26,10 +26,13 @@ from program.settings.permissions import OPERATOR_ID
 #: The ``approval_log`` capability for every posting decision (``db.APPROVAL_DECISIONS``).
 CAPABILITY = "moltbook.post"
 SUBJECT_KIND = "moltbook_draft"
-MIN_SCHEMA_VERSION = 13
+MIN_SCHEMA_VERSION = 14
 
 #: ``approval_log.decided_by`` for a row written with approval off: nobody decided (#59).
 NOBODY = "nobody (approval off)"
+#: ``approval_log.decided_by`` for a ``submitted_hidden`` row: Moltbook held the post, nobody here
+#: decided anything (Job L).
+MOLTBOOK_HELD = "moltbook (verification pending)"
 
 
 class DraftError(Exception):
@@ -184,13 +187,18 @@ def record_refused_after_untrusted(tools_read: list[str], user_id: str) -> None:
 
 # --- after a send ------------------------------------------------------------------------------
 
-SEND_OUTCOMES = ("sent", "failed", "unknown")
+#: ``submitted_hidden``: Moltbook took the post but holds it hidden until a verification challenge
+#: is answered, which nothing here does (Job L). It counts toward the ceiling like every send.
+SEND_OUTCOMES = ("sent", "failed", "unknown", "submitted_hidden")
 
 
 @retry_on_locked
 def record_outcome(draft_id: str, outcome: str, *, post_id: str | None = None,
                    error: str | None = None) -> None:
-    """Fill in a reserved send's outcome. Only a ``sending`` row moves, and only once."""
+    """Fill in a reserved send's outcome. Only a ``sending`` row moves, and only once.
+
+    ``submitted_hidden`` also writes an ``approval_log`` row in the same transaction, naming the
+    post id and nothing from Moltbook's challenge."""
     if outcome not in SEND_OUTCOMES:
         raise ValueError(f"unknown send outcome {outcome!r}")
     with db.transaction() as conn:
@@ -200,6 +208,11 @@ def record_outcome(draft_id: str, outcome: str, *, post_id: str | None = None,
             (outcome, post_id, error, db.now_iso(), draft_id))
         if cur.rowcount != 1:
             raise DraftError(f"draft {draft_id[:8]} has no send in progress to record.")
+        if outcome == "submitted_hidden":
+            db.record_approval(conn, capability=CAPABILITY, subject_kind=SUBJECT_KIND,
+                               subject_id=draft_id, decision="submitted_hidden",
+                               decided_by=MOLTBOOK_HELD,
+                               detail={"post_id": post_id, "verification": "pending"})
 
 
 # --- reading -----------------------------------------------------------------------------------

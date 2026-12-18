@@ -64,6 +64,20 @@ MOLTBOOK_REFUSED = ("Not posted: Moltbook refused it ({status}: {message}). Noth
 #: No answer in time.
 NO_ANSWER = ("Sent, but Moltbook did not answer in time, so whether it was posted is not known. "
              "Lyle can check.")
+#: Moltbook accepted the post but is holding it HIDDEN until a verification challenge is answered
+#: (its skill.md: ``verification_status`` "pending"). Nothing here answers the challenge (Lyle's
+#: policy call), so it is not visible. Does NOT open with :data:`POSTED_OPENING`: the gate treats it
+#: as not having taken effect. PLACEHOLDER wording.
+SUBMITTED_HIDDEN = (
+    "Not visible: Moltbook took post {post_id} but is holding it hidden until a verification "
+    "challenge is answered, and nothing here answers it. It is not visible on Moltbook. Lyle can "
+    "check."
+)
+#: The same, when Moltbook's answer named no post id. PLACEHOLDER wording.
+SUBMITTED_HIDDEN_NO_ID = (
+    "Not visible: Moltbook took the post but is holding it hidden until a verification challenge "
+    "is answered, and nothing here answers it. It is not visible on Moltbook. Lyle can check."
+)
 #: The request could not be sent at all (no key, a refused redirect, a connection failure).
 #: PLACEHOLDER wording.
 NOT_SENT = "Not posted: the post could not be sent ({reason}). Nothing went to Moltbook."
@@ -80,3 +94,5 @@ POSTING_UNCONFIRMED = "posting_unconfirmed"
 POSTED = "posted"
 NOT_POSTED = "not_posted"
 POST_UNKNOWN = "post_outcome_unknown"
+#: The row says ``submitted_hidden``. PLACEHOLDER wording.
+POST_HIDDEN = "submitted_hidden_not_visible"

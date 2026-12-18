@@ -24,6 +24,9 @@ NOT_TAKEN = [
     texts.NOT_SENT.format(reason="could not reach www.moltbook.com"),
     texts.NO_ANSWER,
     texts.EMPTY,
+    # Held hidden until a verification challenge is answered (Job L): not visible, not posted.
+    texts.SUBMITTED_HIDDEN.format(post_id="post-0001"),
+    texts.SUBMITTED_HIDDEN_NO_ID,
 ]
 
 

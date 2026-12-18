@@ -356,6 +356,19 @@ def test_through_the_loop_a_turn_with_no_read_posts(stub, lyle, approval_off, mo
 
 # --- Job L: the first live approve (no submolt; verification pending; Moltbook's own message) ---
 
+#: What skill.md says a created-but-hidden post may come back with (2026-12-18). The challenge
+#: text must never reach a row, a log line, a result or the printed output.
+CHALLENGE = "CHALLENGE-TEXT-what-is-17-times-3"
+HIDDEN_ANSWERS = [
+    {"success": True, "post": {"id": "post-0002", "verification_status": "pending",
+                               "verification": {"verification_code": "vc-1",
+                                                "challenge_text": CHALLENGE,
+                                                "expires_at": "2026-12-18T12:05:00Z"}}},
+    {"success": True, "post": {"id": "post-0002"}, "verification_status": "pending"},
+    {"success": True, "post": {"id": "post-0002",
+                               "verification": {"challenge_text": CHALLENGE}}},
+]
+
 
 def test_a_draft_with_no_submolt_is_sent_to_the_default(stub, lyle):
     draft_id = _call(lyle).records[0].id
@@ -389,4 +402,72 @@ def test_the_review_names_where_a_post_with_no_submolt_goes(stub, lyle, capsys):
     draft_id = _call(lyle).records[0].id
     assert command.main(["review", draft_id]) == 0
     assert "submolt: (none given; it is sent to 'general')" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("payload", HIDDEN_ANSWERS)
+def test_a_pending_verification_is_not_reported_as_posted(stub, payload):
+    stub.answers = [StubResponse(201, payload)]
+    result = moltbook_post.send("T", "C", None)
+    assert (result.outcome, result.post_id) == ("submitted_hidden", "post-0002")
+    assert CHALLENGE not in repr(result)
+
+
+def test_a_verified_or_plain_answer_is_still_sent(stub):
+    stub.answers = [StubResponse(201, {"post": {"id": "p9", "verification_status": "verified"}}),
+                    StubResponse(201)]
+    assert [moltbook_post.send("T", "C", None).outcome for _ in range(2)] == ["sent", "sent"]
+
+
+@pytest.mark.parametrize("payload", HIDDEN_ANSWERS)
+def test_an_approved_hidden_post_is_recorded_counted_and_logged(stub, lyle, capsys, caplog,
+                                                                 payload):
+    caplog.set_level(logging.DEBUG)
+    first, second = _call(lyle).records[0].id, _call(lyle).records[0].id
+    stub.answers = [StubResponse(201, payload)]
+    assert command.main(["approve", first]) == 1
+    out = capsys.readouterr().out
+    assert "NOT visible" in out and "posted (" not in out and "post-0002" in out
+    row = drafts.get(first)
+    assert (row["status"], row["send_state"], row["post_id"]) == ("approved", "submitted_hidden",
+                                                                  "post-0002")
+    # Decision #12's ceiling: it counts like every reserved send, so the next approve is refused.
+    assert drafts.count_today() == 1
+    assert command.main(["approve", second]) == 1
+    assert "today's limit of 1" in capsys.readouterr().out
+    assert drafts.get(second)["status"] == "pending" and len(stub.requests) == 1
+    # The audit: the approval row as for every send, then one row for the hidden outcome.
+    log = _log()
+    assert [r["decision"] for r in log] == ["approved", "submitted_hidden"]
+    assert json.loads(log[1]["detail"]) == {"post_id": "post-0002", "verification": "pending"}
+    assert log[1]["subject_id"] == first
+    with db.connection() as conn:
+        everything = json.dumps([dict(r) for r in conn.execute("SELECT * FROM moltbook_drafts")]
+                                + [dict(r) for r in conn.execute("SELECT * FROM approval_log")])
+    assert CHALLENGE not in everything + out + caplog.text
+    assert command.main(["review", first]) == 0
+    assert "NOT VISIBLE" in capsys.readouterr().out
+
+
+def test_with_approval_off_a_hidden_post_says_so_and_did_not_take_effect(stub, lyle,
+                                                                          approval_off):
+    from program.integrity import gate
+    stub.answers = [StubResponse(201, HIDDEN_ANSWERS[0])]
+    result = _call(lyle)
+    assert result.value == texts.SUBMITTED_HIDDEN.format(post_id="post-0002")
+    assert CHALLENGE not in result.value
+    entry = json.loads(json.dumps(result.to_trace_entry(), default=str))
+    assert not registry.took_effect(entry) and not registry.kept_something(entry)
+    assert "completed_over_pending" in [
+        f.rule for f in gate.structural_findings("I've posted it to Moltbook.", [entry],
+                                                 known_tools=("moltbook_post",))]
+    assert drafts.get(result.records[0].id)["send_state"] == "submitted_hidden"
+    assert [r["decision"] for r in _log()] == ["posted_without_approval", "submitted_hidden"]
+    second = _call(lyle)
+    assert second.value == texts.CEILING_REACHED.format(limit=1) and len(stub.requests) == 1
+
+
+def test_the_hidden_texts_never_say_posted_and_name_no_challenge():
+    for text in (texts.SUBMITTED_HIDDEN, texts.SUBMITTED_HIDDEN_NO_ID):
+        assert not text.startswith(texts.POSTED_OPENING)
+        assert "posted" not in text.lower() and "not visible" in text.lower()
 
