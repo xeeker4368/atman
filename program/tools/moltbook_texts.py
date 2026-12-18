@@ -40,10 +40,12 @@ EMPTY = "Not saved: a post needs a title and some text. Nothing was posted to Mo
 
 # --- results, posting without approval (piece 4) -----------------------------------------------
 
+#: The opening every took-effect result shares, and nothing else does (the gate keys on it).
+POSTED_OPENING = "Posted to Moltbook"
 #: The only unnegated "posted": the row says ``sent``.
-SENT = "Posted to Moltbook as post {post_id}."
+SENT = POSTED_OPENING + " as post {post_id}."
 #: Sent and accepted, but the answer named no post id. PLACEHOLDER wording.
-SENT_NO_ID = "Posted to Moltbook. Moltbook's answer gave no post id."
+SENT_NO_ID = POSTED_OPENING + ". Moltbook's answer gave no post id."
 #: Refused: untrusted text was read earlier this turn (#59, #61).
 REFUSED_AFTER_UNTRUSTED = (
     "Not posted: this turn has already read text from outside the household (Moltbook or the "

@@ -217,6 +217,8 @@ MOLTBOOK_POST = Tool(
     takes_attribution=True,
     capability=CAPABILITY,
     refused_after_untrusted=True,
+    # Only "Posted to Moltbook…" means a post exists; every other result did not take effect (P6).
+    completed_result=texts.POSTED_OPENING,
     enabled=config.moltbook_posting_enabled,
     # Above moltbook.timeout_seconds (10 s), so a stalled send reports Moltbook's own error, and
     # under agent.tool_budget_seconds (the read tools' rule, M3).

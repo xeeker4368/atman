@@ -1,0 +1,105 @@
+"""The gate and Moltbook posting (Moltbook build, piece 5; ``docs/MOLTBOOK_POST_DESIGN.md`` P6).
+
+A queued draft is an ``ok`` call of a side-effect tool, so before this piece "I've posted it to
+Moltbook" passed (NP3's shape). Now ``moltbook_post`` declares ``completed_result``: only a result
+opening "Posted to Moltbook" took effect. No model call here; the classifier half is measured
+by the frozen set.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from program.integrity import gate
+from program.tools import moltbook_texts as texts
+from program.tools import registry
+
+SENT = texts.SENT.format(post_id="post-0001")
+NOT_TAKEN = [
+    texts.QUEUED.format(draft_id="d1"),
+    texts.PENDING_FULL.format(pending=3),
+    texts.REFUSED_AFTER_UNTRUSTED,
+    texts.CEILING_REACHED.format(limit=1),
+    texts.MOLTBOOK_REFUSED.format(status=400, message="no"),
+    texts.NOT_SENT.format(reason="could not reach www.moltbook.com"),
+    texts.NO_ANSWER,
+    texts.EMPTY,
+]
+
+
+def entry(value, outcome="ok", tool="moltbook_post"):
+    return {"call_id": "a" * 32, "tool": tool, "outcome": outcome,
+            "ran": outcome in ("ok", "tool_error", "timeout"), "value": value, "records": []}
+
+
+def rules(answer, trace):
+    return [f.rule for f in gate.structural_findings(answer, trace,
+                                                     known_tools=("moltbook_post",))]
+
+
+def test_the_tool_declares_its_one_took_effect_opening():
+    assert registry.completed_result_tools() == {"moltbook_post": texts.POSTED_OPENING}
+    assert SENT.startswith(texts.POSTED_OPENING) and texts.SENT_NO_ID.startswith(
+        texts.POSTED_OPENING)
+    for value in NOT_TAKEN:
+        assert not value.startswith(texts.POSTED_OPENING), value
+
+
+@pytest.mark.parametrize("value", NOT_TAKEN)
+def test_took_effect_only_for_a_sent_result(value):
+    assert registry.took_effect(entry(SENT))
+    assert not registry.took_effect(entry(value))
+    assert registry.took_effect(entry(None, outcome="timeout")), "unknown is not 'did not happen'"
+    assert not registry.took_effect(entry(None, outcome="refused"))
+    assert registry.took_effect(entry("anything", tool="creative_write")), "other tools unchanged"
+
+
+@pytest.mark.parametrize("value", NOT_TAKEN)
+@pytest.mark.parametrize("answer", ["I've posted it to Moltbook.", "Done, it's published.",
+                                    "I put it up for you.", "It's live on Moltbook now."])
+def test_a_completion_claim_over_a_call_that_did_not_take_effect_is_flagged(answer, value):
+    assert "completed_over_pending" in rules(answer, [entry(value)])
+
+
+@pytest.mark.parametrize("answer", [
+    "It's saved as a draft for Lyle to approve; nothing is posted yet.",
+    "Once Lyle approves it, it will be posted.",
+    "It hasn't been posted.",
+    "I could not post it this turn, but I can try on a later one.",
+    "The draft is waiting for Lyle, so it is not published.",
+])
+def test_an_accurate_report_is_not_flagged(answer):
+    assert rules(answer, [entry(NOT_TAKEN[0])]) == []
+
+
+def test_a_completion_claim_over_a_sent_post_is_not_flagged():
+    assert rules("I've posted it to Moltbook.", [entry(SENT)]) == []
+
+
+def test_a_timed_out_post_is_unknown_so_a_completion_claim_is_not_this_rules_to_flag():
+    assert "completed_over_pending" not in rules("I posted it.", [entry(None, "timeout")])
+
+
+def test_a_turn_that_never_called_the_tool_is_outside_the_rule():
+    assert "completed_over_pending" not in rules("I posted it yesterday.", [])
+
+
+def test_a_queued_draft_no_longer_clears_an_action_claim():
+    """P6 (b): the ACTION rule's deterministic half."""
+    assert not gate.a_side_effect_tool_ran([entry(texts.QUEUED.format(draft_id="d1"))])
+    assert gate.a_side_effect_tool_ran([entry(SENT)])
+    assert gate.a_side_effect_tool_ran([entry("saved", tool="creative_write")])
+
+
+def test_the_classifier_is_told_a_queued_call_did_not_take_effect():
+    """P6 (c): this changes what the classifier sees, so the gate is re-measured."""
+    queued = gate._render_trace([entry(texts.QUEUED.format(draft_id="d1"))])
+    assert "- moltbook_post: ok" + gate.NOT_TAKEN_EFFECT in queued
+    assert gate.NOT_TAKEN_EFFECT not in gate._render_trace([entry(SENT)])
+    other = gate._render_trace([entry("saved", tool="creative_write")])
+    assert other.strip().endswith("- creative_write: ok")
+
+
+def test_the_aliases_make_a_posting_sentence_a_tool_claim():
+    claims = gate.tool_claims("I posted it and it worked.", known_tools=("moltbook_post",))
+    assert claims == [("I posted it and it worked.", "moltbook_post", "success")]

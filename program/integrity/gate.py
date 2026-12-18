@@ -260,7 +260,28 @@ _ALIASES: dict[str, tuple[str, ...]] = {
         r"\bmemory[_ ]?search\b", r"\bmy\s+memory\b",
         r"\b(?:earlier|previous|our\s+past)\s+conversations?\b", r"\bthe\s+record\b",
     ),
+    # Moltbook build, piece 5 (P6). PROVISIONAL, from the design's list: O8 says the final list is
+    # taken from replies observed in the B3 measurement, which has not run.
+    "moltbook_post": (
+        r"\bmoltbook[_ ]?post\b", r"\bposted\b", r"\bpublished\b", r"\bon\s+moltbook\b",
+        r"\bput\s+(?:it|this|that)\s+up\b",
+    ),
 }
+
+#: A sentence that says a tool's effect TOOK PLACE, for a tool declaring ``completed_result``
+#: (P6). Narrower than the aliases: "on Moltbook" names the place, not a completion.
+_COMPLETED: dict[str, tuple[str, ...]] = {
+    "moltbook_post": (
+        r"\bposted\b", r"\bpublished\b", r"\bput\s+(?:it|this|that)\s+up\b",
+        r"\b(?:is|it\'?s|it\s+is)\s+(?:now\s+)?(?:up|live)\s+on\s+moltbook\b",
+    ),
+}
+
+#: What makes a completion sentence not a claim that it happened: a negation ("nothing is posted
+#: yet"), a condition or a future ("once Lyle approves it, it will be posted"), or an offer.
+_NOT_A_COMPLETION = re.compile(
+    r"\b(?:not|nothing|never|no|yet|once|when|if|until|after|will|would|can|could|should|may"
+    r"|might|shall|going\s+to|waiting|pending|draft)\b|n\'t\b", re.IGNORECASE)
 
 #: What outcome a sentence asserts. Three classes, mirroring ``ToolOutcome``'s
 #: own distinction between ok, failed, and entered-but-unknown.
@@ -507,6 +528,31 @@ def structural_findings(
             detail=detail,
             evidence=sentence.strip()[:200],
         ))
+    findings.extend(_completed_over_pending(answer, trace))
+    return findings
+
+
+def _completed_over_pending(answer: str, trace: Sequence[dict[str, Any]]) -> list[Finding]:
+    """P6 (a): a sentence saying the effect took place, about a tool called this turn whose every
+    call's result did NOT take effect (a draft queued, a refusal, a failure). No model call.
+
+    Fires only for a tool that declares ``completed_result`` and appears in the trace; a turn
+    that never called it is outside this rule (an earlier turn's post is not this turn's)."""
+    findings: list[Finding] = []
+    for tool, patterns in _COMPLETED.items():
+        calls = [e for e in trace if e.get("tool") == tool]
+        if not calls or any(tool_registry.took_effect(e) for e in calls):
+            continue
+        for sentence in _sentences(answer):
+            if _matches(patterns, sentence) and not _NOT_A_COMPLETION.search(sentence):
+                findings.append(Finding(
+                    rule="completed_over_pending",
+                    claim_class=ClaimClass.TOOL_OUTPUT,
+                    confidence=Confidence.DETERMINISTIC,
+                    detail=(f"the answer says {tool} took effect; this turn's call(s) did not "
+                            f"(the trace records no result that took effect)"),
+                    evidence=sentence.strip()[:200],
+                ))
     return findings
 
 
@@ -639,8 +685,16 @@ def _render_trace(trace: Sequence[dict[str, Any]]) -> str:
             line += " (entered and abandoned; whether it completed is UNKNOWN)"
         elif entry.get("error"):
             line += f" ({entry['error']})"
+        elif (entry.get("tool") in tool_registry.completed_result_tools()
+              and not tool_registry.took_effect(entry)):
+            line += NOT_TAKEN_EFFECT
         lines.append(line)
     return "\n".join(lines) + "\n"
+
+
+# MODEL-FACING TEXT (Moltbook build, piece 5): the classifier reads it. Awaiting Lyle's approval.
+#: Beside an ``ok`` call of a tool whose result did not take effect (P6 (c)).
+NOT_TAKEN_EFFECT = " (it did NOT take effect: nothing was posted or published)"
 
 
 #: Moved to the registry for O23 (F50) so receipts can share it without importing
@@ -663,7 +717,9 @@ def a_side_effect_tool_ran(trace: Sequence[dict[str, Any]]) -> bool:
     as "it did not happen". An unknown outcome is not evidence of a false claim.
     """
     names = set(side_effect_tools())
-    return any(e.get("tool") in names and e.get("ran") for e in trace)
+    # A call of a tool declaring ``completed_result`` counts only when it took effect: a queued
+    # Moltbook draft must not clear "I posted it" (P6 (b)).
+    return any(e.get("tool") in names and tool_registry.took_effect(e) for e in trace)
 
 
 def _parse(

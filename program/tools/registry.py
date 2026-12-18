@@ -318,6 +318,14 @@ class Tool:
     #: ``untrusted_output`` already ran (P11 step 0; #59, #61). Such a handler receives
     #: ``TOOLS_THIS_TURN_ARGUMENT``; when that keyword is missing it must refuse (fail closed).
     refused_after_untrusted: bool = False
+    #: The **opening of the only result that means this tool's effect took place** (a post that
+    #: was sent), or ``None`` for a tool whose every ``ok`` result means it did. Declared, never
+    #: inferred, and the same constant the tool returns. Any other ``ok`` result is a result that
+    #: did NOT take effect (a draft queued, a refusal, a failure, no answer): the gate does not let
+    #: such a call clear an ACTION claim, flags a completion claim over it
+    #: (``completed_over_pending``) and tells the classifier so (``docs/MOLTBOOK_POST_DESIGN.md``
+    #: P6). See :func:`completed_result_tools`.
+    completed_result: str | None = None
     #: How long a turn will wait for this handler. ``None`` means *use
     #: ``tools.default_timeout_seconds``* — it does **not** mean "no limit".
     #: There is deliberately no way to declare an unbounded tool: an unbounded
@@ -867,6 +875,25 @@ def empty_result_tools() -> dict[str, str]:
     from program.tools import catalog
 
     return {tool.name: tool.empty_result for tool in catalog.TOOLS if tool.empty_result}
+
+
+def completed_result_tools() -> dict[str, str]:
+    """``{tool name: the opening of its one took-effect result}``, from the full catalogue."""
+    from program.tools import catalog
+
+    return {tool.name: tool.completed_result for tool in catalog.TOOLS if tool.completed_result}
+
+
+def took_effect(entry: Mapping[str, Any]) -> bool:
+    """Whether a trace entry's call **took effect**: it ran, and, for a tool declaring
+    ``completed_result``, its result opens with that sentence. A timeout of such a tool is not
+    known to have taken effect, so it counts as having run, as for every other tool."""
+    if not entry.get("ran"):
+        return False
+    opening = completed_result_tools().get(str(entry.get("tool")))
+    if opening is None or entry.get("outcome") == "timeout":
+        return True
+    return str(entry.get("value") or "").startswith(opening)
 
 
 def untrusted_tools() -> tuple[str, ...]:
