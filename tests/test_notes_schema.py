@@ -498,7 +498,7 @@ def test_the_decision_vocabulary_is_validated_in_code(store):
         # tests/test_moltbook_drafts.py.
         "moltbook.post": frozenset({"approved", "rejected", "posted_without_approval",
                                     "refused_after_untrusted_read", "refused_ceiling",
-                                    "submitted_hidden"}),
+                                    "submitted_hidden", "verify_reset"}),
     }
     for decision in sorted(NOTES_DECISIONS):
         with db.transaction() as conn:

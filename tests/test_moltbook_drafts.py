@@ -298,7 +298,7 @@ def test_migration_14_keeps_every_row_and_admits_submitted_hidden(isolated_data_
         before = [dict(r) for r in conn.execute("SELECT * FROM moltbook_drafts ORDER BY id")]
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute("UPDATE moltbook_drafts SET send_state = 'submitted_hidden'")
-    assert migrations.run_working_migrations() == ["moltbook_submitted_hidden"]
+    assert migrations.run_working_migrations()[0] == "moltbook_submitted_hidden"
     with db.connection() as conn:
         after = [dict(r) for r in conn.execute("SELECT * FROM moltbook_drafts ORDER BY id")]
         indexes = {r["name"] for r in conn.execute(
@@ -334,3 +334,81 @@ def test_every_send_outcome_counts_toward_the_ceiling(store, outcome):
     hidden_rows = _log("submitted_hidden")
     assert len(hidden_rows) == (1 if outcome == "submitted_hidden" else 0)
     assert [r["decision"] for r in _log("approved")] == ["approved"]
+
+
+# --- migration 15 (Job M): the verification log, the stop and the reset -------------------------
+
+
+def _hidden(uid, result, **k):
+    draft_id = _draft(uid).draft_id
+    drafts.approve_and_reserve(draft_id, posts_per_day=99)
+    outcome = "sent" if result == "published" else "submitted_hidden"
+    drafts.record_outcome(draft_id, outcome, post_id="p",
+                          verification=drafts.Verification(result, **k))
+    return draft_id
+
+
+def test_migration_15_creates_an_append_only_log(store):
+    assert migrations.current_version() >= 15
+    _hidden(store, "wrong", status=400, detail="HTTP 400: Incorrect answer")
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        with db.transaction() as conn:
+            conn.execute("UPDATE moltbook_verifications SET failure = 0")
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        with db.transaction() as conn:
+            conn.execute("DELETE FROM moltbook_verifications")
+    with pytest.raises(sqlite3.IntegrityError):
+        with db.transaction() as conn:  # a failure flag that contradicts the result
+            conn.execute("INSERT INTO moltbook_verifications (id, draft_id, result, failure, "
+                         "created_at) VALUES ('x', 'd', 'published', 1, 'now')")
+
+
+def test_three_failures_in_a_row_stop_answering_until_reset(store, capsys):
+    for result in ("wrong", "unsolved"):
+        _hidden(store, result)
+        assert not drafts.verification_stopped()
+    _hidden(store, "expired", status=410)
+    assert drafts.consecutive_verification_failures() == 3 and drafts.verification_stopped()
+    _hidden(store, "stopped")
+    assert drafts.consecutive_verification_failures() == 4, "a stopped challenge still counts"
+    assert command.main(["review"]) == 0
+    assert "answering is STOPPED" in capsys.readouterr().out
+    assert command.main(["reset-verify", "--reason", "checked the account"]) == 0
+    assert "4 failed challenge(s) in a row cleared" in capsys.readouterr().out
+    assert drafts.consecutive_verification_failures() == 0 and not drafts.verification_stopped()
+    [entry] = _log("verify_reset")
+    assert json.loads(entry["detail"]) == {"cleared": 4, "reason": "checked the account"}
+    from program.settings.permissions import OPERATOR_ID
+    assert entry["decided_by"] == OPERATOR_ID
+
+
+def test_a_success_resets_the_count(store):
+    _hidden(store, "wrong")
+    _hidden(store, "wrong")
+    _hidden(store, "published")
+    assert drafts.consecutive_verification_failures() == 0
+    _hidden(store, "no_answer")
+    assert drafts.consecutive_verification_failures() == 1
+
+
+def test_the_hidden_audit_row_names_the_verification_result(store):
+    draft_id = _hidden(store, "unsolved", detail="the readings disagreed")
+    [entry] = _log("submitted_hidden")
+    assert json.loads(entry["detail"]) == {"post_id": "p", "verification": "unsolved"}
+    assert entry["subject_id"] == draft_id
+
+
+def test_an_unknown_verification_result_is_refused_and_nothing_moves(store):
+    draft_id = _draft(store).draft_id
+    drafts.approve_and_reserve(draft_id)
+    with pytest.raises(ValueError, match="unknown verification result"):
+        drafts.record_outcome(draft_id, "submitted_hidden",
+                              verification=drafts.Verification("guessed"))
+    assert drafts.get(draft_id)["send_state"] == "sending"
+
+
+def test_the_store_and_the_send_module_agree_on_the_verify_results():
+    from program.tools import moltbook_post
+    assert set(moltbook_post.VERIFY_RESULTS) <= set(drafts.VERIFY_RESULTS)
+    assert set(drafts.VERIFY_RESULTS) - set(moltbook_post.VERIFY_RESULTS) == {
+        "unsolved", "stopped", "no_challenge"}

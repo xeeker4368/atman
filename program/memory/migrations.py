@@ -1010,6 +1010,52 @@ def _v14_moltbook_submitted_hidden(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _v15_moltbook_verifications(conn: sqlite3.Connection) -> None:
+    """Version 15 — ``moltbook_verifications``: every verification challenge's end (Job M, P12).
+
+    Moltbook suspends the account when the last ten challenge attempts all fail (expired or
+    incorrect; ``skill.md``). This build stops answering after three in a row until Lyle resets it
+    (``scripts.moltbook reset-verify``), so it needs a count that survives a restart.
+
+    **An append-only log, not a counter row.** One row per challenge the build met (answered or
+    not) and one per reset; the consecutive-failure count is *derived*: the ``failure = 1`` rows
+    after the last ``failure = 0`` row (a ``published`` or a ``reset``), in insertion order
+    (``rowid``). A counter row would be a derived number with no record of how it got there;
+    triggers refuse UPDATE and DELETE, so the record is the count's whole evidence.
+
+    * ``draft_id`` has no foreign key: a ``reset`` row belongs to no draft, and
+      ``moltbook_drafts`` has been rebuilt once already (migration 14).
+    * ``detail`` is this build's own words or Moltbook's message fields; **never the challenge
+      text**, which is stored nowhere.
+    """
+    _execute_script(conn, """
+        CREATE TABLE moltbook_verifications (
+            id          TEXT PRIMARY KEY,
+            draft_id    TEXT,
+            result      TEXT NOT NULL CHECK (result IN (
+                            'published', 'wrong', 'expired', 'invalid_code', 'already_used',
+                            'rate_limited', 'rejected', 'no_answer', 'not_sent', 'unsolved',
+                            'stopped', 'no_challenge', 'reset')),
+            failure     INTEGER NOT NULL CHECK (failure IN (0, 1)),
+            status      INTEGER,
+            detail      TEXT,
+            created_at  TEXT NOT NULL,
+            CHECK ((result IN ('published', 'reset')) = (failure = 0)),
+            CHECK ((result = 'reset') = (draft_id IS NULL))
+        );
+        CREATE TRIGGER moltbook_verifications_no_update
+            BEFORE UPDATE ON moltbook_verifications
+            BEGIN
+                SELECT RAISE(ABORT, 'moltbook_verifications is append-only');
+            END;
+        CREATE TRIGGER moltbook_verifications_no_delete
+            BEFORE DELETE ON moltbook_verifications
+            BEGIN
+                SELECT RAISE(ABORT, 'moltbook_verifications is append-only');
+            END;
+    """)
+
+
 MIGRATIONS: list[Migration] = [
     Migration(version=2, name="artifacts_and_chunk_link", apply=_v2_artifacts),
     Migration(version=3, name="message_integrity_check", apply=_v3_integrity_check),
@@ -1024,6 +1070,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=12, name="message_attachments", apply=_v12_message_attachments),
     Migration(version=13, name="moltbook_drafts", apply=_v13_moltbook_drafts),
     Migration(version=14, name="moltbook_submitted_hidden", apply=_v14_moltbook_submitted_hidden),
+    Migration(version=15, name="moltbook_verifications", apply=_v15_moltbook_verifications),
 ]
 
 

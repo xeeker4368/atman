@@ -1,4 +1,4 @@
-"""Moltbook drafts and posts, in ``working.db`` (migrations 13 and 14). Moltbook build, piece 2.
+"""Moltbook drafts and posts, in ``working.db`` (migrations 13 to 15). Moltbook build, piece 2.
 
 Design of record: ``docs/MOLTBOOK_POST_DESIGN.md`` P3 (the queue and the ceiling), P5 (Lyle's
 command) and P11 (posting without approval). Every function here is a plain database operation in
@@ -26,7 +26,7 @@ from program.settings.permissions import OPERATOR_ID
 #: The ``approval_log`` capability for every posting decision (``db.APPROVAL_DECISIONS``).
 CAPABILITY = "moltbook.post"
 SUBJECT_KIND = "moltbook_draft"
-MIN_SCHEMA_VERSION = 14
+MIN_SCHEMA_VERSION = 15
 
 #: ``approval_log.decided_by`` for a row written with approval off: nobody decided (#59).
 NOBODY = "nobody (approval off)"
@@ -191,16 +191,70 @@ def record_refused_after_untrusted(tools_read: list[str], user_id: str) -> None:
 #: is answered, which nothing here does (Job L). It counts toward the ceiling like every send.
 SEND_OUTCOMES = ("sent", "failed", "unknown", "submitted_hidden")
 
+#: Stop answering verification challenges after this many failures in a row, until Lyle resets it
+#: (Lyle's ruling, Job M). Moltbook suspends the account at ten (skill.md).
+VERIFY_STOP_AFTER = 3
+#: How each recorded challenge ends (``moltbook_verifications.result``, migration 15). Only
+#: ``published`` and ``reset`` are not failures.
+VERIFY_RESULTS = ("published", "wrong", "expired", "invalid_code", "already_used", "rate_limited",
+                  "rejected", "no_answer", "not_sent", "unsolved", "stopped", "no_challenge")
+
+
+@dataclass(frozen=True)
+class Verification:
+    """One challenge's end, written with the send's outcome in one transaction."""
+
+    result: str
+    status: int | None = None
+    detail: str | None = None
+
+
+def _consecutive_failures(conn: sqlite3.Connection) -> int:
+    return conn.execute(
+        "SELECT count(*) FROM moltbook_verifications WHERE failure = 1 AND rowid > "
+        "(SELECT coalesce(max(rowid), 0) FROM moltbook_verifications WHERE failure = 0)"
+    ).fetchone()[0]
+
+
+def consecutive_verification_failures() -> int:
+    """Failed challenges since the last success or reset, from the log (derived, never stored)."""
+    with db.connection() as conn:
+        return _consecutive_failures(conn)
+
+
+def verification_stopped() -> bool:
+    """Whether answering is stopped: :data:`VERIFY_STOP_AFTER` failures in a row."""
+    return consecutive_verification_failures() >= VERIFY_STOP_AFTER
+
+
+@retry_on_locked
+def reset_verification(reason: str | None = None) -> int:
+    """Lyle's ``reset-verify``: a ``reset`` row and its ``approval_log`` row, in one transaction.
+    Returns how many failures in a row it cleared."""
+    with db.transaction() as conn:
+        cleared = _consecutive_failures(conn)
+        conn.execute(
+            "INSERT INTO moltbook_verifications (id, draft_id, result, failure, detail, "
+            "created_at) VALUES (?, NULL, 'reset', 0, ?, ?)",
+            (db.new_id(), reason, db.now_iso()))
+        db.record_approval(conn, capability=CAPABILITY, subject_kind="moltbook_verification",
+                           subject_id="none", decision="verify_reset", decided_by=OPERATOR_ID,
+                           detail={"cleared": cleared, **({"reason": reason} if reason else {})})
+    return cleared
+
 
 @retry_on_locked
 def record_outcome(draft_id: str, outcome: str, *, post_id: str | None = None,
-                   error: str | None = None) -> None:
+                   error: str | None = None, verification: Verification | None = None) -> None:
     """Fill in a reserved send's outcome. Only a ``sending`` row moves, and only once.
 
     ``submitted_hidden`` also writes an ``approval_log`` row in the same transaction, naming the
-    post id and nothing from Moltbook's challenge."""
+    post id and nothing from Moltbook's challenge. A ``verification`` (Job M) is appended to
+    ``moltbook_verifications`` in the same transaction too."""
     if outcome not in SEND_OUTCOMES:
         raise ValueError(f"unknown send outcome {outcome!r}")
+    if verification is not None and verification.result not in VERIFY_RESULTS:
+        raise ValueError(f"unknown verification result {verification.result!r}")
     with db.transaction() as conn:
         cur = conn.execute(
             "UPDATE moltbook_drafts SET send_state = ?, post_id = ?, send_error = ?, sent_at = ? "
@@ -208,11 +262,20 @@ def record_outcome(draft_id: str, outcome: str, *, post_id: str | None = None,
             (outcome, post_id, error, db.now_iso(), draft_id))
         if cur.rowcount != 1:
             raise DraftError(f"draft {draft_id[:8]} has no send in progress to record.")
+        if verification is not None:
+            conn.execute(
+                "INSERT INTO moltbook_verifications (id, draft_id, result, failure, status, "
+                "detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (db.new_id(), draft_id, verification.result,
+                 0 if verification.result == "published" else 1, verification.status,
+                 verification.detail, db.now_iso()))
         if outcome == "submitted_hidden":
             db.record_approval(conn, capability=CAPABILITY, subject_kind=SUBJECT_KIND,
                                subject_id=draft_id, decision="submitted_hidden",
                                decided_by=MOLTBOOK_HELD,
-                               detail={"post_id": post_id, "verification": "pending"})
+                               detail={"post_id": post_id,
+                                       "verification": verification.result if verification
+                                       else "pending"})
 
 
 # --- reading -----------------------------------------------------------------------------------

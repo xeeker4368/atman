@@ -1325,6 +1325,8 @@ APPROVAL_DECISIONS: dict[str, frozenset[str]] = {
         # Not a decision: Moltbook held a sent post hidden pending its verification challenge
         # (Job L). Logged so the audit shows it beside the approval that sent it.
         "submitted_hidden",
+        # Lyle clears the stop on answering verification challenges (Job M, P12).
+        "verify_reset",
     }),
 }
 

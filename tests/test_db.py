@@ -73,6 +73,7 @@ def test_working_has_the_expected_tables(store):
         "note_passes",
         "message_attachments",
         "moltbook_drafts",
+        "moltbook_verifications",
     }
 
 

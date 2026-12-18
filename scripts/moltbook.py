@@ -25,11 +25,14 @@ guarantees:
   * each decision and its approval_log row are written in ONE transaction.
   * a draft is decided once; its words are never changed (there is no edit in v1).
   * this command never migrates and never creates a store; it refuses a store below schema
-    version 14 (start the server once to migrate).
+    version 15 (start the server once to migrate).
   * `review` and `reject` never read the Moltbook key and never contact Moltbook.
   * `approve` approves and sends as ONE act: when today's limit is used it refuses and the draft
     stays pending. A send that fails or gets no answer still counts toward the limit, and is
     never retried.
+  * a verification challenge is answered ONCE, never retried. After 3 failed challenges in a
+    row answering stops (the post stays hidden) until `reset-verify`. Moltbook suspends the
+    account after 10 in a row, and a challenge left unanswered expires and counts toward that.
   * the gate's verdict on the drafting reply is a noisy aid, NOT a control: the control is you
     reading the draft.
 
@@ -55,7 +58,21 @@ def build_parser() -> argparse.ArgumentParser:
     reject = sub.add_parser("reject", help="reject a pending draft")
     reject.add_argument("draft_id")
     reject.add_argument("--reason", help="kept in the approval log")
+    reset = sub.add_parser(
+        "reset-verify", help="clear the stop on answering verification challenges, after 3 "
+                             "failures in a row")
+    reset.add_argument("--reason", help="kept in the approval log")
     return parser
+
+
+def verification_line() -> str:
+    failures = drafts.consecutive_verification_failures()
+    line = (f"verification: {failures} failed challenge(s) in a row (Moltbook suspends the "
+            f"account at 10)")
+    if failures >= drafts.VERIFY_STOP_AFTER:
+        line += ("; answering is STOPPED: new posts stay hidden, and each unanswered challenge "
+                 "still counts. `reset-verify` to resume")
+    return line
 
 
 def when(iso: str | None) -> str:
@@ -124,7 +141,7 @@ def render_draft(row) -> str:
             "  content:"]
     out += [f"    {line}" for line in row["content"].splitlines() or [""]]
     out += ["", f"today: {drafts.count_today()} of {config.moltbook_posts_per_day()} post(s) "
-                f"used ({drafts.local_day()}, {config.timezone()})"]
+                f"used ({drafts.local_day()}, {config.timezone()})", verification_line()]
     if row["status"] == "pending":
         short = row["id"][:8]
         out.append(f"decide:  approve {short}   |   reject {short} [--reason \"...\"]")
@@ -135,11 +152,13 @@ def render_draft(row) -> str:
 
 def render_list(rows, include_decided: bool) -> str:
     if not rows:
-        return "No drafts." if include_decided else "No pending drafts."
+        return ("No drafts." if include_decided else "No pending drafts.") + "\n" + (
+            verification_line())
     head = (f"{len(rows)} draft(s) and post(s), oldest first." if include_decided
             else f"{len(rows)} pending draft(s), oldest first.")
     lines = [head + " `review ID` shows one in full.",
-             f"today: {drafts.count_today()} of {config.moltbook_posts_per_day()} post(s) used"]
+             f"today: {drafts.count_today()} of {config.moltbook_posts_per_day()} post(s) used",
+             verification_line()]
     for r in rows:
         lines.append(f"  {r['id'][:8]}  {r['status']:<9} {r['send_state'] or '-':<8} "
                      f"{when(r['created_at'])}  {r['title'][:70]}")
@@ -163,6 +182,12 @@ def run(args) -> int:
     if args.command == "reject":
         draft_id = drafts.reject(args.draft_id, args.reason)
         print(f"rejected draft {draft_id[:8]}. Nothing was posted.")
+        return 0
+    if args.command == "reset-verify":
+        cleared = drafts.reset_verification(args.reason)
+        print(f"verification reset: {cleared} failed challenge(s) in a row cleared. The next "
+              f"challenge will be answered. Moltbook keeps its own count, which this does not "
+              f"change.")
         return 0
     raise AssertionError(args.command)
 
