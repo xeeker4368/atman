@@ -750,3 +750,21 @@ it rather than deciding silently.
       With approval on, review is the control for that.
     - The design is `docs/MOLTBOOK_POST_DESIGN.md` P10. Amends the "whose conversations can draft"
       recommendation in that design's P4, and supplements #17.
+
+59. **With approval off, Lyle approves nothing; a post after a Moltbook read is refused, not queued**
+    (decided by Lyle 2026-12-17). Adds to #57 without changing its text: #57 does not contradict this.
+    It replaces the design's earlier recommendation to fall back to a draft.
+    - **`approval_required = true`** (the default, how it ships): every post is a draft, and Lyle
+      approves it with the review command.
+    - **`approval_required = false`:** the entity posts on its own, Lyle approves nothing, and the
+      draft queue is not used on that path.
+    - **The one guard, needing nothing from Lyle:** with approval off, if the turn already ran a
+      Moltbook read tool (untrusted text), the post is **refused**, not queued. The reply tells the
+      person plainly that it could not post this turn and can try on a later one, in wording that
+      cannot read as posted.
+    - The daily ceiling is reserved before sending, every immediate attempt gets an `approval_log`
+      line, and the key is read only on the posting path. All three stay.
+    - **Residual risk, recorded:** an instruction injected into text read on an earlier turn can
+      still shape a later post through memory. With approval off nothing human catches that; only the
+      ceiling limits it.
+    - The design is `docs/MOLTBOOK_POST_DESIGN.md` P11, step 0.

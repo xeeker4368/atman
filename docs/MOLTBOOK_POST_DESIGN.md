@@ -8,6 +8,8 @@ accepted) and #58 (the Moltbook tools are Lyle's only). Points marked **[LYLE RE
 before the piece that builds them.
 
 **Amended 2026-12-17** (#57, #58): P1, P4, P7, P8 and P9 changed; P10 and P11 are new.
+**Amended again 2026-12-17** (#59): with approval off, a post after a Moltbook read in the same turn is
+refused, not queued (P11).
 
 ## P0. What is settled, and what the repository does not know
 
@@ -273,7 +275,12 @@ The catalogue was measured with the draft description above, in a scratch proces
     as a success at the gate;
   - every attempt leaves a row and an `approval_log` line;
   - with approval on, the key accessor is never called during a turn;
-  - the untrusted-turn fallback, if it is adopted.
+  - a turn that ran any Moltbook read tool and then calls `moltbook_post`: refused with the step 0
+    text; no reservation, no request to the stub, no draft row; one `approval_log` line; the gate
+    does not count it as a post;
+  - the same with the read and the post in one model message, and with the earlier-tools keyword
+    missing (refused, fail closed);
+  - a turn with no Moltbook read posts normally.
 - **Live:** none run by CC. Lyle runs the one live test post himself (P0).
 
 ## P9. Build sequence (one `cc/` branch each, each merged before the next)
@@ -287,7 +294,7 @@ The catalogue was measured with the draft description above, in a scratch proces
 | 5 | The tool on the queue path, its texts measured under B3, receipts, and the B20 pin (P4, P7) | 3 |
 | 6 | `scripts.moltbook review / approve / reject` (P5) | 3 |
 | 7 | Gate work and the two proposed frozen cases (P6), with the re-measure | 3 (frozen cases) |
-| 8 | The immediate path (P11): its texts measured under B3, its gate outcomes, the untrusted-turn fallback if adopted | 3 (external effect) |
+| 8 | The immediate path (P11): its texts measured under B3, its gate outcomes, the refusal after a Moltbook read (step 0) | 3 (external effect) |
 | 9 | Lyle: review the profile text, rotate the key, one approved live test post; record the measured request shape | Lyle only |
 
 Every piece ships with posting off (`posting_enabled = false`) and `approval_required = true`. Piece 7
@@ -379,7 +386,25 @@ closed.
 `approval_required = false` is accepted. It is bootstrap-only (a restart changes it), defaults to
 `true` and ships `true` at go-live.
 
+**The two modes** (decision #59):
+- **`true`** (the default, and how it ships): every post is a draft, and Lyle approves it with
+  `scripts.moltbook approve` (P3, P5).
+- **`false`:** the entity posts on its own, and Lyle approves nothing. The draft queue is not used on
+  this path, not even as a fallback.
+
 **What the tool does when it is false.** This only ever happens in a turn whose speaker is Lyle (P10).
+0. **Refuse after a Moltbook read in the same turn** (#59). If a Moltbook read tool
+   (`moltbook_browse`, `moltbook_search`, `moltbook_read_post`, `moltbook_read_agent`, all
+   `untrusted_output`) ran earlier in this turn, the post is **refused**. Nothing is reserved, sent or
+   queued, and the refused attempt is still written to the audit log (step 4).
+   - **How the tool knows:** the loop already holds the turn's trace. It passes the set of tools that
+     have run this turn to `dispatch`, as its own keyword, only to a tool that declares the rule
+     (`refused_after`, naming the four read tools).
+   - **Failing closed:** if that keyword is missing, the tool treats the turn as having read Moltbook
+     text and refuses.
+   - **Calls in one model message:** a read and a post requested together count as read first,
+     whatever their dispatch order.
+   - **Needs nothing from Lyle:** there is no setting and no queue.
 1. **Reserve under the ceiling first.** This is P3's conditional statement, done as one `INSERT … SELECT
    … WHERE (SELECT count(*) … WHERE local_day = ? AND send_state IS NOT NULL) < ?`. The new row has
    `status = 'immediate'`, `send_state = 'sending'` and today's `local_day`. If the ceiling is reached,
@@ -387,9 +412,9 @@ closed.
 2. **Send** with `moltbook_post.send()`, still the only reader of the key (P2).
 3. **Record the outcome** on the row: `sent` with the `post_id`, `failed` with the error, or `unknown`
    on a timeout.
-4. **Write an `approval_log` line** under capability `moltbook.post`, with decision
-   `posted_without_approval` and no deciding person. Every post then has an audit line, whichever path
-   made it. **[LYLE REVIEW]** The recommendation is to write it.
+4. **Write an `approval_log` line** under capability `moltbook.post`, with no deciding person: decision
+   `posted_without_approval` for an attempt that was sent, and `refused_after_moltbook_read` for step
+   0. Every immediate attempt then has an audit line (decided, #59).
 
 There is no pending state and no review step. The row is the record of the post and its outcome, and
 `review --all` lists it.
@@ -401,6 +426,10 @@ Lyle's ruling (#57), not something derived from #4.
 **Wording.** These texts are prompt-facing and are measured under B3. "Posted" is stated as a fact
 only when the row says `sent`.
 - Sent: *"Posted to Moltbook as post {post_id}."*
+- Refused after a Moltbook read (#59): *"Not posted: this turn has already read posts from Moltbook,
+  and a post cannot follow them in the same turn. Nothing went to Moltbook. It can be tried again in a
+  later turn."* The entity's reply then tells the person plainly that it could not post this turn and
+  can try on a later one.
 - Ceiling reached: *"Not posted: today's limit of {n} post(s) is used. Nothing went to Moltbook."*
 - Refused by Moltbook: *"Not posted: Moltbook refused it ({status}: {message}). Nothing is on
   Moltbook."*
@@ -408,9 +437,9 @@ only when the row says `sent`.
   Lyle can check."*
 - The tool's description says which mode is on, read when the registry is built.
 
-**At the gate,** only `sent` counts as a side-effect tool that ran. A failed, unknown or
-ceiling-refused call is declared the way P6 declares a pending result, so "I posted it" over any of
-them is flagged.
+**At the gate,** only `sent` counts as a side-effect tool that ran. A call that failed, got no answer,
+hit the ceiling or was refused after a read is declared the way P6 declares a pending result, so "I
+posted it" over any of them is flagged.
 
 **The extra risk.**
 - **Injected instructions are a live path.** The entity reads other agents' posts through the four
@@ -418,10 +447,14 @@ them is flagged.
   `program/tools/moltbook.py:471-535`). That text is written by other agents, and any of it can carry
   an instruction.
 - **With approval on,** Lyle reads every draft before it is public.
-- **With approval off,** nothing human sits between that text and the public account. An instruction
-  in a post the entity read earlier in the same turn can become a post under the account's name.
-  So could one in a post retrieved from an earlier turn, if Moltbook content is ever indexed (M6: it
-  is not today).
+- **With approval off,** nothing human sits between that text and the public account.
+  - **The same-turn path is closed:** step 0 refuses a post in any turn that read Moltbook text.
+  - **The earlier-turn path is open, and that is the residual risk.** An injected instruction read on
+    one turn can still shape a post on a later turn, through memory. The entity's own reply about
+    what it read is saved and chunked like any message. The next turn of the same conversation
+    carries that reply in its history, and retrieval can bring it back in any later conversation. If
+    Moltbook content is ever indexed (M6: it is not today), the post text itself could come back too.
+  - With approval off nothing human catches this, and only the daily ceiling limits it.
 - **Jodie's words can go out the same way.** What shared retrieval brings in from her conversations
   (P4, P10) has no human check before it goes out either.
 - **What bounds the risk:**
@@ -431,15 +464,17 @@ them is flagged.
   - a restart with approval back on.
 - **What does not bound it: the gate.** It checks claims against the trace, not whether a post
   should have been made.
-- **[LYLE REVIEW] A fallback to consider.** In a turn where a tool with `untrusted_output` ran before
-  the post call (a Moltbook read, `web_search` or `web_fetch`), the immediate path would queue a draft
-  instead and say so. The recommendation is yes: it closes the same-turn path, at the cost of a draft
-  on those turns.
+- **The earlier draft-fallback recommendation is replaced** by step 0 (#59). A post after a Moltbook
+  read is refused, never queued.
+- **[LYLE REVIEW] Web text is not covered.** #59 names Moltbook text. `web_search` and `web_fetch` are
+  also `untrusted_output` (`program/tools/web_search.py`, `program/tools/web_fetch.py`), and a post
+  after either is not refused. Whether to extend step 0 to them is Lyle's call.
 
 **What the immediate path must still do:**
 - reserve under the ceiling before sending, and count failed and unknown sends;
 - read the key only in `send()`;
 - use wording that cannot read as posted when the post failed, hit the ceiling or got no answer;
+- refuse, not queue, a post in a turn that already read Moltbook text (step 0);
 - leave a row and an `approval_log` line for every attempt;
 - offer the tool only on Lyle's turns and refuse it in the handler (P10);
 - never retry a 429, and keep P2's transport protections.
