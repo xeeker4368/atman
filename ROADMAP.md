@@ -35,8 +35,9 @@ How to read it:
 - [x] Piece 3.5, lifecycle and concurrency: one turn at a time per conversation
   (`program/engine/turn_locks.py`), atomic close and save, vector repair and the recovery drain,
   the store lock (`program/ops/store_lock.py`) (`c676888`; `tests/test_lifecycle.py`)
-- [ ] **[before go-live]** **Owed:** the Restore CLI (atomic, verified), Tier 3. Not built: `program/ops/backup.py`
-  says "Restore is not here and is not stubbed".
+- [x] **[before go-live]** The Restore CLI (atomic, verified), Tier 3: built (`a5cf9cd`,
+  `tests/test_restore.py::test_a_backup_restores_into_a_new_folder_and_reads_back_the_same`). A drill on a real
+  backup is Phase 10's "tested restore", still open.
 - [ ] **[after go-live]** **Owed:** the loopback check, moved to Phase 9. No admin route exists to mount it on
   (`program/api/routes/` has auth, chat, conversations, health, ui and upload).
 
@@ -208,7 +209,9 @@ Open:
     - U2b, a tool for the entity to look at an image again.
     - The gate re-measure and the replay of upload turns (the frozen set as a control, plus upload
       turns through `turn.handle_user_message`).
-    - Archive protection, B22 (`docs/BACKLOG.md`, "B22").
+    - Archive protection, B22: the archive is guarded (`a2036f9`), but an upload puts nothing in the archive
+      (its row, description and attachment link are in `working.db`), and `working.db`'s messages copy is
+      unguarded (`docs/BACKLOG.md`).
     - Phone checks: HEIC photos (only PNG and JPEG are described, `program/artifacts/images.py`
       `ACCEPTED`) and the 10 MB limit (`ingestion.max_upload_bytes`).
   - Uploads must work from the phone and from the desktop web UI.
@@ -236,8 +239,12 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** Final launch config
 - [ ] **[before go-live]** All eval and probe harnesses against the final build before go-live
 - [ ] **[before go-live]** Scripted soak test, then a human-driven soak
-- [ ] **[before go-live]** B22: `archive.db` has no triggers (`docs/BACKLOG.md`, "B22")
-- [ ] **[before go-live]** A tested restore (the Restore CLI is not built)
+- [ ] **[before go-live]** B22: the archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s
+  messages copy is open (`docs/BACKLOG.md`)
+- [ ] **[before go-live]** A tested restore: the Restore CLI is built and round-trip tested in a scratch store
+  (`a5cf9cd`); Lyle's restore of a real backup into a new folder is open. Not ticked until he does it.
+- [ ] **[before go-live]** Nightly backup installed on the Mac mini (Lyle): `scripts.backup --prune` and the
+  launchd template exist (`634545a`, `ops/launchd/`); nothing is installed
 - [ ] **[before go-live]** Moltbook key rotation (the same item as Phase 8's first line)
 - [x] Docker memory cap for SearXNG, done 2026-10-16 (recorded in `NOW.md` by `aa4fa1c`; confirmed
   by Lyle with `docker inspect`)

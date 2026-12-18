@@ -16,7 +16,9 @@ checkbox view of every phase, which only ticks boxes against this file and `BUIL
 
 Code exists: the test count is whatever `pytest --collect-only -q` reports. Phase status is in `BUILD_PLAN.md` ("Status:" under
 each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the current invariants).
-- **Built:** Phases 0 to 4. Two Phase 1 items are owed: the Restore CLI (not built) and the loopback check (deferred to Phase 9).
+- **Built:** Phases 0 to 4. One Phase 1 item is owed: the loopback check (deferred to Phase 9). The Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; the restore drill on a real backup is open (go-live checklist below).
+- **B22, the archive half, is built:** `archive.db` refuses UPDATE, DELETE and REPLACE through triggers, and startup refuses an archive whose guards differ (`a2036f9`, decision #51). `working.db`'s messages copy is still unguarded (`docs/BACKLOG.md`). A reply that fails to save is logged as a fact, never as text (`e4fcbb0`, #56). `working.db` is not rebuildable from the archive (`1ca09b2`, #54).
+- **Nightly backup:** `python -m scripts.backup --prune` keeps the newest `backup.keep` (7), and the launchd template is in `ops/launchd/` (`634545a`, #55). **Nothing is installed:** a backup runs only when Lyle runs one. The manifest's labels say uploads and the workspace are not rebuildable (`2eecfe2`).
 - **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2, merged (`054ae7c`), with passes v2.1 to v2.3 and `scripts.note review`'s revise diff (`0a68db9`); web search with the Brave fallback (`df7c1a0`); timing capture and `chat_keep_alive` (`89f092c`); corrections after the response (`f6fc9e0`). Not built: bounded research
   execution, the self-flag tool, periodic mining. **Not started:** Phases 6 to 10.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
@@ -253,6 +255,6 @@ Every line is from `BUILD_PLAN.md` Phase 10 or from an open item in `docs/BACKLO
 - [ ] Final launch config/profile (Phase 10).
 - [ ] Rotate the Moltbook API key before Phase 8; it was pasted unredacted into chat once. *(Lyle, 2026-10-04.)*
 - [x] Cap Docker memory for the SearXNG container. *(Lyle, 2026-10-04.)* Done 2026-10-16: `mem_limit` 512m on core, 128m on valkey, confirmed with `docker inspect`.
-- [ ] B22 closed before go-live (`archive.db` has no triggers). *(Lyle, 2026-10-04.)*
-- Also open, not stated as a go-live requirement in the docs: a tested restore (the Restore CLI is in Phase 1's task list and
-  not built; `BUILT.md` "Backup / restore": a backup has never been restored).
+- [ ] B22 closed before go-live. *(Lyle, 2026-10-04.)* The archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s messages copy is open (`docs/BACKLOG.md`).
+- [ ] A tested restore: Lyle restores a real backup into a new folder (`python -m scripts.restore BACKUP NEW_FOLDER`). The
+  Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; this stays unticked until Lyle's drill.

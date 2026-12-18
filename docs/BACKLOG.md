@@ -499,3 +499,16 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **Store search snippets in measurement runs** (2026-12-04): with `search.store_snippets` off, a run's `tool_trace` keeps titles and URLs only, so what the model read in a search turn cannot be checked afterwards (run 7 C3). See the Brave storage-rights question above.
 - **Replay harness path fix** (2026-12-04): the R4 replay scripts (outside the repo, `~/anam-measurements/replay-harness/`) hard-code a working folder under the play kit's folder, which the player can read; their output was moved to `~/anam-measurements/replays/` and the scripts still point at the old place.
 - **Note fragmentation** (2026-12-04, run 7): two active project notes cover one shed, "Lyle's shed" (revised to version 2) and "Lyle's shed construction", both first proposed as separate adds from C1.
+- **The gate's "no usable verdict" warning quotes the classifier's raw reply** (2026-12-17, found in Job F). When
+  the classifier's answer cannot be parsed, `program/integrity/gate.py` (around line 961) logs it verbatim, and a
+  classifier reply can repeat words of the entity's reply. The same class as decision #56 (a reply that fails to
+  save is logged as a fact, never as text) and outside its scope. Fix: log the length and the parse error only.
+- **Install the nightly backup job on the Mac mini** (Lyle; 2026-12-17). `scripts.backup --prune` and
+  `ops/launchd/anam-backup.plist.template` exist (`634545a`, decision #55); nothing is installed, so a backup
+  exists only when Lyle runs one. Steps in `ops/launchd/README.md`.
+- **Guard `working.db`'s messages copy** (2026-12-17; B22's second half, its own later piece by Lyle's ruling).
+  `archive.db` is guarded (`a2036f9`); the dual-written copy in `working.db` is not. The guard is column-level
+  (`BEFORE UPDATE OF id, conversation_id, user_id, role, content, tool_trace, timestamp`, plus `DELETE` and a
+  replacing `INSERT`) so the gate's verdict columns stay writable, and it needs a migration. Four tests set
+  `timestamp` by UPDATE and would move to `save_message(timestamp=…)`
+  (`~/anam-measurements/reports/b22-restore-scoping-2026-12-17.md`, outside the repo).

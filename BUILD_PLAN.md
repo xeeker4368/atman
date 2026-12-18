@@ -57,7 +57,7 @@ from all three layers with env override proven by a test.
 
 ## Phase 1 — Core Substrate
 
-Status: built, except two items. Not built: the Restore CLI (`BUILT.md` "Backup / restore": restore is Tier 3 and not built) and the multi-user task's loopback check (`BUILT.md` "Users / households": no loopback gate is built; Phase 9 owes it). Retrieval floors ship unset by design (`NOW.md` "Retrieval floor calibration"). `BUILT.md` "Tables asserted absent" records changes made at this phase's checkpoint.
+Status: built, except one item. The Restore CLI is built (`a5cf9cd`), round-trip tested in a scratch store; a restore drill on a real backup is open (`NOW.md`, go-live checklist). Not built: the multi-user task's loopback check (`BUILT.md` "Users / households": no loopback gate is built; Phase 9 owes it). Retrieval floors ship unset by design (`NOW.md` "Retrieval floor calibration"). `BUILT.md` "Tables asserted absent" records changes made at this phase's checkpoint.
 
 Goal: the memory system exists and is queryable. This is the highest-risk
 phase in the whole build — most of its tasks are Tier 2/3.
@@ -90,7 +90,7 @@ phase in the whole build — most of its tasks are Tier 2/3.
 | Settings persistence: DB-backed settings table + in-memory cache, invalidated on write (decision #8) | 1 | Sonnet |
 | Multi-user schema + per-user attribution, admin vs. household role gating (loopback check) | 2 | Sonnet |
 | Backup CLI | 0 | Sonnet |
-| Restore CLI (atomic, verified) | **3** | Sonnet |
+| Restore CLI (atomic, verified). **Built** (`a5cf9cd`, `tests/test_restore.py`): into a new folder only (decision #52); round-trip tested in a scratch store, not yet on a real backup | **3** | Sonnet |
 | Build a small seeded dataset (a handful of varied conversation/chunk
   records) for the Phase 1 checkpoint below to actually run queries against | 1 | Sonnet |
 
