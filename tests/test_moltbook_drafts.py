@@ -322,3 +322,15 @@ def test_the_command_refuses_a_store_at_13_until_it_is_migrated(isolated_data_di
     assert "schema version 13" in capsys.readouterr().err
     assert migrations.current_version() == 13, "the command never migrates"
 
+
+@pytest.mark.parametrize("outcome", ["sent", "failed", "unknown", "submitted_hidden"])
+def test_every_send_outcome_counts_toward_the_ceiling(store, outcome):
+    draft_id = _draft(store).draft_id
+    drafts.approve_and_reserve(draft_id)
+    drafts.record_outcome(draft_id, outcome, post_id="p" if outcome != "failed" else None)
+    assert drafts.count_today() == 1
+    later = _draft(store).draft_id
+    assert not drafts.approve_and_reserve(later).ok
+    hidden_rows = _log("submitted_hidden")
+    assert len(hidden_rows) == (1 if outcome == "submitted_hidden" else 0)
+    assert [r["decision"] for r in _log("approved")] == ["approved"]

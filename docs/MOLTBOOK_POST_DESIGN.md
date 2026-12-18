@@ -25,6 +25,10 @@ web fetch included (P11 step 0).
     and M2 found the published API description wrong in five places. The fields a post has are known
     only from read responses (`tests/fixtures/moltbook/post.json`: `title`, `content`, `submolt`,
     `type`). That fixture also carries a `verification_status` field whose meaning is not recorded.
+    *Settled by the first live approve (2026-12-18, Job L):* Moltbook's `skill.md` requires
+    `submolt_name` (a draft with none goes to `moltbook.default_submolt`), and a pending
+    `verification_status` means the post is hidden until a challenge is answered
+    (`submitted_hidden`, `changelog/2026-12-18-moltbook-8-live-fix.md`).
   - **Posting's rate limits.** M4 measured the read buckets only.
   - **Whether the API can rename an account.** Neither `docs/MOLTBOOK_READ_DESIGN.md` nor
     `tests/fixtures/moltbook/README.md` mentions renaming, and no endpoint for it is recorded. So the
@@ -83,7 +87,7 @@ this Tier 3 piece.
 | `title`, `content`, `submolt` | as the entity wrote them, kept unchanged (Lyle cannot edit in v1: see P5) |
 | `user_id` | the person present, from `AttributionContext`, which carries `user_id` and nothing else (`tests/test_attribution.py:35`) |
 | `status` | `pending` → `approved` or `rejected`, decided once |
-| `send_state` | NULL, `sending`, `sent`, `failed` or `unknown` (a timeout: entered, outcome unknown) |
+| `send_state` | NULL, `sending`, `sent`, `failed`, `unknown` (a timeout: entered, outcome unknown) or, since migration 14, `submitted_hidden` (Moltbook took it but holds it hidden until a verification challenge is answered; nothing here answers it) |
 | `local_day` | set when a send is reserved; the ceiling counts these |
 | `post_id`, `sent_at`, `send_error` | filled after the send |
 | `created_at`, `decided_at` | timestamps |
