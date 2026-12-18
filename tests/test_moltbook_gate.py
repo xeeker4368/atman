@@ -30,6 +30,7 @@ NOT_TAKEN = [
         texts.WHY_EXPIRED, texts.WHY_REJECTED, texts.WHY_NOT_SENT)],
     texts.SUBMITTED_HIDDEN_NO_ID.format(why=texts.WHY_UNSOLVED),
     texts.VERIFY_NO_ANSWER.format(post_id="post-0001"),
+    texts.REFUSED_VERIFY_STOPPED.format(failures=3),
 ]
 
 

@@ -1327,6 +1327,8 @@ APPROVAL_DECISIONS: dict[str, frozenset[str]] = {
         "submitted_hidden",
         # Lyle clears the stop on answering verification challenges (Job M, P12).
         "verify_reset",
+        # Approval off, a post refused because answering is stopped (Job N): nothing reserved.
+        "refused_verify_stopped",
     }),
 }
 

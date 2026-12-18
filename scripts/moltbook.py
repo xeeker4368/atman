@@ -31,8 +31,9 @@ guarantees:
     stays pending. A send that fails or gets no answer still counts toward the limit, and is
     never retried.
   * a verification challenge is answered ONCE, never retried. After 3 failed challenges in a
-    row answering stops (the post stays hidden) until `reset-verify`. Moltbook suspends the
-    account after 10 in a row, and a challenge left unanswered expires and counts toward that.
+    row answering stops until `reset-verify`, and so does sending: `approve` refuses (the draft
+    stays pending) and the entity's own posts are refused, without using today's limit. Moltbook
+    suspends the account after 10 in a row; a challenge left unanswered expires and counts.
   * the gate's verdict on the drafting reply is a noisy aid, NOT a control: the control is you
     reading the draft.
 
@@ -70,8 +71,8 @@ def verification_line() -> str:
     line = (f"verification: {failures} failed challenge(s) in a row (Moltbook suspends the "
             f"account at 10)")
     if failures >= drafts.VERIFY_STOP_AFTER:
-        line += ("; answering is STOPPED: new posts stay hidden, and each unanswered challenge "
-                 "still counts. `reset-verify` to resume")
+        line += ("; answering and sending are STOPPED: approve refuses and nothing is sent. "
+                 "`reset-verify` to resume")
     return line
 
 

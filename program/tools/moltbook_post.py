@@ -412,6 +412,12 @@ def _post_now(title: str, content: str, submolt: str | None, user_id: str,
         drafts.record_refused_after_untrusted(read if read is not None else ["(not known)"],
                                               user_id)
         return texts.REFUSED_AFTER_UNTRUSTED
+    failures = drafts.consecutive_verification_failures()
+    if failures >= drafts.VERIFY_STOP_AFTER:
+        # Job N: while answering is stopped nothing is sent, so no unanswerable challenge burns
+        # toward Moltbook's ten. Checked before the reservation: the ceiling is not used.
+        drafts.record_refused_verify_stopped(failures, user_id)
+        return texts.REFUSED_VERIFY_STOPPED.format(failures=failures)
     draft_id = drafts.reserve_immediate(title=title, content=content, submolt=submolt,
                                         user_id=user_id)
     if draft_id is None:
@@ -429,6 +435,14 @@ def approve(draft_prefix: str) -> str:
     answered within five minutes, and the solver runs on Ollama. When Ollama does not answer,
     nothing is approved or sent and the draft stays pending. (Should it stop answering between this
     check and the challenge, the challenge is ``unsolved`` and the post stays hidden.)"""
+    failures = drafts.consecutive_verification_failures()
+    if failures >= drafts.VERIFY_STOP_AFTER:
+        # Job N: checked before anything is reserved, so the draft stays pending and the ceiling
+        # is not used.
+        return (f"not approved: answering Moltbook's verification challenges is stopped after "
+                f"{failures} failed challenges in a row, and a post now would be held hidden "
+                f"with a challenge that expires unanswered, counting toward Moltbook's suspension "
+                f"at 10. Nothing was sent; the draft stays pending. Run `reset-verify` first.")
     if not ollama.is_available():
         return ("not approved: the local model (Ollama) is not reachable, and Moltbook may set a "
                 "verification challenge that must be answered within 5 minutes. Nothing was sent; "

@@ -372,7 +372,7 @@ def test_three_failures_in_a_row_stop_answering_until_reset(store, capsys):
     _hidden(store, "stopped")
     assert drafts.consecutive_verification_failures() == 4, "a stopped challenge still counts"
     assert command.main(["review"]) == 0
-    assert "answering is STOPPED" in capsys.readouterr().out
+    assert "answering and sending are STOPPED" in capsys.readouterr().out
     assert command.main(["reset-verify", "--reason", "checked the account"]) == 0
     assert "4 failed challenge(s) in a row cleared" in capsys.readouterr().out
     assert drafts.consecutive_verification_failures() == 0 and not drafts.verification_stopped()

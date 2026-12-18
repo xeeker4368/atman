@@ -55,6 +55,13 @@ REFUSED_AFTER_UNTRUSTED = (
     "web), and a post cannot follow it in the same turn. Nothing went to Moltbook. It can be "
     "tried again in a later turn."
 )
+#: Answering verification challenges is stopped ({failures} failed in a row, until Lyle runs
+#: reset-verify), so nothing is sent: a post now would be held hidden with a challenge that expires
+#: unanswered, counting toward Moltbook's suspension (Job N). PLACEHOLDER wording.
+REFUSED_VERIFY_STOPPED = (
+    "Not posted: Moltbook's verification challenges have failed {failures} times in a row, so "
+    "posting is paused until Lyle resets it. Nothing went to Moltbook."
+)
 #: The daily ceiling is used.
 CEILING_REACHED = ("Not posted: today's limit of {limit} post(s) is used. Nothing went to "
                    "Moltbook.")

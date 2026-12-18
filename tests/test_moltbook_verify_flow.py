@@ -163,18 +163,25 @@ def test_three_failures_stop_answering_until_reset_verify(roomy, lyle, capsys):
     assert drafts.consecutive_verification_failures() == 3
     requests_before, calls_before = len(posting.StubSession.requests), len(
         posting.StubSession.model_calls)
+    used_before = drafts.count_today()
+    # Job N: while answering is stopped, approve refuses and sends nothing.
     draft_id, code, out = _approve(lyle, [created()], [], capsys)
-    assert code == 1 and "answering is stopped after 3 failed challenges" in out
-    assert len(posting.StubSession.requests) == requests_before + 1, "only the send, no answer"
+    assert code == 1 and out.startswith("not approved: answering Moltbook's verification")
+    assert "Nothing was sent; the draft stays pending. Run `reset-verify` first." in out
+    assert len(posting.StubSession.requests) == requests_before, "nothing was sent"
     assert len(posting.StubSession.model_calls) == calls_before, "the model was not asked"
-    assert _rows("moltbook_verifications")[-1]["result"] == "stopped"
-    assert drafts.consecutive_verification_failures() == 4
+    assert drafts.get(draft_id)["status"] == "pending"
+    assert drafts.get(draft_id)["send_state"] is None
+    assert drafts.count_today() == used_before, "the ceiling was not used"
+    assert drafts.consecutive_verification_failures() == 3, "a refused send adds no failure"
 
     assert command.main(["reset-verify"]) == 0
     capsys.readouterr()
-    draft_id, code, out = _approve(lyle, [created(), StubResponse(200, PUBLISHED)], AGREE,
-                                   capsys)
-    assert code == 0 and drafts.get(draft_id)["send_state"] == "sent"
+    # The refused draft is still pending, and after the reset it is approved and posted.
+    posting.StubSession.answers = [created(), StubResponse(200, PUBLISHED)]
+    posting.StubSession.model_replies = list(AGREE)
+    assert command.main(["approve", draft_id]) == 0
+    assert drafts.get(draft_id)["send_state"] == "sent"
     assert drafts.consecutive_verification_failures() == 0
 
 
@@ -217,13 +224,58 @@ def test_with_approval_off_an_unpublished_challenge_says_so(stub, lyle, approval
     assert not registry.took_effect(entry)
 
 
-def test_with_approval_off_a_stopped_challenge_says_so(stub, lyle, approval_off, monkeypatch):
-    monkeypatch.setattr(drafts, "consecutive_verification_failures", lambda: 3)
-    stub.answers = [created()]
+def _fail_three_times(lyle):
+    for answers, model in (([created()], DISAGREE),
+                           ([created(), StubResponse(410, {"error": "expired"})], AGREE),
+                           ([created(), StubResponse(200, {"success": False})], AGREE)):
+        posting.StubSession.answers, posting.StubSession.model_replies = list(answers), list(model)
+        _call(lyle)
+
+
+def test_with_approval_off_a_post_is_refused_while_answering_is_stopped(roomy, lyle,
+                                                                        approval_off):
+    _fail_three_times(lyle)
+    sent, used = len(posting.StubSession.requests), drafts.count_today()
     result = _call(lyle)
-    assert result.value == texts.SUBMITTED_HIDDEN.format(post_id="post-0002",
-                                                         why=texts.WHY_STOPPED)
-    assert stub.model_calls == [] and len(stub.requests) == 1
+    assert result.value == texts.REFUSED_VERIFY_STOPPED.format(failures=3)
+    assert result.records == ()
+    assert len(posting.StubSession.requests) == sent, "nothing was sent"
+    assert drafts.count_today() == used, "the ceiling was not used"
+    assert len(_rows("moltbook_drafts")) == 3, "no row was reserved"
+    log = [r for r in _rows("approval_log") if r["decision"] == "refused_verify_stopped"]
+    assert len(log) == 1 and json.loads(log[0]["detail"])["failures_in_a_row"] == 3
+    entry = json.loads(json.dumps(result.to_trace_entry(), default=str))
+    assert not registry.took_effect(entry)
+
+
+def test_reset_verify_lifts_the_stop_on_the_immediate_path(roomy, lyle, approval_off, capsys):
+    _fail_three_times(lyle)
+    assert _call(lyle).value.startswith("Not posted: Moltbook's verification challenges")
+    assert command.main(["reset-verify"]) == 0
+    posting.StubSession.answers = [created(), StubResponse(200, PUBLISHED)]
+    posting.StubSession.model_replies = list(AGREE)
+    assert _call(lyle).value == texts.SENT.format(post_id="post-0002")
+
+
+def test_the_untrusted_refusal_still_comes_first(roomy, lyle, approval_off):
+    _fail_three_times(lyle)
+    result = _call(lyle, tools_this_turn=frozenset({"web_fetch", "moltbook_post"}))
+    assert result.value == texts.REFUSED_AFTER_UNTRUSTED
+
+
+def test_settle_still_refuses_to_answer_when_stopped_between_the_check_and_the_send(
+        stub, monkeypatch):
+    """The send-time check and the answer are not one transaction; if failures land in between,
+    settle() still attempts nothing (the fallback kept from Job M)."""
+    monkeypatch.setattr(drafts, "consecutive_verification_failures", lambda: 3)
+    result = moltbook_post.SendResult(
+        "submitted_hidden", post_id="p9",
+        challenge=moltbook_post.Challenge("vc-0001", CHALLENGE))
+    settled = moltbook_post.settle(result)
+    assert settled.verification.result == "stopped"
+    assert settled.model_text == texts.SUBMITTED_HIDDEN.format(post_id="p9",
+                                                               why=texts.WHY_STOPPED)
+    assert stub.model_calls == [] and stub.requests == []
 
 
 def test_the_worst_case_fits_the_tool_timeout_and_the_tool_timeout_fits_the_turn():

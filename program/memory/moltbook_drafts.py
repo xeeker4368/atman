@@ -185,6 +185,17 @@ def record_refused_after_untrusted(tools_read: list[str], user_id: str) -> None:
                            detail={"tools_read": tools_read, "user_id": user_id})
 
 
+@retry_on_locked
+def record_refused_verify_stopped(failures: int, user_id: str) -> None:
+    """Approval off, a post refused while answering challenges is stopped (Job N): no row, no
+    reservation (the ceiling is not used), one log line."""
+    with db.transaction() as conn:
+        db.record_approval(conn, capability=CAPABILITY, subject_kind=SUBJECT_KIND,
+                           subject_id="none", decision="refused_verify_stopped",
+                           decided_by=NOBODY,
+                           detail={"failures_in_a_row": failures, "user_id": user_id})
+
+
 # --- after a send ------------------------------------------------------------------------------
 
 #: ``submitted_hidden``: Moltbook took the post but holds it hidden until a verification challenge
