@@ -781,3 +781,22 @@ it rather than deciding silently.
     which any tool declaring `untrusted_output` already ran (the four Moltbook read tools,
     `web_search`, `web_fetch`) is refused, not queued, with the same wording. #59's text is unchanged.
     The design is `docs/MOLTBOOK_POST_DESIGN.md` P11, step 0.
+62. **The entity answers Moltbook's verification challenge, under fixed safety rules** (decided by
+    Lyle 2026-12-18, Job M). Moltbook may hold a new post hidden until a garbled word problem with
+    two numbers and one operation is answered within five minutes. It suspends the account when the
+    last ten challenges all fail, expired or incorrect (`skill.md`). The rules:
+    - **A separate local-model call reads only `{a, op, b}`.** It has no tools, no history and no
+      chat context; code does the arithmetic. Two readings at temperature 0 must agree, or nothing
+      is submitted.
+    - **The challenge text is untrusted.** It never enters the chat model's context and is never
+      stored, logged or traced. It does not count as outside text read this turn for #59 and #61:
+      the post is already sent before the challenge arrives, and the text reaches only the
+      isolated reading, whose output is three validated fields.
+    - **One attempt per challenge, never a retry.** Answering stops after 3 failed challenges in a
+      row, until Lyle runs `scripts.moltbook reset-verify`; a success resets the count too. Every
+      end but `published` counts as a failure, an unanswered challenge included, because it will
+      expire.
+    - `approve` refuses, sending nothing, when the local model is not reachable.
+    - **The real challenge and answer formats are unmeasured** until the first live challenge;
+      every fixture is invented from `skill.md`.
+    - The design is `docs/MOLTBOOK_POST_DESIGN.md` P12.

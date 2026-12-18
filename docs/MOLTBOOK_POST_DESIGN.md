@@ -517,3 +517,77 @@ posted it" over any of them is flagged.
 - leave a row and an `approval_log` line for every attempt;
 - offer the tool only on Lyle's turns and refuse it in the handler (P10);
 - never retry a 429, and keep P2's transport protections.
+
+## P12. Answering the verification challenge (decision #62; Job M, 2026-12-18)
+
+**Source: Moltbook's `skill.md`, fetched 2026-12-18. Nothing below has been measured.** No live
+challenge has happened, so the create answer's verification fields, the challenge's real style,
+the `/verify` answers and their status codes are all as `skill.md` describes them. Every fixture is
+invented from that description.
+
+**What Moltbook does.** A create answer may carry `verification_required: true` and a `verification`
+object (`verification_code`, `challenge_text`, `expires_at`). The post stays hidden until
+`POST /api/v1/verify {verification_code, answer}` gets the right answer within five minutes: a
+garbled word problem with two numbers and one of `+ - * /`, answered as a bare number with two
+decimals. Success gives `success: true` and a `content_id`. Failure gives `success: false`,
+`error` and `hint`; 410 means expired, 404 an invalid code, 409 already used. **Ten failed
+challenges in a row, expired or incorrect, suspend the account.**
+
+**The flow** (`moltbook_post.settle`, after every send, on both paths):
+1. **No challenge** in a hidden answer: `no_challenge`, nothing attempted.
+2. **3 or more failures in a row** (`drafts.VERIFY_STOP_AFTER`): `stopped`, nothing attempted.
+3. **The solver** (`program/tools/moltbook_solver.py`) reads the text twice. Each reading is a
+   separate call on `integrity.classifier_model`, at temperature 0, with no tools, and with only
+   `SOLVER_INSTRUCTIONS` and the challenge as messages. The reply must be exactly `{a, op, b}`,
+   with finite numbers, `op` in the set and no divide by zero. Code computes the answer with
+   `Decimal` and formats it to two decimals. If the readings disagree or either is unusable, the
+   result is `unsolved` and nothing is submitted.
+4. **One `verify()` call**, never retried. `published` becomes `sent`, with the post id from
+   `content_id`; anything else stays `submitted_hidden` with its result.
+
+**Why the challenge is not "outside text read this turn"** (#59, #61). That guard exists because
+untrusted text in the chat model's context could steer what the entity posts. The challenge never
+enters that context. It arrives after the post is already sent, so it cannot change what was
+posted. It reaches only the isolated reading, which has no tools, and whose output is reduced to
+two numbers and an operator before anything acts on it. The worst an injected challenge can do is
+make the answer wrong, which costs one failed challenge; the stop at 3 bounds that. Counting it
+as untrusted would refuse nothing: the post is already sent. It would only wrongly refuse a
+second post in the same turn (tested).
+
+**Counting** (`moltbook_verifications`, migration 15, append-only). One row per challenge met, one
+per `reset-verify`. The count is the failure rows after the last `published` or `reset`, in rowid
+order. **Every end but `published` counts as a failure**: wrong, expired, rejected, no answer, and
+also `unsolved`, `stopped` and `no_challenge`. Nothing here ever returns to a challenge, so an
+unanswered one *will* expire, and Moltbook counts an expired challenge as failed. That is how an
+unsolved challenge "counts only if it then expires": it always does. Moltbook's own count is not
+visible, and this one can only be lower than it, never higher.
+
+**Not closed: the stop does not stop the expiry.** While answering is stopped, each further post
+gets a challenge that expires unanswered and counts toward Moltbook's ten. With
+`posts_per_day = 1` that is seven more days of posts after the stop. The ruling stops *answering*,
+not *posting*; `review` shows the count beside the limit of 10. Whether sends should also stop while
+answering is stopped is a decision for Lyle.
+
+**Where it runs.**
+- **`approve`** (Lyle's CLI) checks that Ollama answers before it approves anything. If it does
+  not, nothing is approved or sent and the draft stays pending. If Ollama fails after that check,
+  the challenge is `unsolved`.
+- **The tool handler** (approval off) settles the same way inside its call. The worst case is a
+  send (10 s) plus two readings (`moltbook.solver_timeout_seconds`, 25 s each) plus a verify
+  (10 s): 70 s. The tool timeout is therefore 75 s, under `agent.tool_budget_seconds` (120 s;
+  tested). An abandoned handler still finishes and records its outcome.
+
+**Agreement at temperature 0 is weak evidence.** Two identical calls at temperature 0 nearly
+always agree (the correlated-sampling note in `AGENTS.md`). Agreement catches a nondeterministic
+or malformed reading, not a consistent misreading of the garbled text. Whether the local model
+reads these puzzles reliably is unmeasured.
+
+**What the model is told.** `SENT` when published. Otherwise `SUBMITTED_HIDDEN` with a `WHY_*`
+clause, or `VERIFY_NO_ANSWER`. All are in this build's words: Moltbook's error text and the
+challenge never reach the model. Lyle and the row get Moltbook's words, with any copy of the
+challenge removed.
+
+**Unmeasured until the first live challenge:** the create answer's fields and where they sit; the
+challenge's real style, and whether the local model reads it; `/verify`'s answer shapes and
+status codes; whether `content_id` is the post id; whether the account is "trusted" and skips
+challenges; and whether a 409 can follow a success.
