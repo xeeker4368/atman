@@ -151,7 +151,8 @@ def test_the_side_effect_set_is_one_definition_shared_by_gate_and_receipts(
     monkeypatch,
 ):
     # `note_propose` (Notes piece 3) was in this set until Notes v2 removed the tool.
-    assert registry.side_effect_tools() == ("creative_write", "image_generate")
+    # `moltbook_post` joined with the Moltbook build, piece 3.
+    assert registry.side_effect_tools() == ("creative_write", "image_generate", "moltbook_post")
     assert gate.side_effect_tools is registry.side_effect_tools
 
     # From the catalogue, not the enabled registry: a stored trace can name a tool

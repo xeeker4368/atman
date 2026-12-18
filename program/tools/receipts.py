@@ -79,7 +79,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
-from program.memory import db
+from program.memory import db, moltbook_drafts
+from program.tools import moltbook_texts as mtexts
 from program.tools.registry import side_effect_tools
 
 logger = logging.getLogger(__name__)
@@ -121,12 +122,42 @@ _NEVER_RAN = frozenset({"skipped", "unknown_tool", "invalid_arguments", "refused
 
 ARTIFACT = "artifact"
 NOTE_PROPOSAL = "note_proposal"
+MOLTBOOK_DRAFT = "moltbook_draft"
+
+#: What the person reads for a Moltbook draft or post, by outcome word. The words themselves come
+#: from ``moltbook_texts`` (they reach the model in the earlier-tools list). "Posted" is said only
+#: when the row says ``sent``.
+MOLTBOOK_TEXTS = {
+    mtexts.DRAFT_AWAITING_APPROVAL: "A draft, waiting for Lyle. Nothing is posted.",
+    mtexts.DRAFT_REJECTED: "A draft Lyle rejected. Nothing was posted.",
+    mtexts.POSTING_UNCONFIRMED: "Being sent. Not confirmed as posted.",
+    mtexts.POSTED: "Posted to Moltbook.",
+    mtexts.NOT_POSTED: "Not posted. Nothing is on Moltbook.",
+    mtexts.POST_UNKNOWN: "Sent, but whether it was posted is not known.",
+    UNKNOWN: "Unknown. The draft's record could not be confirmed.",
+}
+
+_MOLTBOOK_SEND_STATE = {
+    "sending": mtexts.POSTING_UNCONFIRMED,
+    "sent": mtexts.POSTED,
+    "failed": mtexts.NOT_POSTED,
+    "unknown": mtexts.POST_UNKNOWN,
+}
+
+
+def _moltbook_outcome(row: Any) -> str | None:
+    """A draft's outcome word from its row: the send state when there is one, else its status."""
+    if row["send_state"] is not None:
+        return _MOLTBOOK_SEND_STATE.get(row["send_state"])
+    return {"pending": mtexts.DRAFT_AWAITING_APPROVAL,
+            "rejected": mtexts.DRAFT_REJECTED}.get(row["status"])
 
 #: kind -> the one-query reader of that kind's own table. Must name exactly
 #: ``registry.RECORD_KINDS`` (tested), so a kind cannot be reportable and unreadable.
 READERS: dict[str, Callable[[Sequence[str]], dict[str, Any]]] = {
     ARTIFACT: lambda ids: db.get_artifacts_by_ids(ids),
     NOTE_PROPOSAL: lambda ids: db.get_note_proposals_by_ids(ids),
+    MOLTBOOK_DRAFT: lambda ids: moltbook_drafts.get_by_ids(ids),
 }
 
 
@@ -170,6 +201,11 @@ def records_of(entry: dict[str, Any]) -> list[dict[str, str]] | None:
 
 def _nothing_written(tool: str, outcome: str, kind: str) -> Receipt:
     """A call that named no record. ``kind`` is the tool's own (see :func:`_home_kind`)."""
+    if kind == MOLTBOOK_DRAFT:
+        # The posting tool returns no record when it declined (the pending cap, the ceiling, a
+        # refusal after untrusted text, a blank post) or never ran: nothing reached Moltbook. A
+        # timeout is the one case where that is not known.
+        return _bare(tool, UNKNOWN if outcome == "timeout" else mtexts.NOT_POSTED, kind)
     if outcome in _NEVER_RAN or outcome == "tool_error":
         result = NOT_PROPOSED if kind == NOTE_PROPOSAL else NOT_SAVED
     elif outcome == "timeout":
@@ -187,12 +223,18 @@ def _bare(tool: str, outcome: str, kind: str, record_id: str | None = None) -> R
     if kind == NOTE_PROPOSAL:
         return Receipt(tool, outcome, kind=kind, record_id=record_id,
                        text=PROPOSAL_TEXTS[outcome])
+    if kind == MOLTBOOK_DRAFT:
+        return Receipt(tool, outcome, kind=kind, record_id=record_id,
+                       text=MOLTBOOK_TEXTS[outcome])
     return Receipt(tool, outcome, record_id)
 
 
 def _home_kind(tool: str) -> str:
     """The kind of record a tool writes, for a call that named none. Only ``note_propose``
-    writes proposals; every other side-effect tool writes artifacts."""
+    writes proposals and only ``moltbook_post`` drafts; every other side-effect tool writes
+    artifacts."""
+    if tool == "moltbook_post":
+        return MOLTBOOK_DRAFT
     return NOTE_PROPOSAL if tool == "note_propose" else ARTIFACT
 
 
@@ -260,6 +302,21 @@ def _receipt_for(tool: str, record: dict[str, Any], rows: dict[str, Any]) -> Rec
             return Receipt(tool, SAVED, record_id, row["artifact_type"], row["created_at"])
         logger.error("receipts: %s reported artifact %s, and no such row exists", tool, record_id)
         return Receipt(tool, UNKNOWN, record_id)
+
+    if kind == MOLTBOOK_DRAFT:
+        if found is None or record_id not in found:
+            if found is not None:
+                logger.error("receipts: %s reported draft %s, and no such row exists",
+                             tool, record_id)
+            return _bare(tool, UNKNOWN, kind, record_id)
+        row = found[record_id]
+        outcome = _moltbook_outcome(row)
+        if outcome is None:
+            logger.error("receipts: draft %s has an unrecognised state %r/%r", record_id,
+                         row["status"], row["send_state"])
+            return _bare(tool, UNKNOWN, kind, record_id)
+        return Receipt(tool, outcome, kind=kind, record_id=record_id, status=row["status"],
+                       text=MOLTBOOK_TEXTS[outcome], created_at=row["created_at"])
 
     # note_proposal: the row's CURRENT status is the whole answer.
     if found is None or record_id not in found:

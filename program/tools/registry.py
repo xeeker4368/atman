@@ -178,7 +178,7 @@ class DuplicateToolError(ToolError):
 #: The kinds of record a side-effect call can report (N8, option A). One table, owned here so the
 #: registry can refuse an unknown kind at construction; ``receipts.READERS`` must name the same
 #: set (a test pins it), so a kind cannot be reportable and unreadable.
-RECORD_KINDS = ("artifact", "note_proposal")
+RECORD_KINDS = ("artifact", "note_proposal", "moltbook_draft")
 
 
 @dataclass(frozen=True)

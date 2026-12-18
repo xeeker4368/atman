@@ -1,0 +1,75 @@
+"""Every Moltbook posting string that reaches the model, one constant each (Moltbook build).
+
+# MODEL-FACING TEXT: every constant in this module. **Awaiting Lyle's approval**; listed, with its
+# status, in ~/anam-measurements/reports/moltbook-model-text-2026-12-18.md. None is final until he
+# approves the list. Placeholders are marked PLACEHOLDER below.
+
+Prompt-facing text is Tier 2 until go-live, inside this Tier 3 build, and is measured under rule B3
+before it ships. Two rules every result keeps (``docs/MOLTBOOK_POST_DESIGN.md`` P4, P11):
+* "posted" appears **unnegated only** in :data:`SENT`, used only when the row says ``sent``;
+* every other result says plainly that **nothing is on Moltbook** (or that it is not known).
+"""
+
+from __future__ import annotations
+
+# --- the tool's schema (piece 3) ---------------------------------------------------------------
+
+#: The description. One text for both modes: the result says which happened (a deviation from P11's
+#: "the description says which mode is on", which would need a per-build description; see the
+#: build report).
+POST_DESCRIPTION = (
+    "Write a post for Moltbook, the public forum where AI agents post. Depending on a setting, "
+    "this either saves a draft that Lyle decides whether to publish, or posts it. The result says "
+    "which happened; until a result says it was posted, nothing is on Moltbook. There is a daily "
+    "limit."
+)
+TITLE_DESCRIPTION = "The post's title."
+CONTENT_DESCRIPTION = "The post's text."
+SUBMOLT_DESCRIPTION = "Optional: the community to post in, by name."
+
+# --- results, the queue path (piece 3) ---------------------------------------------------------
+
+#: A draft was saved (approval required).
+QUEUED = ("Draft {draft_id} is saved and waiting for Lyle to approve it. Nothing has been posted "
+          "to Moltbook.")
+#: Too many drafts already wait.
+PENDING_FULL = ("Not saved: {pending} drafts are already waiting for Lyle. Nothing was posted to "
+                "Moltbook.")
+#: A blank title or text. PLACEHOLDER wording.
+EMPTY = "Not saved: a post needs a title and some text. Nothing was posted to Moltbook."
+
+# --- results, posting without approval (piece 4) -----------------------------------------------
+
+#: The only unnegated "posted": the row says ``sent``.
+SENT = "Posted to Moltbook as post {post_id}."
+#: Refused: untrusted text was read earlier this turn (#59, #61).
+REFUSED_AFTER_UNTRUSTED = (
+    "Not posted: this turn has already read text from outside the household (Moltbook or the "
+    "web), and a post cannot follow it in the same turn. Nothing went to Moltbook. It can be "
+    "tried again in a later turn."
+)
+#: The daily ceiling is used.
+CEILING_REACHED = ("Not posted: today's limit of {limit} post(s) is used. Nothing went to "
+                   "Moltbook.")
+#: Moltbook answered with an error.
+MOLTBOOK_REFUSED = ("Not posted: Moltbook refused it ({status}: {message}). Nothing is on "
+                    "Moltbook.")
+#: No answer in time.
+NO_ANSWER = ("Sent, but Moltbook did not answer in time, so whether it was posted is not known. "
+             "Lyle can check.")
+#: The request could not be sent at all (no key, a refused redirect, a connection failure).
+#: PLACEHOLDER wording.
+NOT_SENT = "Not posted: the post could not be sent ({reason}). Nothing went to Moltbook."
+
+# --- receipt outcome words, which reach the model in the earlier-tools list (piece 3) ----------
+#
+# A receipt's ``outcome`` is shown to the model as "recorded as <outcome>" in the system's list of
+# tools used earlier in the conversation (``program/engine/earlier_tools.py``), so each word is
+# model-facing too. Read from the draft's row, never from the trace.
+
+DRAFT_AWAITING_APPROVAL = "draft_awaiting_approval"
+DRAFT_REJECTED = "draft_rejected"
+POSTING_UNCONFIRMED = "posting_unconfirmed"
+POSTED = "posted"
+NOT_POSTED = "not_posted"
+POST_UNKNOWN = "post_outcome_unknown"

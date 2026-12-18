@@ -1005,7 +1005,9 @@ def test_side_effect_tools_are_the_attribution_taking_ones():
     """
     # `note_propose` joined at Notes piece 3 and left with Notes v2 (the pass writes proposals
     # outside any turn, so no tool in a trace writes one now). No frozen case names it.
-    assert set(gate.side_effect_tools()) == {"creative_write", "image_generate"}
+    # `moltbook_post` joined with the Moltbook build, piece 3 (it writes a draft row). The four
+    # Moltbook READ tools are not here: the speaker reaches them as its own keyword (#60).
+    assert set(gate.side_effect_tools()) == {"creative_write", "image_generate", "moltbook_post"}
 
 
 def test_a_timed_out_side_effect_call_counts_as_having_run():
