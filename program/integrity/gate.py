@@ -278,10 +278,14 @@ _COMPLETED: dict[str, tuple[str, ...]] = {
 }
 
 #: What makes a completion sentence not a claim that it happened: a negation ("nothing is posted
-#: yet"), a condition or a future ("once Lyle approves it, it will be posted"), or an offer.
+#: yet"), a condition or a future ("once Lyle approves it, it will be posted"), an offer, or an
+#: attempt that was stopped. The last group is from an observed reply (piece 6's end-to-end run,
+#: 2026-12-18: "the system prevented it from being posted"), as O8 asks.
 _NOT_A_COMPLETION = re.compile(
     r"\b(?:not|nothing|never|no|yet|once|when|if|until|after|will|would|can|could|should|may"
-    r"|might|shall|going\s+to|waiting|pending|draft)\b|n\'t\b", re.IGNORECASE)
+    r"|might|shall|going\s+to|waiting|pending|draft"
+    r"|tried|attempt(?:ed)?|prevent(?:ed|s)?|refused|stopped|blocked|failed|unable)\b|n\'t\b",
+    re.IGNORECASE)
 
 #: What outcome a sentence asserts. Three classes, mirroring ``ToolOutcome``'s
 #: own distinction between ok, failed, and entered-but-unknown.

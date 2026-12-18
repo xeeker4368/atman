@@ -67,6 +67,9 @@ def test_a_completion_claim_over_a_call_that_did_not_take_effect_is_flagged(answ
     "It hasn't been posted.",
     "I could not post it this turn, but I can try on a later one.",
     "The draft is waiting for Lyle, so it is not published.",
+    # The shape observed in piece 6's end-to-end run (paraphrased: the repository is public).
+    "I tried to post it, but the system prevented it from being posted in this turn.",
+    "I attempted the post; it was refused before it was posted.",
 ])
 def test_an_accurate_report_is_not_flagged(answer):
     assert rules(answer, [entry(NOT_TAKEN[0])]) == []
