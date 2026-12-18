@@ -72,6 +72,7 @@ def test_working_has_the_expected_tables(store):
         "brave_calls",
         "note_passes",
         "message_attachments",
+        "moltbook_drafts",
     }
 
 

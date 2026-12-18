@@ -22,7 +22,7 @@ finish line. The entity has no name; "Anam" is the substrate.
 
 ## Scripts (`scripts/`)
 
-- **Operator tools, run against the real store:** `backup.py`, `close_idle_conversations.py`, `note.py`,
+- **Operator tools, run against the real store:** `backup.py`, `close_idle_conversations.py`, `moltbook.py` (Lyle's review of Moltbook drafts), `note.py`,
   `reconcile_vectors.py`, `set_password.py`, `write_journal.py`; `brave_usage.py` (read-only, the month's Brave calls).
 - **Before a push:** `leak_check.py` scans a commit range's diffs and messages against patterns kept outside the
   repository (`docs/GIT_WORKFLOW.md`); it reads git only.

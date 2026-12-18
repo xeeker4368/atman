@@ -1317,6 +1317,12 @@ APPROVAL_DECISIONS: dict[str, frozenset[str]] = {
         # proposal is frozen and its untrusted_context could not be recorded on the row.
         "untrusted_context_recorded",
     }),
+    # Moltbook posting (docs/MOLTBOOK_POST_DESIGN.md P3, P11). `approved` and `rejected` are Lyle's
+    # decisions on a draft; the rest are written with approval off, where nobody decides (#59).
+    "moltbook.post": frozenset({
+        "approved", "rejected",
+        "posted_without_approval", "refused_after_untrusted_read", "refused_ceiling",
+    }),
 }
 
 

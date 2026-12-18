@@ -907,6 +907,55 @@ def _v12_message_attachments(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _v13_moltbook_drafts(conn: sqlite3.Connection) -> None:
+    """Version 13 — Moltbook posts and drafts (``docs/MOLTBOOK_POST_DESIGN.md`` P3, P11).
+
+    One row per post the entity wrote: a **draft** (``status`` ``pending``, then ``approved`` or
+    ``rejected``, decided once) while ``moltbook.approval_required`` is true, or an **immediate**
+    post (``status = 'immediate'``) while it is false (#57, #59).
+
+    * ``title``, ``content`` and ``submolt`` are the entity's words, **kept unchanged**: a trigger
+      refuses any UPDATE of them, or of ``user_id`` and ``created_at`` (Lyle cannot edit in v1).
+    * ``user_id`` is the person present (``AttributionContext``). There is no conversation column:
+      a tool is never told its conversation; ``scripts.moltbook review`` finds the turn through the
+      draft's record in that reply's ``tool_trace``.
+    * ``send_state``: NULL (not sent), ``sending`` (reserved), ``sent``, ``failed`` or ``unknown``
+      (a timeout: entered, outcome unknown). ``local_day`` (``YYYY-MM-DD`` in ``app.timezone``) is
+      set when a send is reserved, and the daily ceiling counts every row with a ``send_state``,
+      failed and unknown included, so it survives a restart (the ``brave_calls`` precedent).
+
+    Written through ``db.transaction()``: **no change to ``db.py``'s locking or atomicity.**
+    """
+    _execute_script(conn, """
+        CREATE TABLE moltbook_drafts (
+            id          TEXT PRIMARY KEY,
+            title       TEXT NOT NULL,
+            content     TEXT NOT NULL,
+            submolt     TEXT,
+            user_id     TEXT NOT NULL REFERENCES users(id),
+            status      TEXT NOT NULL
+                        CHECK (status IN ('pending', 'approved', 'rejected', 'immediate')),
+            send_state  TEXT CHECK (send_state IN ('sending', 'sent', 'failed', 'unknown')),
+            local_day   TEXT CHECK (local_day GLOB
+                                    '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+            post_id     TEXT,
+            sent_at     TEXT,
+            send_error  TEXT,
+            created_at  TEXT NOT NULL,
+            decided_at  TEXT,
+            CHECK ((send_state IS NULL) = (local_day IS NULL)),
+            CHECK (send_state IS NULL OR status IN ('approved', 'immediate'))
+        );
+        CREATE INDEX idx_moltbook_drafts_day ON moltbook_drafts(local_day);
+        CREATE INDEX idx_moltbook_drafts_status ON moltbook_drafts(status, created_at);
+        CREATE TRIGGER moltbook_drafts_words_unchanged
+            BEFORE UPDATE OF title, content, submolt, user_id, created_at ON moltbook_drafts
+            BEGIN
+                SELECT RAISE(ABORT, 'a Moltbook draft keeps the entity''s words unchanged');
+            END;
+    """)
+
+
 MIGRATIONS: list[Migration] = [
     Migration(version=2, name="artifacts_and_chunk_link", apply=_v2_artifacts),
     Migration(version=3, name="message_integrity_check", apply=_v3_integrity_check),
@@ -919,6 +968,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=10, name="brave_calls", apply=_v10_brave_calls),
     Migration(version=11, name="notes_v2", apply=_v11_notes_v2),
     Migration(version=12, name="message_attachments", apply=_v12_message_attachments),
+    Migration(version=13, name="moltbook_drafts", apply=_v13_moltbook_drafts),
 ]
 
 
