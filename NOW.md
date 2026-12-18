@@ -242,6 +242,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 58. The Moltbook tools, read and post, are Lyle's only (the admin role; refused in the handler too)
 59. With approval off Lyle approves nothing; a post after a Moltbook read in the same turn is refused, not queued
 60. The speaker reaches the Moltbook tools as its own keyword, not inside `AttributionContext`
+61. The refusal after a read covers any untrusted text, web search and web fetch included
 
 ## Go-live checklist
 

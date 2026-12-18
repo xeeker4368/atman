@@ -776,4 +776,8 @@ it rather than deciding silently.
     - **Why:** a capability-declaring tool receives the actor as a separate reserved keyword, so the
       four read tools do **not** take attribution, and stay out of `side_effect_tools()`, which is
       derived from `takes_attribution`. They never clear an `ACTION` claim at the gate.
-
+61. **The refusal after a read covers any untrusted text, web search and web fetch included** (decided
+    by Lyle 2026-12-18). Widens #59's one guard: with `approval_required = false`, a post in a turn in
+    which any tool declaring `untrusted_output` already ran (the four Moltbook read tools,
+    `web_search`, `web_fetch`) is refused, not queued, with the same wording. #59's text is unchanged.
+    The design is `docs/MOLTBOOK_POST_DESIGN.md` P11, step 0.

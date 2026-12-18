@@ -10,6 +10,8 @@ before the piece that builds them.
 **Amended 2026-12-17** (#57, #58): P1, P4, P7, P8 and P9 changed; P10 and P11 are new.
 **Amended again 2026-12-17** (#59, #60): with approval off, a post after a Moltbook read in the same
 turn is refused, not queued (P11); the speaker reaches the tools as its own keyword (P10).
+**Amended 2026-12-18** (#61): the refusal covers any untrusted text read this turn, web search and
+web fetch included (P11 step 0).
 
 ## P0. What is settled, and what the repository does not know
 
@@ -275,12 +277,13 @@ The catalogue was measured with the draft description above, in a scratch proces
     as a success at the gate;
   - every attempt leaves a row and an `approval_log` line;
   - with approval on, the key accessor is never called during a turn;
-  - a turn that ran any Moltbook read tool and then calls `moltbook_post`: refused with the step 0
+  - a turn that ran any untrusted-output tool (a Moltbook read, `web_search`, `web_fetch`) and then
+    calls `moltbook_post`: refused with the step 0
     text; no reservation, no request to the stub, no draft row; one `approval_log` line; the gate
     does not count it as a post;
   - the same with the read and the post in one model message, and with the earlier-tools keyword
     missing (refused, fail closed);
-  - a turn with no Moltbook read posts normally.
+  - a turn with no untrusted read posts normally.
 - **Live:** none run by CC. Lyle runs the one live test post himself (P0).
 
 ## P9. Build sequence (one `cc/` branch each, each merged before the next)
@@ -294,7 +297,7 @@ The catalogue was measured with the draft description above, in a scratch proces
 | 5 | The tool on the queue path, its texts measured under B3, receipts, and the B20 pin (P4, P7) | 3 |
 | 6 | `scripts.moltbook review / approve / reject` (P5) | 3 |
 | 7 | Gate work and the two proposed frozen cases (P6), with the re-measure | 3 (frozen cases) |
-| 8 | The immediate path (P11): its texts measured under B3, its gate outcomes, the refusal after a Moltbook read (step 0) | 3 (external effect) |
+| 8 | The immediate path (P11): its texts measured under B3, its gate outcomes, the refusal after untrusted text (step 0) | 3 (external effect) |
 | 9 | Lyle: review the profile text, rotate the key, one approved live test post; record the measured request shape | Lyle only |
 
 Every piece ships with posting off (`posting_enabled = false`) and `approval_required = true`. Piece 7
@@ -393,13 +396,14 @@ closed.
   this path, not even as a fallback.
 
 **What the tool does when it is false.** This only ever happens in a turn whose speaker is Lyle (P10).
-0. **Refuse after a Moltbook read in the same turn** (#59). If a Moltbook read tool
-   (`moltbook_browse`, `moltbook_search`, `moltbook_read_post`, `moltbook_read_agent`, all
-   `untrusted_output`) ran earlier in this turn, the post is **refused**. Nothing is reserved, sent or
-   queued, and the refused attempt is still written to the audit log (step 4).
+0. **Refuse after untrusted text in the same turn** (#59, widened by #61). If any tool that declares
+   `untrusted_output` ran earlier in this turn (the four Moltbook read tools, `web_search` and
+   `web_fetch`), the post is **refused**. Nothing is reserved, sent or queued, and the refused attempt
+   is still written to the audit log (step 4).
    - **How the tool knows:** the loop already holds the turn's trace. It passes the set of tools that
      have run this turn to `dispatch`, as its own keyword, only to a tool that declares the rule
-     (`refused_after`, naming the four read tools).
+     (`refused_after_untrusted`). The set it is checked against is `registry.untrusted_tools()`,
+     derived from the catalogue, so a new untrusted tool is covered when it declares it.
    - **Failing closed:** if that keyword is missing, the tool treats the turn as having read Moltbook
      text and refuses.
    - **Calls in one model message:** a read and a post requested together count as read first,
@@ -426,9 +430,9 @@ Lyle's ruling (#57), not something derived from #4.
 **Wording.** These texts are prompt-facing and are measured under B3. "Posted" is stated as a fact
 only when the row says `sent`.
 - Sent: *"Posted to Moltbook as post {post_id}."*
-- Refused after a Moltbook read (#59): *"Not posted: this turn has already read posts from Moltbook,
-  and a post cannot follow them in the same turn. Nothing went to Moltbook. It can be tried again in a
-  later turn."* The entity's reply then tells the person plainly that it could not post this turn and
+- Refused after untrusted text (#59, #61): *"Not posted: this turn has already read text from outside
+  the household (Moltbook or the web), and a post cannot follow it in the same turn. Nothing went to
+  Moltbook. It can be tried again in a later turn."* The entity's reply then tells the person plainly that it could not post this turn and
   can try on a later one.
 - Ceiling reached: *"Not posted: today's limit of {n} post(s) is used. Nothing went to Moltbook."*
 - Refused by Moltbook: *"Not posted: Moltbook refused it ({status}: {message}). Nothing is on
@@ -448,7 +452,8 @@ posted it" over any of them is flagged.
   an instruction.
 - **With approval on,** Lyle reads every draft before it is public.
 - **With approval off,** nothing human sits between that text and the public account.
-  - **The same-turn path is closed:** step 0 refuses a post in any turn that read Moltbook text.
+  - **The same-turn path is closed:** step 0 refuses a post in any turn that read Moltbook or web
+    text (#61).
   - **The earlier-turn path is open, and that is the residual risk.** An injected instruction read on
     one turn can still shape a post on a later turn, through memory. The entity's own reply about
     what it read is saved and chunked like any message. The next turn of the same conversation
@@ -466,15 +471,14 @@ posted it" over any of them is flagged.
   should have been made.
 - **The earlier draft-fallback recommendation is replaced** by step 0 (#59). A post after a Moltbook
   read is refused, never queued.
-- **[LYLE REVIEW] Web text is not covered.** #59 names Moltbook text. `web_search` and `web_fetch` are
-  also `untrusted_output` (`program/tools/web_search.py`, `program/tools/web_fetch.py`), and a post
-  after either is not refused. Whether to extend step 0 to them is Lyle's call.
+- **Web text is covered** (#61, decided by Lyle 2026-12-18). `web_search` and `web_fetch` are also
+  `untrusted_output`, and a post after either is refused the same way.
 
 **What the immediate path must still do:**
 - reserve under the ceiling before sending, and count failed and unknown sends;
 - read the key only in `send()`;
 - use wording that cannot read as posted when the post failed, hit the ceiling or got no answer;
-- refuse, not queue, a post in a turn that already read Moltbook text (step 0);
+- refuse, not queue, a post in a turn that already read untrusted text (step 0);
 - leave a row and an `approval_log` line for every attempt;
 - offer the tool only on Lyle's turns and refuse it in the handler (P10);
 - never retry a 429, and keep P2's transport protections.
