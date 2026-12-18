@@ -101,7 +101,9 @@ def render_draft(row) -> str:
            f"  status: {row['status']}    send: {row['send_state'] or 'not sent'}    "
            f"written {when(row['created_at'])}    for: {row['user_id']}"]
     if row["post_id"] or row["send_error"]:
-        out.append(f"  post id: {row['post_id'] or '-'}    error: {row['send_error'] or '-'}")
+        # send_error is Moltbook's own answer with its status ("HTTP 400: ..."), never the request.
+        out.append(f"  post id: {row['post_id'] or '-'}    Moltbook said: "
+                   f"{row['send_error'] or '-'}")
     if row["send_state"] == "submitted_hidden":
         out.append("  NOT VISIBLE: Moltbook is holding this post hidden until its verification "
                    "challenge is answered; nothing here answers it.")

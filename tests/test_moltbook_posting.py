@@ -471,3 +471,39 @@ def test_the_hidden_texts_never_say_posted_and_name_no_challenge():
         assert not text.startswith(texts.POSTED_OPENING)
         assert "posted" not in text.lower() and "not visible" in text.lower()
 
+
+BAD_REQUEST = {"success": False, "error": "Bad Request",
+               "hint": "submolt_name is required"}
+
+
+def test_a_failed_approve_prints_moltbooks_own_message_with_the_status(stub, lyle, capsys):
+    draft_id = _call(lyle).records[0].id
+    stub.answers = [StubResponse(400, BAD_REQUEST)]
+    assert command.main(["approve", draft_id]) == 1
+    out = capsys.readouterr().out
+    assert "NOT posted (HTTP 400: Bad Request; submolt_name is required)" in out
+    assert SENTINEL not in out and "Authorization" not in out
+    assert drafts.get(draft_id)["send_error"] == "HTTP 400: Bad Request; submolt_name is required"
+    assert command.main(["review", draft_id]) == 0
+    assert "Moltbook said: HTTP 400: Bad Request; submolt_name is required" in (
+        capsys.readouterr().out)
+
+
+def test_the_model_is_shown_the_same_short_reason_as_before(stub, lyle, approval_off):
+    stub.answers = [StubResponse(400, BAD_REQUEST)]
+    assert _call(lyle).value == texts.MOLTBOOK_REFUSED.format(status=400, message="Bad Request")
+
+
+@pytest.mark.parametrize("payload, shown", [
+    ({"message": "title too long", "error": "Bad Request"}, "title too long; Bad Request"),
+    ({"error": "Bad Request", "details": [{"message": "a"}, "b", 3]}, "Bad Request; a; b"),
+    ({"error": "same", "message": "same"}, "same"),
+    ({"other": "x"}, "HTTP 400"),
+    (None, "HTTP 400"),
+])
+def test_the_explanation_reads_only_the_message_fields(payload, shown):
+    assert moltbook_post._explain(payload, 400) == shown
+
+
+def test_the_explanation_is_capped():
+    assert len(moltbook_post._explain({"message": "x" * 2000}, 400)) == 500

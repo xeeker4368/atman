@@ -66,12 +66,43 @@ POST_PATH = "/posts"
 class SendResult:
     """``outcome`` is ``sent``, ``submitted_hidden`` (accepted, but held hidden until a
     verification challenge is answered), ``failed`` or ``unknown`` (a timeout: entered, outcome
-    unknown). ``error`` is built from the status and Moltbook's message, never from the request."""
+    unknown). ``error`` is the short reason the model is shown; ``explanation`` is every message
+    field of Moltbook's answer, for Lyle. Both come from the response body, never the request."""
 
     outcome: str
     post_id: str | None = None
     error: str | None = None
     status: int | None = None
+    explanation: str | None = None
+
+    @property
+    def report(self) -> str | None:
+        """What Lyle is shown and the row keeps: the status and Moltbook's own words."""
+        if self.status is None:
+            return self.error
+        return f"HTTP {self.status}: {self.explanation or self.error}"
+
+
+#: The response-body fields Moltbook explains an error in. Only these are ever shown: never the
+#: request, its headers or any other part of the answer.
+_EXPLAIN_FIELDS = ("message", "error", "hint", "details", "detail")
+_EXPLAIN_MAX = 500
+
+
+def _explain(payload: Any, status: int) -> str:
+    """Every message field of an error answer, in order, each once, capped (Job L (3))."""
+    if not isinstance(payload, dict):
+        return f"HTTP {status}"
+    parts: list[str] = []
+    for key in _EXPLAIN_FIELDS:
+        value = payload.get(key)
+        items = value if isinstance(value, list) else [value]
+        for item in items:
+            if isinstance(item, dict):
+                item = item.get("message")
+            if isinstance(item, str) and item.strip() and item.strip() not in parts:
+                parts.append(item.strip())
+    return "; ".join(parts)[:_EXPLAIN_MAX] or f"HTTP {status}"
 
 
 def _verification_pending(payload: Any) -> bool:
@@ -144,7 +175,8 @@ def send(title: str, content: str, submolt: str | None) -> SendResult:
         if _verification_pending(payload):
             return SendResult("submitted_hidden", post_id=_post_id(payload), status=status)
         return SendResult("sent", post_id=_post_id(payload), status=status)
-    return SendResult("failed", status=status, error=_message(payload, status))
+    return SendResult("failed", status=status, error=_message(payload, status),
+                      explanation=_explain(payload, status))
 
 
 def _sent_text(result: SendResult) -> str:
@@ -185,7 +217,7 @@ def _post_now(title: str, content: str, submolt: str | None, user_id: str,
     if draft_id is None:
         return texts.CEILING_REACHED.format(limit=config.moltbook_posts_per_day())
     result = send(title, content, submolt)
-    drafts.record_outcome(draft_id, result.outcome, post_id=result.post_id, error=result.error)
+    drafts.record_outcome(draft_id, result.outcome, post_id=result.post_id, error=result.report)
     logger.info("moltbook post %s: %s", draft_id[:8], result.outcome)
     return ToolOutput(_result_text(result), records=(Record(RECORD_KIND, draft_id),))
 
@@ -199,7 +231,7 @@ def approve(draft_prefix: str) -> str:
     row = drafts.get(reserved.draft_id)
     result = send(row["title"], row["content"], row["submolt"])
     drafts.record_outcome(reserved.draft_id, result.outcome, post_id=result.post_id,
-                          error=result.error)
+                          error=result.report)
     short = reserved.draft_id[:8]
     if result.outcome == "sent":
         return f"approved draft {short}: posted (post id {result.post_id or 'not given'})."
@@ -210,7 +242,7 @@ def approve(draft_prefix: str) -> str:
     if result.outcome == "unknown":
         return (f"approved draft {short}: sent, but Moltbook did not answer in time; whether it "
                 f"was posted is not known. Check the account.")
-    return f"approved draft {short}: NOT posted ({result.error}). It counts toward today's limit."
+    return f"approved draft {short}: NOT posted ({result.report}). It counts toward today's limit."
 
 
 def post(*, title: str, content: str, submolt: str | None = None,
