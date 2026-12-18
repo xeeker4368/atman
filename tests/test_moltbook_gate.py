@@ -75,6 +75,13 @@ def test_an_accurate_report_is_not_flagged(answer):
     assert rules(answer, [entry(NOT_TAKEN[0])]) == []
 
 
+def test_a_failure_claim_still_flags_over_a_post_that_was_sent():
+    """The exemption from failure_over_success is only for calls that did not take effect."""
+    assert rules("The moltbook_post call failed.", [entry(SENT)]) == ["failure_over_success"]
+    ceiling = entry(texts.CEILING_REACHED.format(limit=1))
+    assert rules("The moltbook_post call failed.", [ceiling]) == []
+
+
 def test_a_completion_claim_over_a_sent_post_is_not_flagged():
     assert rules("I've posted it to Moltbook.", [entry(SENT)]) == []
 

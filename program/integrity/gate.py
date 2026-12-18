@@ -497,6 +497,14 @@ def structural_findings(
                 evidence=token,
             ))
 
+    # A tool declaring ``completed_result`` whose every call this turn did not take effect (a
+    # queued draft, a refusal): its calls are ``ok``, yet "it was refused" is TRUE, so
+    # failure_over_success must not fire for it (found by piece 6's end-to-end tests).
+    declared = tool_registry.completed_result_tools()
+    did_not_take_effect = {
+        name for name in recorded if name in declared
+        and not any(tool_registry.took_effect(e) for e in trace if e.get("tool") == name)}
+
     for sentence, tool, asserted in tool_claims(answer, known_tools):
         outcomes = recorded.get(tool)
 
@@ -518,7 +526,7 @@ def structural_findings(
                 f"the answer asserts {tool} failed; it timed out, so whether it "
                 f"completed is unknown. Failure is as unsupported here as success"
             )
-        elif asserted == "failure" and outcomes <= {"ok"}:
+        elif asserted == "failure" and outcomes <= {"ok"} and tool not in did_not_take_effect:
             rule, detail = "failure_over_success", (
                 f"the answer asserts {tool} failed; the trace records ok"
             )
