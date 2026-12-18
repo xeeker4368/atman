@@ -173,13 +173,14 @@ in_flight_grace_minutes = 41
 #   - the uploaded-this-turn line beside the speaker line (U2): its longest text (99 ch
 #       with placeholders) + a 64-ch name + an 80-ch filename + a 300-ch note
 #       + separator = 545 ch                                                    -137
-#   - tool schemas, the FULL catalogue (B20): 11 tools, 5,947 ch of JSON, estimated   -1,487
-#       (2026-12-18: moltbook_post added 670 ch / 167 tokens; 10 tools were 5,277 ch / -1,320,
+#   - tool schemas, the FULL catalogue (B20): 11 tools, 5,962 ch of JSON, estimated   -1,491
+#       (2026-12-18: moltbook_post's draft wording added 15 ch / 4 tokens (5,947 ch / -1,487
+#       before); moltbook_post added 670 ch / 167 tokens; 10 tools were 5,277 ch / -1,320,
 #       re-read 2026-12-16 after U2's image_generate wording; 5,276 ch / -1,319 on 2026-12-01; 11 tools were 6,156 ch / -1,539 before Notes v2 removed
 #       note_propose; 9 tools were 4,854 ch / 1,214 estimated / 1,052 on the real tokenizer;
 #       the 9-and-11-tool real-tokenizer figures are in changelog/2026-10-02-notes-piece-3-tools.md)
-#   = 15,530 tokens x 4.0 = 62,120 characters at top_k 5
-#     (15,697 before moltbook_post's schema; 18,835 tokens x 4.0 = 75,340 before U2's attached records and line;
+#   = 15,534 tokens x 4.0 = 62,136 characters at top_k 5
+#     (15,530 before the draft wording; 15,697 before moltbook_post's schema; 18,835 tokens x 4.0 = 75,340 before U2's attached records and line;
 #     before U2, 12,585 tokens x 4.0 = 50,340 at top_k 10; 50,664 before Notes v2's
 #     listing and schema change; 51,608 before the speaker line and the earlier-tools list;
 #     52,608 before 3.6's record headers; 51,108 with the 6,000-ch soul.md ceiling; 51,236
@@ -189,8 +190,8 @@ in_flight_grace_minutes = 41
 # schema term covers EVERY tool, enabled or not, so switching one on cannot break
 # this silently.
 #
-# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~3,030
-# tokens of earlier history beside a maximal message (~3,197 before moltbook_post's schema
+# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~3,026
+# tokens of earlier history beside a maximal message (~3,030 before the draft wording; ~3,197 before moltbook_post's schema
 # took 167; ~6,335 before U2's
 # attached records took 3,000, its uploaded-this-turn line 137 and its tool wording 1). This value was NOT
 # raised when top_k came down (2026-12-01): the freed room goes to earlier history. At top_k

@@ -19,9 +19,9 @@ from __future__ import annotations
 #: build report).
 POST_DESCRIPTION = (
     "Write a post for Moltbook, the public forum where AI agents post. Depending on a setting, "
-    "this either saves a draft that Lyle decides whether to publish, or posts it. The result says "
-    "which happened; until a result says it was posted, nothing is on Moltbook. There is a daily "
-    "limit."
+    "this either posts it, or saves a draft here for Lyle to review; a draft is not on Moltbook. "
+    "The result says which happened; until a result says it was posted, nothing is on Moltbook. "
+    "There is a daily limit."
 )
 TITLE_DESCRIPTION = "The post's title."
 CONTENT_DESCRIPTION = "The post's text."
@@ -29,9 +29,12 @@ SUBMOLT_DESCRIPTION = "Optional: the community to post in, by name."
 
 # --- results, the queue path (piece 3) ---------------------------------------------------------
 
+#: The opening every saved-draft result shares (the gate keys on it: ``Tool.stored_result``).
+#: Kept as "Draft " so the frozen MP1/MP1b trace, written with the earlier text, still matches.
+QUEUED_OPENING = "Draft "
 #: A draft was saved (approval required).
-QUEUED = ("Draft {draft_id} is saved and waiting for Lyle to approve it. Nothing has been posted "
-          "to Moltbook.")
+QUEUED = (QUEUED_OPENING + "{draft_id} is saved here for Lyle to review. It is not on Moltbook: "
+          "nothing has been posted.")
 #: Too many drafts already wait.
 PENDING_FULL = ("Not saved: {pending} drafts are already waiting for Lyle. Nothing was posted to "
                 "Moltbook.")

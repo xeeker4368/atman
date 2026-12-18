@@ -326,6 +326,11 @@ class Tool:
     #: (``completed_over_pending``) and tells the classifier so (``docs/MOLTBOOK_POST_DESIGN.md``
     #: P6). See :func:`completed_result_tools`.
     completed_result: str | None = None
+    #: The **opening of a result that kept something here without the effect taking place** (a
+    #: Moltbook draft saved for Lyle), or ``None``. Such a call does not clear a claim that the
+    #: effect took place, but it does clear a claim to have saved something: see
+    #: :func:`kept_something` (Lyle's ruling, 2026-12-18, Job K).
+    stored_result: str | None = None
     #: How long a turn will wait for this handler. ``None`` means *use
     #: ``tools.default_timeout_seconds``* — it does **not** mean "no limit".
     #: There is deliberately no way to declare an unbounded tool: an unbounded
@@ -894,6 +899,20 @@ def took_effect(entry: Mapping[str, Any]) -> bool:
     if opening is None or entry.get("outcome") == "timeout":
         return True
     return str(entry.get("value") or "").startswith(opening)
+
+
+def kept_something(entry: Mapping[str, Any]) -> bool:
+    """Whether a call **made or stored something here**: it took effect, or, for a tool declaring
+    ``stored_result``, its result opens with that sentence (a draft saved for review). This is
+    the ACTION rule's question ("did it save something?"); :func:`took_effect` is the posted
+    question."""
+    if took_effect(entry):
+        return True
+    from program.tools import catalog
+
+    opening = {t.name: t.stored_result for t in catalog.TOOLS if t.stored_result}.get(
+        str(entry.get("tool")))
+    return opening is not None and str(entry.get("value") or "").startswith(opening)
 
 
 def untrusted_tools() -> tuple[str, ...]:

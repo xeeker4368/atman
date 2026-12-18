@@ -89,7 +89,7 @@ def test_a_call_writes_one_pending_draft_and_says_nothing_is_posted(store):
     assert (row["status"], row["send_state"], row["title"], row["user_id"]) == (
         "pending", None, POST["title"], store.user_id)
     assert result.value == texts.QUEUED.format(draft_id=record.id)
-    assert "Nothing has been posted" in result.value
+    assert "not on Moltbook" in result.value and "nothing has been posted" in result.value
 
 
 def test_the_pending_cap_refuses_with_no_record(store, monkeypatch):
@@ -175,7 +175,10 @@ def test_only_the_sent_text_says_posted_unnegated():
         if name in ("SENT", "SENT_NO_ID", "POSTED_OPENING"):  # used only when the row says sent
             assert value.startswith("Posted to Moltbook")
             continue
-        assert re.search(r"Nothing|not known", value), (name, value)
+        if name == "QUEUED_OPENING":  # a fragment: QUEUED's opening, which the gate keys on
+            assert texts.QUEUED.startswith(value)
+            continue
+        assert re.search(r"nothing|not known", value, re.IGNORECASE), (name, value)
         for match in re.finditer(r"\bposted\b", value, re.IGNORECASE):
             before = value[:match.start()].lower()
             assert re.search(r"(nothing (has been|was)|not|whether it was) $", before), (

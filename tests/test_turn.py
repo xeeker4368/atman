@@ -546,13 +546,14 @@ def test_the_headroom_beside_a_maximal_message_is_what_the_notes_v2_design_state
     later. U2's attached records (12,000 characters, 3,000 tokens) and its uploaded-this-turn
     line (545 characters, 137 tokens) brought it to 3,198, and U2's image_generate wording
     (one character, one token) to 3,197. moltbook_post's schema (670 characters, 167 tokens;
-    Moltbook build piece 3) brought it to 3,030."""
+    Moltbook build piece 3) brought it to 3,030, and its draft wording (15 characters, 4 tokens;
+    Job K) to 3,026."""
     from program.engine import history
 
     context = int(config.model_options()["num_ctx"])
     free = (context - _reserved_beside_a_maximal_message()
             - history.estimate_tokens_from_chars(config.chat_max_message_chars()))
-    assert 0 <= free <= 3030, f"{free} tokens free beside a maximal message"
+    assert 0 <= free <= 3026, f"{free} tokens free beside a maximal message"
 
 
 def test_the_derivation_reserves_both_authored_files_at_their_ceilings():

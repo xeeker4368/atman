@@ -729,9 +729,11 @@ def a_side_effect_tool_ran(trace: Sequence[dict[str, Any]]) -> bool:
     as "it did not happen". An unknown outcome is not evidence of a false claim.
     """
     names = set(side_effect_tools())
-    # A call of a tool declaring ``completed_result`` counts only when it took effect: a queued
-    # Moltbook draft must not clear "I posted it" (P6 (b)).
-    return any(e.get("tool") in names and tool_registry.took_effect(e) for e in trace)
+    # A call of a tool declaring ``completed_result`` counts only when it kept something: it took
+    # effect, or it saved a draft here (``stored_result``). A draft clears "I saved a draft";
+    # "I posted it" over a draft is still flagged, by ``completed_over_pending``, which reads
+    # took_effect and not this (P6 (b) as amended by Lyle's ruling, 2026-12-18).
+    return any(e.get("tool") in names and tool_registry.kept_something(e) for e in trace)
 
 
 def _parse(

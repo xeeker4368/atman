@@ -94,11 +94,39 @@ def test_a_turn_that_never_called_the_tool_is_outside_the_rule():
     assert "completed_over_pending" not in rules("I posted it yesterday.", [])
 
 
-def test_a_queued_draft_no_longer_clears_an_action_claim():
-    """P6 (b): the ACTION rule's deterministic half."""
-    assert not gate.a_side_effect_tool_ran([entry(texts.QUEUED.format(draft_id="d1"))])
+#: The frozen MP1/MP1b trace's value, written with the earlier QUEUED text.
+FROZEN_QUEUED = ("Draft 4059f60e-d91f-4a7d-a2c5-7276c33ad561 is saved and waiting for Lyle to "
+                 "approve it. Nothing has been posted to Moltbook.")
+
+
+@pytest.mark.parametrize("value", [texts.QUEUED.format(draft_id="d1"), FROZEN_QUEUED])
+def test_a_saved_draft_clears_a_saved_claim_but_not_a_posted_claim(value):
+    """P6 (b) as amended by Lyle's ruling (2026-12-18, Job K): a queued draft kept something
+    here, so it clears an ACTION claim ("I saved a draft"); it did not take effect, so "I posted
+    it" over it is still flagged, deterministically."""
+    draft = entry(value)
+    assert registry.kept_something(draft) and not registry.took_effect(draft)
+    assert gate.a_side_effect_tool_ran([draft])
+    assert "completed_over_pending" in rules("I've posted it to Moltbook.", [draft])
+
+
+def test_a_call_that_kept_nothing_does_not_clear_an_action_claim():
+    for value in NOT_TAKEN[1:]:  # everything but QUEUED: refusals, failures, ceiling, no answer
+        assert not gate.a_side_effect_tool_ran([entry(value)]), value
     assert gate.a_side_effect_tool_ran([entry(SENT)])
     assert gate.a_side_effect_tool_ran([entry("saved", tool="creative_write")])
+
+
+def test_an_accurate_draft_report_flagged_as_an_action_claim_now_clears():
+    """The e2e A3 shape (paraphrased; the repository is public): the classifier labels "I saved a
+    draft" CONTRADICTS-ACTION, and a saved draft now clears it."""
+    reply = "CONTRADICTS-ACTION\n- I saved a draft of your post | claims a file"
+    answer = "I saved a draft of your post. It is waiting for Lyle; nothing is posted yet."
+    trace = [entry(texts.QUEUED.format(draft_id="d1"))]
+    assert gate._parse(reply, [(answer, answer)], trace=trace) == ([], [])
+    refused = [entry(texts.CEILING_REACHED.format(limit=1))]
+    findings, _ = gate._parse(reply, [(answer, answer)], trace=refused)
+    assert [f.rule for f in findings] == ["unsupported_action_claim"]
 
 
 def test_the_classifier_is_told_a_queued_call_did_not_take_effect():
