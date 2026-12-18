@@ -98,6 +98,8 @@ _FALLBACK: dict[str, Any] = {
         "approval_required": True,
         "posts_per_day": 1,
         "max_pending": 3,
+        # Where a post with no submolt goes (Job L: Moltbook requires one).
+        "default_submolt": "general",
     },
     "notes": {
         "enabled": False,
@@ -210,6 +212,7 @@ _ENV_MAP: dict[str, tuple[str, str, str]] = {
     "ANAM_MOLTBOOK_APPROVAL_REQUIRED": ("moltbook", "approval_required", "bool"),
     "ANAM_MOLTBOOK_POSTS_PER_DAY": ("moltbook", "posts_per_day", "int"),
     "ANAM_MOLTBOOK_MAX_PENDING": ("moltbook", "max_pending", "int"),
+    "ANAM_MOLTBOOK_DEFAULT_SUBMOLT": ("moltbook", "default_submolt", "str"),
     "ANAM_NOTES_ENABLED": ("notes", "enabled", "bool"),
     "ANAM_WEB_FETCH_TOTAL_TIMEOUT_SECONDS": (
         "web_fetch", "total_timeout_seconds", "float",
@@ -1195,6 +1198,21 @@ def moltbook_max_pending() -> int:
     value = int(get("moltbook", "max_pending", 3))
     if value < 1:
         raise ConfigError(f"moltbook.max_pending is {value}; it must be at least 1.")
+    return value
+
+
+def moltbook_default_submolt() -> str:
+    """The submolt a post goes to when the entity named none (``"general"`` by default).
+
+    Moltbook's ``POST /posts`` requires a submolt (its ``skill.md``, read 2026-12-18); the first
+    live approve of a draft with none was refused with HTTP 400. Bootstrap-only. Must not be
+    blank: a blank name would send the same refused request."""
+    value = str(get("moltbook", "default_submolt", "general") or "").strip()
+    if not value:
+        raise ConfigError(
+            "moltbook.default_submolt is blank; it must name a submolt (the default is "
+            "'general'). Moltbook refuses a post with no submolt."
+        )
     return value
 
 

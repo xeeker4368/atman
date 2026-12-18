@@ -49,11 +49,12 @@ RECORD_KIND = "moltbook_draft"
 
 # --- the send (P2): the ONLY reader of the key -------------------------------------------------
 #
-# The request's shape is NOT measured (P0): no posting call has ever been made. This assumes
-# POST {base_url}/posts with a JSON body of title, content and (when given) submolt, and an id at
-# payload["post"]["id"] or payload["id"]. The first live call, Lyle's approved test post, measures
-# it. The read client's protections are kept: the pinned host (config.moltbook_base_url), no proxy
-# from the environment, no redirect followed, nothing about the request logged.
+# The request's shape: POST {base_url}/posts with a JSON body of title, content and submolt_name,
+# per Moltbook's skill.md (read 2026-12-18; Job L), which says submolt_name is REQUIRED (submolt is
+# an alias) and the id comes back at payload["post"]["id"]. The first live approve, of a draft with
+# no submolt, got HTTP 400, so a draft without one goes to ``moltbook.default_submolt``. The read
+# client's protections are kept: the pinned host (config.moltbook_base_url), no proxy from the
+# environment, no redirect followed, nothing about the request logged.
 
 #: The path a post is sent to, under ``moltbook.base_url``. UNMEASURED (P0).
 POST_PATH = "/posts"
@@ -86,12 +87,14 @@ def send(title: str, content: str, submolt: str | None) -> SendResult:
     Never raises for a transport outcome, and never retries: a 429 is a failed send naming the
     wait (M4). Nothing about the request (its headers, the key) is logged or put in an error."""
     try:
+        submolt_name = submolt or config.moltbook_default_submolt()
+    except config.ConfigError:
+        return SendResult("failed", error="moltbook.default_submolt is blank")
+    try:
         key = config.moltbook_api_key()
     except config.ConfigError:
         return SendResult("failed", error="the Moltbook key is not set")
-    body = {"title": title, "content": content}
-    if submolt:
-        body["submolt"] = submolt
+    body = {"title": title, "content": content, "submolt_name": submolt_name}
     wait = config.moltbook_timeout_seconds()
     session = requests.Session()
     session.trust_env = False

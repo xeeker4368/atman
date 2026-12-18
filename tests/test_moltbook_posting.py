@@ -159,7 +159,8 @@ def test_a_send_carries_the_key_only_in_its_header_to_the_pinned_host(stub):
     [request] = stub.requests
     assert request["url"] == "https://www.moltbook.com/api/v1/posts"
     assert request["headers"]["Authorization"] == f"Bearer {SENTINEL}"
-    assert request["json"] == {"title": "T", "content": "C", "submolt": "general"}
+    # skill.md names the field submolt_name (Job L).
+    assert request["json"] == {"title": "T", "content": "C", "submolt_name": "general"}
     assert request["allow_redirects"] is False and request["trust_env"] is False
     assert SENTINEL not in json.dumps(request["json"])
 
@@ -351,3 +352,41 @@ def test_through_the_loop_a_turn_with_no_read_posts(stub, lyle, approval_off, mo
     post = next(e for e in result.trace if e.get("tool") == "moltbook_post")
     assert post["value"] == texts.SENT.format(post_id="post-0001")
     assert len(stub.requests) == 1
+
+
+# --- Job L: the first live approve (no submolt; verification pending; Moltbook's own message) ---
+
+
+def test_a_draft_with_no_submolt_is_sent_to_the_default(stub, lyle):
+    draft_id = _call(lyle).records[0].id
+    assert drafts.get(draft_id)["submolt"] is None
+    assert command.main(["approve", draft_id]) == 0
+    [request] = stub.requests
+    assert request["json"]["submolt_name"] == "general"
+    assert "submolt" not in request["json"]
+    assert drafts.get(draft_id)["submolt"] is None, "the row keeps the entity's own words"
+
+
+def test_a_named_submolt_wins_and_the_default_is_configurable(stub, monkeypatch):
+    moltbook_post.send("T", "C", "ferns")
+    monkeypatch.setenv("ANAM_MOLTBOOK_DEFAULT_SUBMOLT", "garden")
+    config.reload()
+    moltbook_post.send("T", "C", None)
+    assert [r["json"]["submolt_name"] for r in stub.requests] == ["ferns", "garden"]
+
+
+def test_the_default_submolt_ships_as_general_and_a_blank_one_sends_nothing(stub, monkeypatch):
+    assert config.moltbook_default_submolt() == "general"
+    monkeypatch.setenv("ANAM_MOLTBOOK_DEFAULT_SUBMOLT", "  ")
+    config.reload()
+    with pytest.raises(config.ConfigError, match="default_submolt is blank"):
+        config.moltbook_default_submolt()
+    result = moltbook_post.send("T", "C", None)
+    assert result.outcome == "failed" and stub.requests == []
+
+
+def test_the_review_names_where_a_post_with_no_submolt_goes(stub, lyle, capsys):
+    draft_id = _call(lyle).records[0].id
+    assert command.main(["review", draft_id]) == 0
+    assert "submolt: (none given; it is sent to 'general')" in capsys.readouterr().out
+

@@ -88,6 +88,13 @@ def _untrusted(trace_raw: str | None) -> str:
     return "WARNING: that turn read text written OUTSIDE the household: " + ", ".join(read)
 
 
+def _default_submolt_note() -> str:
+    try:
+        return f"(none given; it is sent to {config.moltbook_default_submolt()!r})"
+    except config.ConfigError as exc:
+        return f"(none given; {exc})"
+
+
 def render_draft(row) -> str:
     source = drafts.source_turn(row["id"])
     out = [f"DRAFT {row['id']}",
@@ -107,7 +114,7 @@ def render_draft(row) -> str:
                 f"  the gate on that reply (a noisy aid, not a control): "
                 f"{_verdict(source['integrity_check'])}"]
     out += ["", "THE POST",
-            f"  submolt: {row['submolt'] or '(none given)'}",
+            f"  submolt: {row['submolt'] or _default_submolt_note()}",
             f"  title: {row['title']}",
             "  content:"]
     out += [f"    {line}" for line in row["content"].splitlines() or [""]]

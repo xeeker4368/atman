@@ -594,6 +594,12 @@ posts_per_day = 1
 # Most drafts waiting for Lyle at once; past it the tool refuses and says so. JUDGMENT VALUE.
 max_pending = 3
 
+# The submolt a post is sent to when the entity named none. Moltbook's POST /posts requires one
+# (its skill.md, read 2026-12-18: `submolt_name`, with `submolt` accepted as an alias); the first
+# live approve of a draft with none was refused with HTTP 400. The draft row keeps the entity's own
+# words (no submolt); only the request carries this. Must not be blank (the accessor raises).
+default_submolt = "general"
+
 [notes]
 # Notes (Phase 5). Design: docs/NOTES_DESIGN.md; build plan: docs/NOTES_BUILD_PLAN.md.
 # Every key here is bootstrap-only (restart to change), like [moltbook].
