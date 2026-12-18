@@ -29,8 +29,10 @@ import requests
 
 from program import config
 from program.attribution import AttributionContext
+from program.engine import ollama
 from program.memory import moltbook_drafts as drafts
 from program.settings.permissions import Actor
+from program.tools import moltbook_solver as solver
 from program.tools import moltbook_texts as texts
 from program.tools.moltbook import CAPABILITY, _message, _retry_after
 from program.tools.registry import (
@@ -306,6 +308,97 @@ def _result_text(result: SendResult) -> str:
     return texts.NOT_SENT.format(reason=result.error)
 
 
+# --- answering a challenge (Job M (3) to (5); P12) --------------------------------------------
+
+#: Each verify result's clause in the model's text, in this build's own words.
+_WHY = {"wrong": texts.WHY_WRONG, "expired": texts.WHY_EXPIRED,
+        "invalid_code": texts.WHY_REJECTED, "already_used": texts.WHY_REJECTED,
+        "rate_limited": texts.WHY_REJECTED, "rejected": texts.WHY_REJECTED,
+        "not_sent": texts.WHY_NOT_SENT}
+
+
+@dataclass(frozen=True)
+class Settled:
+    """A send's final state after any challenge: what the row records, what the model is told
+    and what Lyle is told. Never holds the challenge text."""
+
+    outcome: str
+    post_id: str | None
+    error: str | None
+    verification: drafts.Verification | None
+    model_text: str
+    lyle_note: str = ""
+
+
+def _without(text: str | None, challenge: Challenge) -> str | None:
+    """Moltbook's words with the challenge text taken out, should an error ever quote it."""
+    if text and challenge.text.strip() and challenge.text.strip() in text:
+        return text.replace(challenge.text.strip(), "[challenge text removed]")
+    return text
+
+
+def _hidden(result: SendResult, verification: drafts.Verification, why: str,
+            note: str) -> Settled:
+    error = f"verification {verification.result}: {verification.detail or '-'}"
+    return Settled("submitted_hidden", result.post_id, error, verification,
+                   _hidden_text(result.post_id, why), note)
+
+
+def settle(result: SendResult) -> Settled:
+    """Answer a ``submitted_hidden`` send's challenge, **once**, unless answering is stopped.
+
+    * no challenge in the answer: ``no_challenge``; stopped (:data:`drafts.VERIFY_STOP_AFTER`
+      failures in a row): ``stopped``, nothing attempted;
+    * otherwise the solver reads it; when its readings do not agree: ``unsolved``, nothing
+      submitted; else one :func:`verify` call, never retried.
+
+    Every end but ``published`` counts as a failure: nothing here will answer that challenge again,
+    so Moltbook will count it as failed when it expires (P12)."""
+    if result.outcome != "submitted_hidden":
+        return Settled(result.outcome, result.post_id, result.report, None, _result_text(result))
+    challenge = result.challenge
+    if challenge is None:
+        return _hidden(result, drafts.Verification(
+            "no_challenge", detail="the create answer carried no challenge"),
+            texts.WHY_NO_CHALLENGE, "Moltbook's answer carried no challenge to answer")
+    failures = drafts.consecutive_verification_failures()
+    if failures >= drafts.VERIFY_STOP_AFTER:
+        return _hidden(result, drafts.Verification(
+            "stopped", detail=f"not answered: {failures} failed challenges in a row"),
+            texts.WHY_STOPPED, f"answering is stopped after {failures} failed challenges in a "
+                               f"row; this challenge will expire unanswered and counts too. "
+                               f"`reset-verify` resumes answering")
+    solution = solver.solve(challenge.text)
+    if solution.answer is None:
+        return _hidden(result, drafts.Verification("unsolved", detail=solution.reason),
+                       texts.WHY_UNSOLVED, f"the challenge was not answered ({solution.reason}); "
+                                           f"it will expire, which counts as a failure")
+    answered = verify(challenge.code, solution.answer)
+    said = _without(answered.explanation, challenge)
+    if answered.result == "published":
+        post_id = answered.post_id or result.post_id
+        return Settled("sent", post_id, None,
+                       drafts.Verification("published", status=answered.status),
+                       _sent_text(SendResult("sent", post_id=post_id)),
+                       "its verification challenge was answered and accepted")
+    verification = drafts.Verification(answered.result, status=answered.status, detail=said)
+    if answered.result == "no_answer":
+        error = f"verification no_answer: {said or '-'}"
+        return Settled("submitted_hidden", result.post_id, error, verification,
+                       texts.VERIFY_NO_ANSWER.format(post_id=result.post_id or "(id not given)"),
+                       "the answer was sent but Moltbook did not reply in time; whether it is "
+                       "visible is not known")
+    return _hidden(result, verification, _WHY[answered.result],
+                   f"the answer was not accepted (verification {answered.result}: {said or '-'})")
+
+
+def _record(draft_id: str, settled: Settled) -> None:
+    drafts.record_outcome(draft_id, settled.outcome, post_id=settled.post_id,
+                          error=settled.error, verification=settled.verification)
+    logger.info("moltbook post %s: %s%s", draft_id[:8], settled.outcome,
+                f" (verification {settled.verification.result})" if settled.verification else "")
+
+
 # --- the tool ----------------------------------------------------------------------------------
 
 
@@ -323,29 +416,42 @@ def _post_now(title: str, content: str, submolt: str | None, user_id: str,
                                         user_id=user_id)
     if draft_id is None:
         return texts.CEILING_REACHED.format(limit=config.moltbook_posts_per_day())
-    result = send(title, content, submolt)
-    drafts.record_outcome(draft_id, result.outcome, post_id=result.post_id, error=result.report)
-    logger.info("moltbook post %s: %s", draft_id[:8], result.outcome)
-    return ToolOutput(_result_text(result), records=(Record(RECORD_KIND, draft_id),))
+    settled = settle(send(title, content, submolt))
+    _record(draft_id, settled)
+    return ToolOutput(settled.model_text, records=(Record(RECORD_KIND, draft_id),))
 
 
 def approve(draft_prefix: str) -> str:
     """Lyle's ``scripts.moltbook approve``: approve and reserve in one act, then send and record.
-    Lyle is directly driving, so no ``allow_*`` flag is involved (#4). Returns what to print."""
+    Lyle is directly driving, so no ``allow_*`` flag is involved (#4). Returns what to print.
+
+    **The local model must be reachable** (Job M): Moltbook may set a challenge that has to be
+    answered within five minutes, and the solver runs on Ollama. When Ollama does not answer,
+    nothing is approved or sent and the draft stays pending. (Should it stop answering between this
+    check and the challenge, the challenge is ``unsolved`` and the post stays hidden.)"""
+    if not ollama.is_available():
+        return ("not approved: the local model (Ollama) is not reachable, and Moltbook may set a "
+                "verification challenge that must be answered within 5 minutes. Nothing was sent; "
+                "the draft stays pending.")
     reserved = drafts.approve_and_reserve(draft_prefix)
     if not reserved.ok:
         return f"not approved: {reserved.reason}. Nothing was sent."
     row = drafts.get(reserved.draft_id)
     result = send(row["title"], row["content"], row["submolt"])
-    drafts.record_outcome(reserved.draft_id, result.outcome, post_id=result.post_id,
-                          error=result.report)
+    settled = settle(result)
+    _record(reserved.draft_id, settled)
     short = reserved.draft_id[:8]
-    if result.outcome == "sent":
-        return f"approved draft {short}: posted (post id {result.post_id or 'not given'})."
-    if result.outcome == "submitted_hidden":
-        return (f"approved draft {short}: sent, but NOT visible: Moltbook is holding post "
-                f"{result.post_id or '(no id given)'} hidden until its verification challenge is "
-                f"answered, and nothing here answers it. It counts toward today's limit.")
+    if settled.outcome == "sent":
+        after = f" after {settled.lyle_note}" if settled.verification else ""
+        return (f"approved draft {short}: posted (post id {settled.post_id or 'not given'})"
+                f"{after}.")
+    if settled.outcome == "submitted_hidden":
+        head = "NOT confirmed" if settled.verification and (
+            settled.verification.result == "no_answer") else "NOT visible"
+        return (f"approved draft {short}: sent, but {head}: Moltbook is holding post "
+                f"{settled.post_id or '(no id given)'} hidden for a verification challenge, and "
+                f"{settled.lyle_note}. It counts toward today's limit. "
+                f"Failed challenges in a row: {drafts.consecutive_verification_failures()}.")
     if result.outcome == "unknown":
         return (f"approved draft {short}: sent, but Moltbook did not answer in time; whether it "
                 f"was posted is not known. Check the account.")
@@ -392,7 +498,8 @@ MOLTBOOK_POST = Tool(
     # A queued draft kept something here, so it clears "I saved a draft" (not "I posted it").
     stored_result=texts.QUEUED_OPENING,
     enabled=config.moltbook_posting_enabled,
-    # Above moltbook.timeout_seconds (10 s), so a stalled send reports Moltbook's own error, and
-    # under agent.tool_budget_seconds (the read tools' rule, M3).
-    timeout_seconds=15.0,
+    # Job M: a send (moltbook.timeout_seconds, 10 s), two solver readings
+    # (moltbook.solver_timeout_seconds, 25 s each) and one verify call (10 s) is 70 s at worst, so
+    # 75 s; under agent.tool_budget_seconds (120 s; tested). Was 15 s before verification.
+    timeout_seconds=75.0,
 )

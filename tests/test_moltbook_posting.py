@@ -18,6 +18,7 @@ import pytest
 import requests
 
 from program import config
+from program.engine import ollama
 from program.memory import db
 from program.memory import moltbook_drafts as drafts
 from program.settings.permissions import Actor, Role
@@ -50,6 +51,11 @@ class StubSession:
 
     requests: list[dict] = []
     answers: list = []
+    #: Job M: the local model, stubbed. ``model_replies`` answers solver calls in order; a call
+    #: with nothing queued fails the test. ``model_calls`` records every request.
+    model_replies: list = []
+    model_calls: list = []
+    ollama_up = True
 
     def __init__(self):
         self.trust_env = True
@@ -70,6 +76,16 @@ class StubSession:
         pass
 
 
+def _stub_model(messages, *, model=None, options=None, tools=None, timeout=None):
+    StubSession.model_calls.append({"messages": messages, "tools": tools, "options": options})
+    if not StubSession.model_replies:
+        raise AssertionError("an unexpected model call")
+    reply = StubSession.model_replies.pop(0)
+    if isinstance(reply, Exception):
+        raise reply
+    return {"message": {"role": "assistant", "content": reply}}
+
+
 @pytest.fixture
 def stub(isolated_data_dir, monkeypatch):
     monkeypatch.setenv("ANAM_MOLTBOOK_ENABLED", "true")
@@ -79,7 +95,10 @@ def stub(isolated_data_dir, monkeypatch):
     registry.reset_default_registry()
     db.init_databases()
     StubSession.requests, StubSession.answers = [], []
+    StubSession.model_replies, StubSession.model_calls, StubSession.ollama_up = [], [], True
     monkeypatch.setattr(moltbook_post.requests, "Session", StubSession)
+    monkeypatch.setattr(ollama, "is_available", lambda: StubSession.ollama_up)
+    monkeypatch.setattr(ollama, "chat", _stub_model)
     monkeypatch.setattr(moltbook.requests, "Session", StubSession)
     yield StubSession
     registry.reset_default_registry()
@@ -428,6 +447,9 @@ def test_an_approved_hidden_post_is_recorded_counted_and_logged(stub, lyle, caps
     caplog.set_level(logging.DEBUG)
     first, second = _call(lyle).records[0].id, _call(lyle).records[0].id
     stub.answers = [StubResponse(201, payload)]
+    # Since Job M the solver reads a challenge; disagreeing readings leave it unanswered.
+    stub.model_replies = ['{"a": 20, "op": "-", "b": 5}', '{"a": 20, "op": "+", "b": 5}']
+    expected = "unsolved" if payload is HIDDEN_ANSWERS[0] else "no_challenge"
     assert command.main(["approve", first]) == 1
     out = capsys.readouterr().out
     assert "NOT visible" in out and "posted (" not in out and "post-0002" in out
@@ -442,7 +464,7 @@ def test_an_approved_hidden_post_is_recorded_counted_and_logged(stub, lyle, caps
     # The audit: the approval row as for every send, then one row for the hidden outcome.
     log = _log()
     assert [r["decision"] for r in log] == ["approved", "submitted_hidden"]
-    assert json.loads(log[1]["detail"]) == {"post_id": "post-0002", "verification": "pending"}
+    assert json.loads(log[1]["detail"]) == {"post_id": "post-0002", "verification": expected}
     assert log[1]["subject_id"] == first
     with db.connection() as conn:
         everything = json.dumps([dict(r) for r in conn.execute("SELECT * FROM moltbook_drafts")]
@@ -456,9 +478,10 @@ def test_with_approval_off_a_hidden_post_says_so_and_did_not_take_effect(stub, l
                                                                           approval_off):
     from program.integrity import gate
     stub.answers = [StubResponse(201, HIDDEN_ANSWERS[0])]
+    stub.model_replies = ['{"a": 20, "op": "-", "b": 5}', '{"a": 20, "op": "+", "b": 5}']
     result = _call(lyle)
     assert result.value == texts.SUBMITTED_HIDDEN.format(post_id="post-0002",
-                                                         why=texts.WHY_NO_CHALLENGE)
+                                                         why=texts.WHY_UNSOLVED)
     assert CHALLENGE not in result.value
     entry = json.loads(json.dumps(result.to_trace_entry(), default=str))
     assert not registry.took_effect(entry) and not registry.kept_something(entry)

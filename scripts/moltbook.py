@@ -177,7 +177,7 @@ def run(args) -> int:
     if args.command == "approve":
         message = moltbook_post.approve(args.draft_id)
         print(message)
-        failed = "NOT posted" in message or "NOT visible" in message
+        failed = any(word in message for word in ("NOT posted", "NOT visible", "NOT confirmed"))
         return 0 if message.startswith("approved") and not failed else 1
     if args.command == "reject":
         draft_id = drafts.reject(args.draft_id, args.reason)
