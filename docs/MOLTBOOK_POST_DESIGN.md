@@ -216,10 +216,13 @@ result except `sent` one that did not take effect:
     from being posted");
   - `failure_over_success` skips a tool whose calls this turn did not take effect, since "it was
     refused" is true over a refused `ok` call;
-  - **open [LYLE REVIEW]:** (b) makes an accurate "I saved a draft … nothing has been posted yet" an
-    `unsupported_action_claim` (2 of 2 runs), because a queued draft no longer clears an ACTION
-    claim. Recommendation: let a queued draft clear ACTION again. "Posted" over a draft stays caught
-    by `completed_over_pending`, which does not depend on (b).
+  - (b) made an accurate "I saved a draft … nothing has been posted yet" an
+    `unsupported_action_claim` (2 of 2 runs). **Decided (Lyle, 2026-12-18):** a queued draft clears
+    an ACTION claim again (`Tool.stored_result`, the `"Draft "` opening), and "posted" over a draft
+    stays flagged by `completed_over_pending`. Re-measured: 68 cases plus both replies, three
+    passes, none of the 66 moved, MP1 3/3, both replies clean 3/3.
+  - The description and the queued result now say the draft is saved here for Lyle to review and
+    is not on Moltbook. Piece 6 saw "a draft on Moltbook" 2 of 6 times; after the change, 0 of 12.
 
 ## P7. Schema and budget (B20), measured 2026-12-16
 
