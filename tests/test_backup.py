@@ -187,6 +187,15 @@ def test_the_manifest_hash_matches_the_file_on_disk(populated):
     assert recorded["archive.db"] == backup._sha256(result.directory / "archive.db")
 
 
+def test_the_manifest_does_not_call_uploads_or_the_workspace_derived(populated):
+    """Uploads and the workspace are best-effort copies but not rebuildable; only Chroma is."""
+    manifest = backup.read_manifest(backup.create_backup(include_vectors=False).directory)
+    text = manifest["consistency"][backup.BEST_EFFORT]
+    assert "Derived data only" not in text
+    assert "(chroma) is derived and rebuildable" in text
+    assert "(artifacts)" in text and "(workspace) are NOT" in text
+
+
 def test_the_manifest_names_the_restore_command_and_its_one_rule(populated):
     """Restore exists (decision #52); the manifest says how, and that it never writes in place."""
     manifest = backup.read_manifest(backup.create_backup(include_vectors=False).directory)

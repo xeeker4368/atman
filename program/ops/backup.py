@@ -462,8 +462,12 @@ def _write_manifest(result: BackupResult) -> None:
                 "databases. The archive/working pair cannot be mutually skewed."
             ),
             BEST_EFFORT: (
-                "Plain directory copy. Derived data only, rebuildable from the "
-                "transactionally captured chunks table."
+                "Plain directory copy, not taken under the databases' read lock. "
+                "The vector store (chroma) is derived and rebuildable from the "
+                "transactionally captured chunks table. The uploaded files "
+                "(artifacts) and the entity's own output (workspace) are NOT "
+                "rebuildable: they exist nowhere else, and each artifacts row's "
+                "sha256 shows a missing or different file."
             ),
         },
         "restore": (
