@@ -600,6 +600,12 @@ max_pending = 3
 # words (no submolt); only the request carries this. Must not be blank (the accessor raises).
 default_submolt = "general"
 
+# Ceiling on ONE local-model reading of a Moltbook verification challenge (Job M, decision #62).
+# JUDGMENT VALUE: above the worst measured classifier call (21.5 s cold from disk). Two readings,
+# the send (timeout_seconds) and the verify call must fit moltbook_post's tool timeout of 75 s:
+# 10 + 25 + 25 + 10 = 70. At most 30 (the accessor raises otherwise).
+solver_timeout_seconds = 25.0
+
 [notes]
 # Notes (Phase 5). Design: docs/NOTES_DESIGN.md; build plan: docs/NOTES_BUILD_PLAN.md.
 # Every key here is bootstrap-only (restart to change), like [moltbook].

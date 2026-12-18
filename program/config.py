@@ -100,6 +100,8 @@ _FALLBACK: dict[str, Any] = {
         "max_pending": 3,
         # Where a post with no submolt goes (Job L: Moltbook requires one).
         "default_submolt": "general",
+        # Job M: one reading of a verification challenge by the local model.
+        "solver_timeout_seconds": 25.0,
     },
     "notes": {
         "enabled": False,
@@ -213,6 +215,7 @@ _ENV_MAP: dict[str, tuple[str, str, str]] = {
     "ANAM_MOLTBOOK_POSTS_PER_DAY": ("moltbook", "posts_per_day", "int"),
     "ANAM_MOLTBOOK_MAX_PENDING": ("moltbook", "max_pending", "int"),
     "ANAM_MOLTBOOK_DEFAULT_SUBMOLT": ("moltbook", "default_submolt", "str"),
+    "ANAM_MOLTBOOK_SOLVER_TIMEOUT_SECONDS": ("moltbook", "solver_timeout_seconds", "float"),
     "ANAM_NOTES_ENABLED": ("notes", "enabled", "bool"),
     "ANAM_WEB_FETCH_TOTAL_TIMEOUT_SECONDS": (
         "web_fetch", "total_timeout_seconds", "float",
@@ -1212,6 +1215,22 @@ def moltbook_default_submolt() -> str:
         raise ConfigError(
             "moltbook.default_submolt is blank; it must name a submolt (the default is "
             "'general'). Moltbook refuses a post with no submolt."
+        )
+    return value
+
+
+def moltbook_solver_timeout_seconds() -> float:
+    """Ceiling on ONE local-model reading of a verification challenge (Job M). Bootstrap-only.
+
+    JUDGMENT VALUE: above the worst measured classifier call, 21.5 s cold from disk
+    (``integrity.classifier_timeout_seconds``). Two readings, a send and a verify must fit inside
+    ``moltbook_post``'s tool timeout (75 s; tested), which must fit inside
+    ``agent.tool_budget_seconds``."""
+    value = float(get("moltbook", "solver_timeout_seconds", 25.0))
+    if not 0 < value <= 30:
+        raise ConfigError(
+            f"moltbook.solver_timeout_seconds is {value}; it must be above 0 and at most 30, or "
+            f"two readings no longer fit the posting tool's timeout."
         )
     return value
 
