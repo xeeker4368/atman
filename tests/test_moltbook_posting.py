@@ -122,16 +122,20 @@ def _calls_to(name: str, source: str) -> list[str]:
     return hits
 
 
-def test_only_send_reads_the_key_across_program_and_scripts():
+def test_only_send_and_verify_read_the_key_across_program_and_scripts():
+    """Exactly two readers, both in this module: ``send`` (a post) and, since Job M, ``verify``
+    (the answer to a verification challenge, which needs the same Bearer key). Widened
+    deliberately, by name: a third reader anywhere, or a read outside these two, fails here."""
     found = {}
     for folder in ("program", "scripts"):
         for path in sorted((REPO / folder).rglob("*.py")):
             hits = _calls_to("moltbook_api_key", path.read_text(encoding="utf-8"))
             if hits:
                 found[str(path.relative_to(REPO))] = hits
-    assert found == {"program/tools/moltbook_post.py": ["config.moltbook_api_key()"]}
-    inside = _calls_to("moltbook_api_key", inspect.getsource(moltbook_post.send))
-    assert inside == ["config.moltbook_api_key()"], "the call is not inside send()"
+    assert found == {"program/tools/moltbook_post.py": ["config.moltbook_api_key()"] * 2}
+    for reader in (moltbook_post.send, moltbook_post.verify):
+        inside = _calls_to("moltbook_api_key", inspect.getsource(reader))
+        assert inside == ["config.moltbook_api_key()"], f"the call is not inside {reader.__name__}"
 
 
 def test_the_read_module_still_never_reads_the_key():

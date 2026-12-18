@@ -22,7 +22,7 @@ Every string the model sees is in ``program/tools/moltbook_texts.py``.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 import requests
@@ -63,6 +63,29 @@ POST_PATH = "/posts"
 
 
 @dataclass(frozen=True)
+class Challenge:
+    """A verification challenge from a create answer (skill.md). ``text`` is untrusted external
+    text: it goes only to the solver and is never stored, logged, traced or returned (Job M)."""
+
+    code: str = field(repr=False)
+    text: str = field(repr=False)
+
+
+def _challenge(payload: Any) -> Challenge | None:
+    """The challenge's code and text, from ``verification`` on the answer or on its ``post``."""
+    if not isinstance(payload, dict):
+        return None
+    post = payload.get("post")
+    for part in (post if isinstance(post, dict) else {}, payload):
+        found = part.get("verification")
+        if isinstance(found, dict):
+            code, text = found.get("verification_code"), found.get("challenge_text")
+            if isinstance(code, str) and code.strip() and isinstance(text, str) and text.strip():
+                return Challenge(code.strip(), text)
+    return None
+
+
+@dataclass(frozen=True)
 class SendResult:
     """``outcome`` is ``sent``, ``submitted_hidden`` (accepted, but held hidden until a
     verification challenge is answered), ``failed`` or ``unknown`` (a timeout: entered, outcome
@@ -74,6 +97,10 @@ class SendResult:
     error: str | None = None
     status: int | None = None
     explanation: str | None = None
+    #: The verification challenge of a ``submitted_hidden`` answer, when it carried one. Held in
+    #: memory only, for :func:`moltbook_solver.solve`; kept out of ``repr`` so a log or an
+    #: assertion message can never print it (Job M).
+    challenge: Challenge | None = field(default=None, repr=False, compare=False)
 
     @property
     def report(self) -> str | None:
@@ -106,13 +133,15 @@ def _explain(payload: Any, status: int) -> str:
 
 
 def _verification_pending(payload: Any) -> bool:
-    """Whether a created post is held hidden until a verification challenge is answered: a
-    ``verification_status`` of "pending", or a ``verification`` object, on the answer or on its
-    ``post`` (skill.md). Reads nothing out of the challenge."""
+    """Whether a created post is held hidden until a verification challenge is answered:
+    ``verification_required`` true, a ``verification_status`` of "pending", or a ``verification``
+    object, on the answer or on its ``post`` (skill.md). Reads nothing out of the challenge."""
     if not isinstance(payload, dict):
         return False
     post = payload.get("post")
     for part in (payload, post if isinstance(post, dict) else {}):
+        if part.get("verification_required") is True:
+            return True
         if str(part.get("verification_status") or "").strip().lower() == "pending":
             return True
         if isinstance(part.get("verification"), dict) and part["verification"]:
@@ -173,10 +202,84 @@ def send(title: str, content: str, submolt: str | None) -> SendResult:
                           error=f"the rate limit is reached.{wait_note} Nothing was retried")
     if 200 <= status < 300:
         if _verification_pending(payload):
-            return SendResult("submitted_hidden", post_id=_post_id(payload), status=status)
+            return SendResult("submitted_hidden", post_id=_post_id(payload), status=status,
+                              challenge=_challenge(payload))
         return SendResult("sent", post_id=_post_id(payload), status=status)
     return SendResult("failed", status=status, error=_message(payload, status),
                       explanation=_explain(payload, status))
+
+
+# --- the verify call (Job M): the key's SECOND and last reader --------------------------------
+#
+# POST {base_url}/verify with {verification_code, answer}, per skill.md (fetched 2026-12-18;
+# UNMEASURED: no live challenge has happened). Same protections as send(): the pinned host, no
+# proxy from the environment, no redirect followed, nothing about the request logged. ONE attempt
+# per challenge: never retried, whatever the answer (the account is suspended after ten failed
+# challenges in a row).
+
+#: The path an answer is sent to, under ``moltbook.base_url``. UNMEASURED.
+VERIFY_PATH = "/verify"
+
+#: Every way a verify call can end. Only ``published`` is a success; every other one counts as a
+#: failed challenge (P12), since nothing will answer that challenge again and it will expire.
+VERIFY_RESULTS = ("published", "wrong", "expired", "invalid_code", "already_used",
+                  "rate_limited", "rejected", "no_answer", "not_sent")
+
+
+@dataclass(frozen=True)
+class VerifyResult:
+    """``explanation`` is Moltbook's message fields with the status, for Lyle only."""
+
+    result: str
+    post_id: str | None = None
+    status: int | None = None
+    explanation: str | None = None
+
+
+def verify(code: str, answer: str) -> VerifyResult:
+    """Submit one answer. **The key's second reader** (the AST test names exactly ``send`` and
+    ``verify``). Never raises for a transport outcome and never retries."""
+    try:
+        key = config.moltbook_api_key()
+    except config.ConfigError:
+        return VerifyResult("not_sent", explanation="the Moltbook key is not set")
+    wait = config.moltbook_timeout_seconds()
+    session = requests.Session()
+    session.trust_env = False
+    try:
+        response = session.post(
+            config.moltbook_base_url() + VERIFY_PATH,
+            json={"verification_code": code, "answer": answer}, timeout=wait,
+            allow_redirects=False,
+            headers={"Accept": "application/json", "Authorization": f"Bearer {key}"})
+    except requests.exceptions.Timeout:
+        return VerifyResult("no_answer", explanation=f"no answer within {wait:g}s")
+    except requests.exceptions.ConnectionError:
+        return VerifyResult("not_sent", explanation=f"could not reach {config.MOLTBOOK_HOST}")
+    finally:
+        session.close()
+        del key
+    status = response.status_code
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+    said = f"HTTP {status}: {_explain(payload, status)}"
+    if 300 <= status < 400:
+        return VerifyResult("rejected", status=status,
+                            explanation=f"HTTP {status}: a redirect, which is not followed")
+    if 200 <= status < 300 and isinstance(payload, dict) and payload.get("success") is True:
+        content = payload.get("content_id")
+        post_id = str(content) if isinstance(content, (str, int)) and str(content).strip() \
+            else _post_id(payload)
+        return VerifyResult("published", post_id=post_id, status=status)
+    by_status = {410: "expired", 404: "invalid_code", 409: "already_used", 429: "rate_limited"}
+    if status in by_status:
+        return VerifyResult(by_status[status], status=status, explanation=said)
+    if status < 300 or status in (400, 422) or (isinstance(payload, dict)
+                                                and payload.get("success") is False):
+        return VerifyResult("wrong", status=status, explanation=said)
+    return VerifyResult("rejected", status=status, explanation=said)
 
 
 def _sent_text(result: SendResult) -> str:
