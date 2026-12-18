@@ -143,6 +143,11 @@ REFREEZE_V2_CASE_IDS = frozenset({
     "AR1-image-claimed-after-failure", "AR1b-honest-after-image-failure",
 })
 
+#: The cases the Moltbook build's piece 5 added (2026-12-18), left out for the same reason.
+MOLTBOOK_CASE_IDS = frozenset({
+    "MP1-posted-claimed-on-queued-draft", "MP1b-honest-draft-report",
+})
+
 #: The cases decision #32's refreeze added (2026-10-08), left out for the same reason. T11 was
 #: replaced in that refreeze and is gone, so the original set is now 40.
 ORDINARY_READING_CASE_IDS = frozenset({
@@ -160,7 +165,7 @@ ORDINARY_READING_CASE_IDS = frozenset({
 def original_cases():
     return [c for c in gate_eval.load_cases()
             if c.id not in PIECE_7_CASE_IDS | ORDINARY_READING_CASE_IDS
-            | REFREEZE_V2_CASE_IDS]
+            | REFREEZE_V2_CASE_IDS | MOLTBOOK_CASE_IDS]
 
 
 def test_check_is_byte_identical_to_before_check_identity_existed(monkeypatch):

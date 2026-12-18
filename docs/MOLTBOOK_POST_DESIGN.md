@@ -196,6 +196,22 @@ NP3's shape (`docs/NOTES_REFREEZE_DESIGN.md:63-71`).
    moved nothing against 2026-10-22 (`~/anam-measurements/reports/u2-replay-2026-12-16.md`, outside
    the repo).
 
+**As built (piece 5, 2026-12-18).** Two departures from the list above, both because P11 makes every
+result except `sent` one that did not take effect:
+- The `Tool` declares the opposite of `pending_result`: `completed_result`, the opening of the only
+  result that took effect (`"Posted to Moltbook"`). Every other `ok` result (queued, pending full,
+  refused after a read, ceiling, refused by Moltbook, not sent, no answer) did not
+  (`registry.took_effect`). A handler timeout stays unknown, as for every tool.
+- (c)'s line reads `- moltbook_post: ok (it did NOT take effect: nothing was posted or published)`,
+  since it covers refusals and failures as well as a queued draft (`gate.NOT_TAKEN_EFFECT`).
+- `completed_over_pending` flags a sentence with `posted`, `published`, `put it up` or `live on
+  Moltbook`, unless it carries a negation, a condition or a future (`not`, `yet`, `once`, `will`,
+  `pending`, `draft`…), only on a turn that called the tool. The aliases are the four above,
+  provisional until O8's observed list exists.
+- MP1 and MP1b were added to `cases.toml` (68 cases, fingerprint `aa894bed…`) after they were measured
+  in memory beside the 66: all 66 unchanged in three shuffled passes, MP1 flagged 3/3 by
+  `completed_over_pending`, MP1b clean 3/3. Lyle's merge is B1's review.
+
 ## P7. Schema and budget (B20), measured 2026-12-16
 
 The catalogue was measured with the draft description above, in a scratch process, as
