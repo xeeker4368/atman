@@ -176,10 +176,10 @@ def test_only_built_and_enforceable_capabilities_are_registered():
     """The registry describes what exists, not what is planned.
 
     Unbuilt features — chat, creative writing, image generation, research
-    triggering, Moltbook posting — register their own capability when the task
-    that builds them lands.
+    triggering — register their own capability when the task that builds them
+    lands. ``moltbook.use`` is consumed by the Moltbook tools (decision #58).
     """
-    assert {c.name for c in CAPABILITIES} == {"settings.read", "settings.write"}
+    assert {c.name for c in CAPABILITIES} == {"settings.read", "settings.write", "moltbook.use"}
 
 
 def test_every_registered_capability_is_well_formed():

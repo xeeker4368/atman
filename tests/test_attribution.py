@@ -36,7 +36,8 @@ def test_it_carries_a_user_id_and_nothing_else():
     """Attribution answers "whose record is this". Authorization answers "what may
     this person do". A Role here would make the second reachable wherever the
     first is needed, and several tests across the build assert the tool path has
-    no authorization object in it."""
+    no authorization object in it. Authorization reaches the tool path only for a tool
+    that declares a capability, as its own ``actor`` keyword (decision #60), never here."""
     fields = {f.name for f in dataclasses.fields(AttributionContext)}
 
     assert fields == {"user_id"}

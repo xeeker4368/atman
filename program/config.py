@@ -93,6 +93,11 @@ _FALLBACK: dict[str, Any] = {
         "timeout_seconds": 10.0,
         "read_post_deadline_seconds": 20.0,
         "max_results": 5,
+        # Posting (Phase 8; docs/MOLTBOOK_POST_DESIGN.md P1, decisions #50 and #57).
+        "posting_enabled": False,
+        "approval_required": True,
+        "posts_per_day": 1,
+        "max_pending": 3,
     },
     "notes": {
         "enabled": False,
@@ -201,6 +206,10 @@ _ENV_MAP: dict[str, tuple[str, str, str]] = {
         "moltbook", "read_post_deadline_seconds", "float",
     ),
     "ANAM_MOLTBOOK_MAX_RESULTS": ("moltbook", "max_results", "int"),
+    "ANAM_MOLTBOOK_POSTING_ENABLED": ("moltbook", "posting_enabled", "bool"),
+    "ANAM_MOLTBOOK_APPROVAL_REQUIRED": ("moltbook", "approval_required", "bool"),
+    "ANAM_MOLTBOOK_POSTS_PER_DAY": ("moltbook", "posts_per_day", "int"),
+    "ANAM_MOLTBOOK_MAX_PENDING": ("moltbook", "max_pending", "int"),
     "ANAM_NOTES_ENABLED": ("notes", "enabled", "bool"),
     "ANAM_WEB_FETCH_TOTAL_TIMEOUT_SECONDS": (
         "web_fetch", "total_timeout_seconds", "float",
@@ -1148,6 +1157,58 @@ def moltbook_max_results() -> int:
         raise ConfigError(
             f"moltbook.max_results is {value}; it must be at least 1. Zero would "
             f"report nothing found for every request."
+        )
+    return value
+
+
+# --- Moltbook, posting (Phase 8; docs/MOLTBOOK_POST_DESIGN.md P1) -----------------
+#
+# Every key is BOOTSTRAP-ONLY (decision #50): read at call time, changed with a restart. There is no
+# live switch and nothing in the settings table.
+
+
+def moltbook_posting_enabled() -> bool:
+    """Whether ``moltbook_post`` exists (P1). **No effect unless** :func:`moltbook_enabled` **is
+    also true**, so this returns their conjunction. Default false; posting ships off (#50)."""
+    return moltbook_enabled() and bool(get("moltbook", "posting_enabled", False))
+
+
+def moltbook_approval_required() -> bool:
+    """``True`` (the default, how it ships): every post is a draft Lyle approves. ``False``: the
+    entity posts on its own and Lyle approves nothing (#57, #59). Read at call time."""
+    return bool(get("moltbook", "approval_required", True))
+
+
+def moltbook_posts_per_day() -> int:
+    """The hard ceiling on sends per local calendar day (#12). At least 1."""
+    value = int(get("moltbook", "posts_per_day", 1))
+    if value < 1:
+        raise ConfigError(
+            f"moltbook.posts_per_day is {value}; it must be at least 1. Turn posting off with "
+            f"moltbook.posting_enabled instead."
+        )
+    return value
+
+
+def moltbook_max_pending() -> int:
+    """Most drafts waiting for Lyle at once; past it the tool refuses (P3). At least 1."""
+    value = int(get("moltbook", "max_pending", 3))
+    if value < 1:
+        raise ConfigError(f"moltbook.max_pending is {value}; it must be at least 1.")
+    return value
+
+
+def moltbook_api_key() -> str:
+    """The Moltbook API key. **Raises** :class:`ConfigError` when it is not set (P2).
+
+    Exactly one function may call this: ``program.tools.moltbook_post.send`` (an AST test across
+    ``program/`` and ``scripts/`` enforces it). The message names the key, never a value. The
+    caller must not log, trace, store or return the value."""
+    value = get("moltbook", "api_key", None)
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(
+            "moltbook.api_key is not set. Set it in config/local.toml [moltbook] api_key or "
+            "ANAM_MOLTBOOK_API_KEY. Nothing was sent."
         )
     return value
 

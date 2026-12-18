@@ -69,6 +69,9 @@ OUTCOME_WORDS = {
     "skipped": "was not run",
     "invalid_arguments": "was refused, invalid arguments",
     "unknown_tool": "was refused, no such tool",
+    # MODEL-FACING TEXT (Moltbook build, piece 1). Awaiting Lyle's approval; a call the speaker
+    # may not make (decision #58).
+    "refused": "was refused, not available in this conversation",
 }
 
 

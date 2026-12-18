@@ -39,18 +39,20 @@ agents is a sharper exposure than web pages. Recorded, not solved.
 
 from __future__ import annotations
 
+import functools
 import logging
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import requests
 
 from program import config
-from program.tools.registry import Tool
+from program.settings.permissions import Actor
+from program.tools.registry import Tool, require_capability
 
 logger = logging.getLogger(__name__)
 
@@ -460,6 +462,27 @@ def read_agent(name: str) -> str:
 # Tools
 # ---------------------------------------------------------------------------
 #
+# Lyle's only (decision #58): each tool declares the `moltbook.use` capability, so it is not offered
+# to another speaker, is refused at dispatch, and its handler (below) checks the actor again before
+# any work. The functions above stay plain, for this module's own tests and callers that are
+# already the operator.
+
+#: The capability every Moltbook tool declares (``permissions.CAPABILITIES``).
+CAPABILITY = "moltbook.use"
+
+
+def lyle_only(fn: Callable[..., str]) -> Callable[..., str]:
+    """``fn`` as a tool handler that refuses, before any work, unless the ``actor`` keyword holds
+    :data:`CAPABILITY` (P10's in-handler refusal; ``None`` is refused)."""
+
+    @functools.wraps(fn)
+    def handler(*, actor: Actor | None = None, **arguments: Any) -> str:
+        require_capability(actor, CAPABILITY)
+        return fn(**arguments)
+
+    return handler
+
+#
 # Timeouts are JUDGMENT VALUES (M3), each above the bound the code inside sets so
 # a stall surfaces as Moltbook's own error rather than an opaque TIMEOUT:
 #   browse, search, read_agent   15 s  >  moltbook.timeout_seconds (10 s)
@@ -487,7 +510,8 @@ MOLTBOOK_BROWSE = Tool(
         },
         "required": [],
     },
-    handler=browse,
+    handler=lyle_only(browse),
+    capability=CAPABILITY,
     enabled=config.moltbook_enabled,
     timeout_seconds=15.0,
 )
@@ -510,7 +534,8 @@ MOLTBOOK_SEARCH = Tool(
         },
         "required": ["query"],
     },
-    handler=search,
+    handler=lyle_only(search),
+    capability=CAPABILITY,
     enabled=config.moltbook_enabled,
     timeout_seconds=15.0,
 )
@@ -526,7 +551,8 @@ MOLTBOOK_READ_POST = Tool(
         },
         "required": ["post_id"],
     },
-    handler=read_post,
+    handler=lyle_only(read_post),
+    capability=CAPABILITY,
     enabled=config.moltbook_enabled,
     timeout_seconds=25.0,
 )
@@ -546,7 +572,8 @@ MOLTBOOK_READ_AGENT = Tool(
         },
         "required": ["name"],
     },
-    handler=read_agent,
+    handler=lyle_only(read_agent),
+    capability=CAPABILITY,
     enabled=config.moltbook_enabled,
     timeout_seconds=15.0,
 )

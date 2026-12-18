@@ -18,6 +18,7 @@ import pytest
 import requests
 
 from program import config
+from program.settings.permissions import Actor
 from program.tools import catalog, moltbook, registry
 from program.tools.registry import ToolOutcome
 
@@ -486,7 +487,7 @@ def test_none_is_a_side_effect_tool():
 
 def test_a_failure_reaches_the_model_as_a_tool_error(api, enabled):
     api(FakeResponse(429, {"retry_after_seconds": 3}))
-    result = registry.dispatch("moltbook_browse", {})
+    result = registry.dispatch("moltbook_browse", {}, actor=Actor.operator())
     assert result.outcome is ToolOutcome.TOOL_ERROR
     assert "about 3 seconds" in result.error
 

@@ -85,12 +85,13 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from program import config
 from program.attribution import AttributionContext
 from program.engine import ollama, prompt
 from program.memory.retrieval import RetrievalResult
+from program.settings.permissions import Actor
 from program.tools import brave
 from program.tools import registry as tools
 from program.tools.registry import ToolRegistry, ToolResult
@@ -242,6 +243,8 @@ def _dispatch_call(
     call: Mapping[str, Any],
     seconds_left: float,
     attribution: AttributionContext | None = None,
+    actor: Actor | None = None,
+    tools_this_turn: Iterable[str] = (),
 ) -> ToolResult:
     """One tool call, bounded by whatever is left of the turn's budget."""
     name = _call_name(call)
@@ -257,7 +260,8 @@ def _dispatch_call(
     tool = registry.get(name) if registry.has(name) else None
     limit = min(tool.resolved_timeout(), seconds_left) if tool else seconds_left
     return registry.dispatch(
-        name, arguments, timeout_seconds=limit, attribution=attribution
+        name, arguments, timeout_seconds=limit, attribution=attribution, actor=actor,
+        tools_this_turn=tools_this_turn,
     )
 
 
@@ -284,6 +288,7 @@ def run_turn(
     options: dict[str, Any] | None = None,
     soul_text: str | None = None,
     attribution: AttributionContext | None = None,
+    actor: Actor | None = None,
     speaker: str | None = None,
     earlier_tools: str = "",
     notes_listing: str = "",
@@ -298,6 +303,12 @@ def run_turn(
     tools that declare they take it — no tool built before Phase 4 sees it, and
     nothing in this module reads it. It is **not** an authorization object: see
     ``program/attribution.py``.
+
+    ``actor`` is the speaker, for authorization only (decision #60). The registry is narrowed to
+    what this actor may use (``ToolRegistry.for_actor``) before any schema is sent, so a tool
+    declaring a capability the speaker lacks is never offered, and ``None`` (no person present)
+    is offered none of them. It reaches dispatch as its own keyword, never inside
+    ``attribution``.
 
     ``speaker`` is the name of the person being answered, stated in the system prompt on every
     call (``prompt.speaker_line``). ``None`` for a turn with no person, which states nothing.
@@ -323,7 +334,7 @@ def run_turn(
     Raises whatever ``ollama`` raises. A turn with no model behind it has no
     honest degraded form, and the caller needs to know which failure it was.
     """
-    registry = registry if registry is not None else tools.default_registry()
+    registry = (registry if registry is not None else tools.default_registry()).for_actor(actor)
     limit = max_iterations if max_iterations is not None else config.agent_max_iterations()
     budget = (
         tool_budget_seconds
@@ -435,9 +446,14 @@ def run_turn(
 
             extras.append({"role": "assistant", "content": content, "tool_calls": calls})
 
+            # Every tool named so far this turn, this message's calls included, so a read and a
+            # post in one message count as read first whatever their order (P11 step 0).
+            named = {str(e.get("tool")) for e in trace if e.get("tool")}
+            named |= {_call_name(c) for c in calls}
             for call in calls:
                 result = _dispatch_call(
-                    registry, call, budget - spent, attribution=attribution
+                    registry, call, budget - spent, attribution=attribution, actor=actor,
+                    tools_this_turn=frozenset(named),
                 )
                 spent += result.duration_seconds
                 trace.append({"iteration": iteration, **result.to_trace_entry()})

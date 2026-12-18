@@ -118,6 +118,8 @@ from typing import Any, Callable, Iterable, Mapping
 
 from program import config
 from program.attribution import AttributionContext
+from program.settings import permissions
+from program.settings.permissions import Actor
 
 logger = logging.getLogger(__name__)
 
@@ -128,6 +130,25 @@ _NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 #: The keyword an attribution-taking handler receives. Reserved: a tool may not
 #: declare it in ``parameters``, so it can never be model-settable.
 ATTRIBUTION_ARGUMENT = "attribution"
+
+#: The keyword a capability-declaring handler receives: the speaker's ``Actor`` (decision #60). Its
+#: own keyword, never inside ``AttributionContext``, so a tool that only READS (the Moltbook read
+#: tools) does not take attribution and stays out of :func:`side_effect_tools`. Reserved: a tool may
+#: not declare it in ``parameters``.
+ACTOR_ARGUMENT = "actor"
+
+#: The keyword a tool declaring ``refused_after_untrusted`` receives: the names of the tools that
+#: have already been dispatched this turn, in this turn's earlier calls and in the same model
+#: message (P11 step 0, decisions #59 and #61). Reserved, like the two above.
+TOOLS_THIS_TURN_ARGUMENT = "tools_this_turn"
+
+_RESERVED_ARGUMENTS = (ATTRIBUTION_ARGUMENT, ACTOR_ARGUMENT, TOOLS_THIS_TURN_ARGUMENT)
+
+# MODEL-FACING TEXT (Moltbook build, piece 1). Awaiting Lyle's approval; listed in
+# ~/anam-measurements/reports/moltbook-model-text-2026-12-18.md.
+#: The result of a call to a tool the speaker may not use (decision #58). Fixed, and the same for
+#: every such tool, so it says nothing about why or about whom.
+REFUSED_TEXT = "This tool is not available in this conversation."
 
 #: JSON Schema primitives this validator understands. Deliberately small — see
 #: ``_validate_arguments``.
@@ -287,6 +308,16 @@ class Tool:
     #: never shown a schema for something it cannot use. Offering it and refusing the
     #: call would burn a turn on the discovery.
     enabled: Callable[[], bool] | None = None
+    #: The capability (``permissions.CAPABILITIES``) a speaker needs to use this tool, or ``None``
+    #: for every speaker. A tool declaring one is **not offered** to a speaker without it
+    #: (:meth:`ToolRegistry.for_actor`), is **refused at dispatch** when the actor is missing or
+    #: lacks it, and receives the actor as ``ACTOR_ARGUMENT`` so its handler checks again
+    #: (decision #58, P10). Fails closed at each layer.
+    capability: str | None = None
+    #: Whether this tool is refused, by its own handler, in a turn in which a tool declaring
+    #: ``untrusted_output`` already ran (P11 step 0; #59, #61). Such a handler receives
+    #: ``TOOLS_THIS_TURN_ARGUMENT``; when that keyword is missing it must refuse (fail closed).
+    refused_after_untrusted: bool = False
     #: How long a turn will wait for this handler. ``None`` means *use
     #: ``tools.default_timeout_seconds``* — it does **not** mean "no limit".
     #: There is deliberately no way to declare an unbounded tool: an unbounded
@@ -302,6 +333,15 @@ class Tool:
                 f"tool {self.name!r} declares an empty `empty_result`. It must be the exact, "
                 f"non-empty sentence the tool returns when nothing matched, or None."
             )
+        declared = set(self.parameters.get("properties") or {})
+        reserved = declared & {ACTOR_ARGUMENT, TOOLS_THIS_TURN_ARGUMENT}
+        if reserved:
+            raise ToolError(
+                f"tool {self.name!r} declares {', '.join(sorted(reserved))} in its parameters. "
+                f"These reach the handler from the caller, never from the model."
+            )
+        if self.capability is not None:
+            permissions.capability(self.capability)  # raises on an unregistered name
         if self.takes_attribution and ATTRIBUTION_ARGUMENT in (
             self.parameters.get("properties") or {}
         ):
@@ -376,6 +416,9 @@ class ToolOutcome(str, Enum):
     #: Never started — the turn's aggregate tool budget was spent. Produced by
     #: the agent loop, not by dispatch.
     SKIPPED = "skipped"
+    #: Never started — the speaker may not use this tool (``Tool.capability``, decision #58).
+    #: The handler was not entered, so nothing happened that a claim could refer to.
+    REFUSED = "refused"
 
 
 @dataclass(frozen=True)
@@ -558,8 +601,27 @@ class ToolRegistry:
 
     def __init__(self, tools: Iterable[Tool] = ()) -> None:
         self._tools: dict[str, Tool] = {}
+        #: Tools this registry knows but does not offer, because the speaker it was built for
+        #: lacks their capability (:meth:`for_actor`). A call to one is refused with
+        #: ``REFUSED_TEXT``, never reported as an unknown tool, so the record says what happened.
+        self._withheld: dict[str, Tool] = {}
         for tool in tools:
             self.register(tool)
+
+    def for_actor(self, actor: Actor | None) -> "ToolRegistry":
+        """A copy offering only the tools ``actor`` may use (decision #58, P10).
+
+        A tool declaring a capability the actor lacks, or any capability when ``actor`` is
+        ``None`` (no person present), is **withheld**: its schema is never sent, and a call to it
+        anyway is refused at dispatch. Tools with no capability are unchanged."""
+        copy = ToolRegistry()
+        copy._withheld = dict(self._withheld)
+        for tool in self:
+            if tool.capability is None or (actor is not None and actor.can(tool.capability)):
+                copy.register(tool)
+            else:
+                copy._withheld[tool.name] = tool
+        return copy
 
     def register(self, tool: Tool) -> Tool:
         """Add a tool. Raises on a duplicate name — that is a repo bug."""
@@ -610,9 +672,17 @@ class ToolRegistry:
         arguments: Mapping[str, Any] | None = None,
         timeout_seconds: float | None = None,
         attribution: AttributionContext | None = None,
+        actor: Actor | None = None,
+        tools_this_turn: Iterable[str] | None = None,
     ) -> ToolResult:
         """Invoke a tool by name. Always returns; never raises for the
         model-facing failure modes. See the module docstring for the contract.
+
+        ``actor`` is the speaker (decision #60). It reaches **only** a tool declaring a
+        ``capability``, as ``ACTOR_ARGUMENT``, and such a tool is **refused here**, before its
+        handler runs, when ``actor`` is ``None`` or lacks the capability: a ``REFUSED`` result
+        with ``REFUSED_TEXT``. ``tools_this_turn`` reaches only a tool declaring
+        ``refused_after_untrusted``; ``None`` is passed on as ``None`` and the handler refuses.
 
         ``attribution`` is passed on **only** to a tool that declares
         ``takes_attribution``, and only ever as a handler keyword — it never joins
@@ -645,7 +715,17 @@ class ToolRegistry:
 
         supplied: dict[str, Any] = dict(arguments) if arguments else {}
 
+        withheld = self._withheld.get(name)
         tool = self._tools.get(name)
+        if withheld is not None or (tool is not None and tool.capability is not None and (
+                actor is None or not actor.can(tool.capability))):
+            return ToolResult(
+                call_id=call_id,
+                tool_name=name,
+                arguments=supplied,
+                outcome=ToolOutcome.REFUSED,
+                error=REFUSED_TEXT,
+            )
         if tool is None:
             return ToolResult(
                 call_id=call_id,
@@ -683,6 +763,11 @@ class ToolRegistry:
                     f"so there is no honest value to substitute here."
                 )
             call_kwargs[ATTRIBUTION_ARGUMENT] = attribution
+        if tool.capability is not None:
+            call_kwargs[ACTOR_ARGUMENT] = actor
+        if tool.refused_after_untrusted:
+            call_kwargs[TOOLS_THIS_TURN_ARGUMENT] = (
+                None if tools_this_turn is None else frozenset(tools_this_turn))
 
         limit = (
             float(timeout_seconds)
@@ -858,8 +943,20 @@ def dispatch(
     arguments: Mapping[str, Any] | None = None,
     timeout_seconds: float | None = None,
     attribution: AttributionContext | None = None,
+    actor: Actor | None = None,
+    tools_this_turn: Iterable[str] | None = None,
 ) -> ToolResult:
     """Dispatch against the default registry."""
     return default_registry().dispatch(
-        name, arguments, timeout_seconds, attribution=attribution
+        name, arguments, timeout_seconds, attribution=attribution, actor=actor,
+        tools_this_turn=tools_this_turn,
     )
+
+
+def require_capability(actor: Actor | None, capability: str) -> None:
+    """The handler-side check (P10's second refusal): raises ``PermissionDenied`` unless
+    ``actor`` holds ``capability``. ``None`` (no person present) is refused, never let through."""
+    if actor is None:
+        raise permissions.PermissionDenied(
+            f"no speaker was given, and {capability} needs one. Nothing was done.")
+    permissions.require(actor, capability)

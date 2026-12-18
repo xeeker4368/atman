@@ -117,7 +117,7 @@ _PROPOSAL_STATUS = {
 
 #: Outcomes where the handler was never entered, so nothing can have been written.
 #: Decided without the store, and therefore certain even if the lookup fails.
-_NEVER_RAN = frozenset({"skipped", "unknown_tool", "invalid_arguments"})
+_NEVER_RAN = frozenset({"skipped", "unknown_tool", "invalid_arguments", "refused"})
 
 ARTIFACT = "artifact"
 NOTE_PROPOSAL = "note_proposal"

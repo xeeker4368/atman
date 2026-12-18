@@ -137,7 +137,8 @@ def _dispatch_empty(name, monkeypatch, *, degraded=False):
     FakeSession.answers = [FakeResponse(payload=body)]
     monkeypatch.setattr(moltbook.requests, "Session", FakeSession)
     args = {} if name == "moltbook_browse" else {"query": "zzzxqv"}
-    return bench.dispatch(name, args)
+    # Lyle's only (decision #58): dispatched with an admin speaker, as a turn of his would be.
+    return bench.dispatch(name, args, actor=Actor.operator())
 
 
 @pytest.mark.parametrize("name", sorted(registry.empty_result_tools()))

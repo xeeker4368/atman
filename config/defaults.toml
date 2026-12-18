@@ -571,6 +571,26 @@ read_post_deadline_seconds = 20.0
 # for.
 max_results = 5
 
+# --- Posting (Phase 8). Design: docs/MOLTBOOK_POST_DESIGN.md P1; decisions #50, #57, #59, #61. ---
+# All bootstrap-only (a restart changes them). The key is read only by
+# program/tools/moltbook_post.send(), and only when a post is actually sent.
+
+# Whether the posting tool exists. NO EFFECT unless `enabled` is also true. OFF BY DEFAULT:
+# posting ships off and stays off until Lyle turns it on for the live test post (#50).
+posting_enabled = false
+
+# true (the default, how it ships): every post is a draft that Lyle approves with
+# `python -m scripts.moltbook approve`. false: the entity posts on its own and Lyle approves
+# nothing (#57, #59); a post in a turn that already read untrusted text is refused (#61).
+approval_required = true
+
+# The hard ceiling on posts sent per local calendar day (config.timezone()), counted in the
+# database so it survives a restart. Failed and unanswered sends count. JUDGMENT VALUE (#12).
+posts_per_day = 1
+
+# Most drafts waiting for Lyle at once; past it the tool refuses and says so. JUDGMENT VALUE.
+max_pending = 3
+
 [notes]
 # Notes (Phase 5). Design: docs/NOTES_DESIGN.md; build plan: docs/NOTES_BUILD_PLAN.md.
 # Every key here is bootstrap-only (restart to change), like [moltbook].

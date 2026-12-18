@@ -20,6 +20,11 @@ that would quietly stop being true.
 
 Attribution and authorization answer different questions, and mixing them would
 make the second reachable wherever the first is needed.
+
+**Where authorization does reach the tool path** (decision #60): only a tool that
+declares a ``capability`` (the Moltbook tools, Lyle's only, #58), and only as a
+separate reserved keyword, ``actor``, passed by the registry. Every other tool's
+path stays free of it, and this object stays free of it for all of them.
 """
 
 from __future__ import annotations

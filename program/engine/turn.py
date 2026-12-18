@@ -707,9 +707,12 @@ def _answer(
             registry=registry,
             # Q2b: the person present. They asked for the thing, so the record of it
             # belongs in their history. This is attribution, not authorization — the
-            # actor's role is deliberately not carried across (see
-            # `program/attribution.py`), so nothing downstream can gate on it.
+            # actor's role is deliberately not carried inside it (see `program/attribution.py`).
             attribution=AttributionContext(user_id=actor.user_id),
+            # Authorization, separately (decision #60): reaches only tools that declare a
+            # capability (the Moltbook tools, Lyle's only, #58). The loop narrows the offered
+            # tools to what this speaker may use; no other tool ever sees it.
+            actor=actor,
             # Named on every turn, apart from the situation block, which names them only on a
             # first message or after a gap of 15 minutes or more and is what the gate reads.
             speaker=actor.name,

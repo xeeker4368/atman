@@ -95,6 +95,13 @@ CAPABILITIES: tuple[Capability, ...] = (
         Role.ADMIN,
         "Change or reset a setting. Takes effect immediately, no restart.",
     ),
+    # Decision #58: the Moltbook tools, read and post, are Lyle's only. Checked by the tool
+    # registry (offering and dispatch) and inside each Moltbook handler.
+    Capability(
+        "moltbook.use",
+        Role.ADMIN,
+        "Use the Moltbook tools, reading and posting. An external service.",
+    ),
 )
 
 _BY_NAME = {capability.name: capability for capability in CAPABILITIES}

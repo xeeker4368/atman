@@ -57,11 +57,13 @@ def test_no_capability_is_registered_for_it():
 
     # Matching on "writ" would hit `settings.write` — the substring was the first
     # version of this test and it failed for that reason rather than a real one.
+    # `moltbook.use` has a consumer: the Moltbook tools are Lyle's only (decision #58).
+    known = {"settings.read", "settings.write", "moltbook.use"}
     names = {c.name for c in permissions.CAPABILITIES}
-    assert names == {"settings.read", "settings.write"}, (
-        f"a capability was registered without a consumer that needs one: "
-        f"{names - {'settings.read', 'settings.write'}}"
+    assert names == known, (
+        f"a capability was registered without a consumer that needs one: {names - known}"
     )
+    assert not any("creative" in n for n in names)
 
 
 def test_nothing_in_the_path_takes_an_actor_or_a_role():
