@@ -25,8 +25,11 @@ NOT_TAKEN = [
     texts.NO_ANSWER,
     texts.EMPTY,
     # Held hidden until a verification challenge is answered (Job L): not visible, not posted.
-    texts.SUBMITTED_HIDDEN.format(post_id="post-0001"),
-    texts.SUBMITTED_HIDDEN_NO_ID,
+    *[texts.SUBMITTED_HIDDEN.format(post_id="post-0001", why=why) for why in (
+        texts.WHY_NO_CHALLENGE, texts.WHY_UNSOLVED, texts.WHY_STOPPED, texts.WHY_WRONG,
+        texts.WHY_EXPIRED, texts.WHY_REJECTED, texts.WHY_NOT_SENT)],
+    texts.SUBMITTED_HIDDEN_NO_ID.format(why=texts.WHY_UNSOLVED),
+    texts.VERIFY_NO_ANSWER.format(post_id="post-0001"),
 ]
 
 

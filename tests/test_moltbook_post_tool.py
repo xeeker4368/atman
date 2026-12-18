@@ -179,7 +179,14 @@ def test_only_the_sent_text_says_posted_unnegated():
         if name == "QUEUED_OPENING":  # a fragment: QUEUED's opening, which the gate keys on
             assert texts.QUEUED.startswith(value)
             continue
-        assert re.search(r"nothing|not known", value, re.IGNORECASE), (name, value)
+        if name.startswith("WHY_"):  # a fragment: the {why} of SUBMITTED_HIDDEN (Job M)
+            assert "{why}" in texts.SUBMITTED_HIDDEN
+            continue
+        if name == "SOLVER_INSTRUCTIONS":  # the solver's prompt, not a result (Job M)
+            continue
+        # "not visible": a hidden post IS on Moltbook, held until its challenge is answered, so
+        # "nothing is on Moltbook" would be false for it (Job L/M).
+        assert re.search(r"nothing|not known|not visible", value, re.IGNORECASE), (name, value)
         for match in re.finditer(r"\bposted\b", value, re.IGNORECASE):
             before = value[:match.start()].lower()
             assert re.search(r"(nothing (has been|was)|not|whether it was) $", before), (

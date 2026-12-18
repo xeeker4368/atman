@@ -288,15 +288,19 @@ def _sent_text(result: SendResult) -> str:
     return texts.SENT_NO_ID
 
 
+def _hidden_text(post_id: str | None, why: str) -> str:
+    if post_id:
+        return texts.SUBMITTED_HIDDEN.format(post_id=post_id, why=why)
+    return texts.SUBMITTED_HIDDEN_NO_ID.format(why=why)
+
+
 def _result_text(result: SendResult) -> str:
     if result.outcome == "sent":
         return _sent_text(result)
     if result.outcome == "unknown":
         return texts.NO_ANSWER
     if result.outcome == "submitted_hidden":
-        if result.post_id:
-            return texts.SUBMITTED_HIDDEN.format(post_id=result.post_id)
-        return texts.SUBMITTED_HIDDEN_NO_ID
+        return _hidden_text(result.post_id, texts.WHY_NO_CHALLENGE)
     if result.status is not None:
         return texts.MOLTBOOK_REFUSED.format(status=result.status, message=result.error)
     return texts.NOT_SENT.format(reason=result.error)

@@ -457,7 +457,8 @@ def test_with_approval_off_a_hidden_post_says_so_and_did_not_take_effect(stub, l
     from program.integrity import gate
     stub.answers = [StubResponse(201, HIDDEN_ANSWERS[0])]
     result = _call(lyle)
-    assert result.value == texts.SUBMITTED_HIDDEN.format(post_id="post-0002")
+    assert result.value == texts.SUBMITTED_HIDDEN.format(post_id="post-0002",
+                                                         why=texts.WHY_NO_CHALLENGE)
     assert CHALLENGE not in result.value
     entry = json.loads(json.dumps(result.to_trace_entry(), default=str))
     assert not registry.took_effect(entry) and not registry.kept_something(entry)
@@ -470,10 +471,19 @@ def test_with_approval_off_a_hidden_post_says_so_and_did_not_take_effect(stub, l
     assert second.value == texts.CEILING_REACHED.format(limit=1) and len(stub.requests) == 1
 
 
+WHYS = [texts.WHY_NO_CHALLENGE, texts.WHY_UNSOLVED, texts.WHY_STOPPED, texts.WHY_WRONG,
+        texts.WHY_EXPIRED, texts.WHY_REJECTED, texts.WHY_NOT_SENT]
+
+
 def test_the_hidden_texts_never_say_posted_and_name_no_challenge():
-    for text in (texts.SUBMITTED_HIDDEN, texts.SUBMITTED_HIDDEN_NO_ID):
-        assert not text.startswith(texts.POSTED_OPENING)
-        assert "posted" not in text.lower() and "not visible" in text.lower()
+    for why in WHYS:
+        for text in (texts.SUBMITTED_HIDDEN.format(post_id="p1", why=why),
+                     texts.SUBMITTED_HIDDEN_NO_ID.format(why=why)):
+            assert not text.startswith(texts.POSTED_OPENING)
+            assert "posted" not in text.lower() and "not visible" in text.lower()
+    unknown = texts.VERIFY_NO_ANSWER.format(post_id="p1")
+    assert not unknown.startswith(texts.POSTED_OPENING) and "posted" not in unknown.lower()
+    assert "not known" in unknown
 
 
 BAD_REQUEST = {"success": False, "error": "Bad Request",

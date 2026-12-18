@@ -65,19 +65,41 @@ MOLTBOOK_REFUSED = ("Not posted: Moltbook refused it ({status}: {message}). Noth
 NO_ANSWER = ("Sent, but Moltbook did not answer in time, so whether it was posted is not known. "
              "Lyle can check.")
 #: Moltbook accepted the post but is holding it HIDDEN until a verification challenge is answered
-#: (its skill.md: ``verification_status`` "pending"). Nothing here answers the challenge (Lyle's
-#: policy call), so it is not visible. Does NOT open with :data:`POSTED_OPENING`: the gate treats it
-#: as not having taken effect. PLACEHOLDER wording.
+#: (its skill.md), and it was not published: ``{why}`` is one of the ``WHY_*`` clauses below. Does
+#: NOT open with :data:`POSTED_OPENING`: the gate treats it as not having taken effect. A post
+#: whose challenge was answered and accepted gets :data:`SENT` instead. PLACEHOLDER wording.
 SUBMITTED_HIDDEN = (
     "Not visible: Moltbook took post {post_id} but is holding it hidden until a verification "
-    "challenge is answered, and nothing here answers it. It is not visible on Moltbook. Lyle can "
-    "check."
+    "challenge is answered, and {why}. It is not visible on Moltbook. Lyle can check."
 )
 #: The same, when Moltbook's answer named no post id. PLACEHOLDER wording.
 SUBMITTED_HIDDEN_NO_ID = (
     "Not visible: Moltbook took the post but is holding it hidden until a verification challenge "
-    "is answered, and nothing here answers it. It is not visible on Moltbook. Lyle can check."
+    "is answered, and {why}. It is not visible on Moltbook. Lyle can check."
 )
+#: The answer to the challenge was sent and Moltbook did not reply in time. PLACEHOLDER wording.
+VERIFY_NO_ANSWER = (
+    "Not confirmed: Moltbook took post {post_id} and held it for a verification challenge; the "
+    "answer was sent but Moltbook did not reply in time, so whether it is visible is not known. "
+    "Lyle can check."
+)
+
+# The ``{why}`` clauses (Job M). Each is this build's own words: Moltbook's error text and the
+# challenge never reach the model. All PLACEHOLDER wording.
+#: The create answer said a challenge was needed but carried none to answer.
+WHY_NO_CHALLENGE = "Moltbook's answer gave no challenge to answer"
+#: The two readings disagreed or could not be used (``moltbook_solver``): nothing was submitted.
+WHY_UNSOLVED = "the challenge could not be read reliably, so no answer was sent"
+#: Three failed challenges in a row: answering is stopped until Lyle resets it.
+WHY_STOPPED = "answering challenges is stopped after repeated failures until Lyle resets it"
+#: Moltbook said the answer was wrong.
+WHY_WRONG = "the answer sent was not accepted"
+#: Moltbook said the challenge had expired (410).
+WHY_EXPIRED = "the challenge had expired before the answer arrived"
+#: Moltbook refused the answer for another reason (an unknown or used code, a rate limit, an error).
+WHY_REJECTED = "Moltbook did not accept the answer"
+#: The answer could not be sent at all.
+WHY_NOT_SENT = "the answer could not be sent to Moltbook"
 #: The request could not be sent at all (no key, a refused redirect, a connection failure).
 #: PLACEHOLDER wording.
 NOT_SENT = "Not posted: the post could not be sent ({reason}). Nothing went to Moltbook."
