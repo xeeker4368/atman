@@ -8,8 +8,8 @@ accepted) and #58 (the Moltbook tools are Lyle's only). Points marked **[LYLE RE
 before the piece that builds them.
 
 **Amended 2026-12-17** (#57, #58): P1, P4, P7, P8 and P9 changed; P10 and P11 are new.
-**Amended again 2026-12-17** (#59): with approval off, a post after a Moltbook read in the same turn is
-refused, not queued (P11).
+**Amended again 2026-12-17** (#59, #60): with approval off, a post after a Moltbook read in the same
+turn is refused, not queued (P11); the speaker reaches the tools as its own keyword (P10).
 
 ## P0. What is settled, and what the repository does not know
 
@@ -357,7 +357,7 @@ closed.
 **`tests/test_attribution.py::test_it_carries_a_user_id_and_nothing_else`.**
 - It asserts that `AttributionContext`'s fields are exactly `{"user_id"}`, and that none of `role`,
   `actor`, `name` or `permissions` is among them.
-- **Recommended, (A): its assertions stay unchanged; its docstring changes.**
+- **Decided, (A) (decision #60): its assertions stay unchanged; its docstring changes.**
   - The role does not join `AttributionContext`. The actor travels as its own keyword, and only to
     tools that declare a capability.
   - The assertions then guard more than before: the record-ownership object stays free of
@@ -371,8 +371,8 @@ closed.
     (`registry.py:797-821`), so the four read tools would become side-effect tools and would clear
     `ACTION` claims at the gate.
 - **Alternative, (B): add `role` to `AttributionContext`.** The test would assert
-  `{"user_id", "role"}` and drop `role` from the forbidden set. It is not recommended, for the reason
-  above. **[LYLE REVIEW]** A or B; the recommendation is A.
+  `{"user_id", "role"}` and drop `role` from the forbidden set. Not taken (#60), for the reason above:
+  under (A) the four read tools stay out of `side_effect_tools()`.
 - The other tests that keep an actor out of their paths stay as they are, because none of those tools
   declares a capability: `tests/test_creative_write.py:67`, `tests/test_corrections.py:425` and
   `tests/test_supersession.py:253`.

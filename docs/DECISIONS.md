@@ -768,3 +768,12 @@ it rather than deciding silently.
       still shape a later post through memory. With approval off nothing human catches that; only the
       ceiling limits it.
     - The design is `docs/MOLTBOOK_POST_DESIGN.md` P11, step 0.
+60. **The speaker reaches the Moltbook tools as its own keyword, not inside `AttributionContext`**
+    (decided by Lyle 2026-12-17; option A of `docs/MOLTBOOK_POST_DESIGN.md` P10).
+    - `AttributionContext` keeps `user_id` and nothing else
+      (`tests/test_attribution.py::test_it_carries_a_user_id_and_nothing_else` keeps its assertions;
+      its docstring changes).
+    - **Why:** a capability-declaring tool receives the actor as a separate reserved keyword, so the
+      four read tools do **not** take attribution, and stay out of `side_effect_tools()`, which is
+      derived from `takes_attribution`. They never clear an `ACTION` claim at the gate.
+
