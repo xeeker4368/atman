@@ -800,3 +800,14 @@ it rather than deciding silently.
     - **The real challenge and answer formats are unmeasured** until the first live challenge;
       every fixture is invented from `skill.md`.
     - The design is `docs/MOLTBOOK_POST_DESIGN.md` P12.
+    - **Amended by Lyle, 2026-12-18 (Job N): sends stop too.** While answering is stopped, the
+      `approve` command and the immediate handler both refuse to send, until `reset-verify`.
+      Nothing is reserved, so the daily limit is not used and the draft stays pending; the
+      handler's reply says plainly that nothing was sent and why. This way no unanswerable post
+      counts toward Moltbook's suspension.
+63. **Two agreeing temperature-0 readings are accepted as weak evidence** (decided by Lyle
+    2026-12-18, Job N). The solver's two readings run at temperature 0, so they almost always
+    agree. Agreement catches a nondeterministic or malformed reading, not the same misreading
+    twice. That is accepted as is: there is no third reading, no different phrasing and no
+    sampling. **Lyle reads the first live challenge's outcome before trusting the solver.** The
+    design is `docs/MOLTBOOK_POST_DESIGN.md` P12.

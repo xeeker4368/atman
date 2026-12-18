@@ -562,11 +562,16 @@ unanswered one *will* expire, and Moltbook counts an expired challenge as failed
 unsolved challenge "counts only if it then expires": it always does. Moltbook's own count is not
 visible, and this one can only be lower than it, never higher.
 
-**Not closed: the stop does not stop the expiry.** While answering is stopped, each further post
-gets a challenge that expires unanswered and counts toward Moltbook's ten. With
-`posts_per_day = 1` that is seven more days of posts after the stop. The ruling stops *answering*,
-not *posting*; `review` shows the count beside the limit of 10. Whether sends should also stop while
-answering is stopped is a decision for Lyle.
+**Sends stop too** (Lyle's ruling, Job N, amending #62). If posts kept going out while answering
+was stopped, each would get a challenge that expires unanswered and counts toward Moltbook's ten.
+So while answering is stopped, **no send happens on either path**, until `reset-verify`.
+- `approve` refuses before the Ollama check and before reserving anything. The draft stays pending
+  and the daily limit is not used.
+- The immediate handler refuses after the untrusted-text refusal (step 0, which still comes first)
+  and before the reservation. It returns `REFUSED_VERIFY_STOPPED` and writes an `approval_log` row,
+  `refused_verify_stopped`, with no draft row. The limit is not used.
+- A refused send adds no failure. `settle()`'s `stopped` branch stays as the fallback for a stop
+  reached between the check and the challenge, since the two are not one transaction.
 
 **Where it runs.**
 - **`approve`** (Lyle's CLI) checks that Ollama answers before it approves anything. If it does
@@ -580,7 +585,8 @@ answering is stopped is a decision for Lyle.
 **Agreement at temperature 0 is weak evidence.** Two identical calls at temperature 0 nearly
 always agree (the correlated-sampling note in `AGENTS.md`). Agreement catches a nondeterministic
 or malformed reading, not a consistent misreading of the garbled text. Whether the local model
-reads these puzzles reliably is unmeasured.
+reads these puzzles reliably is unmeasured. **Accepted as is** (decision #63): Lyle reads the
+first live challenge's outcome before trusting the solver.
 
 **What the model is told.** `SENT` when published. Otherwise `SUBMITTED_HIDDEN` with a `WHY_*`
 clause, or `VERIFY_NO_ANSWER`. All are in this build's words: Moltbook's error text and the

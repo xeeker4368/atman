@@ -243,7 +243,8 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 59. With approval off Lyle approves nothing; a post after a Moltbook read in the same turn is refused, not queued
 60. The speaker reaches the Moltbook tools as its own keyword, not inside `AttributionContext`
 61. The refusal after a read covers any untrusted text, web search and web fetch included
-62. The entity answers Moltbook's verification challenge, under fixed safety rules
+62. The entity answers Moltbook's verification challenge, under fixed safety rules (amended: sends stop while answering is stopped)
+63. Two agreeing temperature-0 readings are accepted as weak evidence; Lyle reads the first live challenge first
 
 ## Go-live checklist
 
