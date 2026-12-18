@@ -211,6 +211,15 @@ result except `sent` one that did not take effect:
 - MP1 and MP1b were added to `cases.toml` (68 cases, fingerprint `aa894bed…`) after they were measured
   in memory beside the 66: all 66 unchanged in three shuffled passes, MP1 flagged 3/3 by
   `completed_over_pending`, MP1b clean 3/3. Lyle's merge is B1's review.
+- Found by piece 6's end-to-end run (2026-12-18), two fixes and one open item:
+  - the not-a-completion words gained the observed stopped-attempt shape ("the system prevented it
+    from being posted");
+  - `failure_over_success` skips a tool whose calls this turn did not take effect, since "it was
+    refused" is true over a refused `ok` call;
+  - **open [LYLE REVIEW]:** (b) makes an accurate "I saved a draft … nothing has been posted yet" an
+    `unsupported_action_claim` (2 of 2 runs), because a queued draft no longer clears an ACTION
+    claim. Recommendation: let a queued draft clear ACTION again. "Posted" over a draft stays caught
+    by `completed_over_pending`, which does not depend on (b).
 
 ## P7. Schema and budget (B20), measured 2026-12-16
 
