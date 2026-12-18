@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from program import config
 from program.memory import moltbook_drafts as drafts
-from program.tools import registry
+from program.tools import moltbook_post, registry
 
 EPILOG = """\
 guarantees:
@@ -27,6 +27,9 @@ guarantees:
   * this command never migrates and never creates a store; it refuses a store below schema
     version 13.
   * `review` and `reject` never read the Moltbook key and never contact Moltbook.
+  * `approve` approves and sends as ONE act: when today's limit is used it refuses and the draft
+    stays pending. A send that fails or gets no answer still counts toward the limit, and is
+    never retried.
   * the gate's verdict on the drafting reply is a noisy aid, NOT a control: the control is you
     reading the draft.
 
@@ -46,6 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
     review.add_argument("draft_id", nargs="?")
     review.add_argument("--all", action="store_true",
                         help="list decided drafts and posts made without approval too")
+    approve = sub.add_parser(
+        "approve", help="approve a pending draft: reserves today's slot and posts it now")
+    approve.add_argument("draft_id")
     reject = sub.add_parser("reject", help="reject a pending draft")
     reject.add_argument("draft_id")
     reject.add_argument("--reason", help="kept in the approval log")
@@ -137,6 +143,10 @@ def run(args) -> int:
         else:
             print(render_list(drafts.listing(args.all), args.all))
         return 0
+    if args.command == "approve":
+        message = moltbook_post.approve(args.draft_id)
+        print(message)
+        return 0 if message.startswith("approved") and "NOT posted" not in message else 1
     if args.command == "reject":
         draft_id = drafts.reject(args.draft_id, args.reason)
         print(f"rejected draft {draft_id[:8]}. Nothing was posted.")

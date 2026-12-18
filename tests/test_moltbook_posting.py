@@ -1,0 +1,353 @@
+"""Posting: the send, approve, and posting without approval (Moltbook build, piece 4).
+
+Design: ``docs/MOLTBOOK_POST_DESIGN.md`` P2 and P11; decisions #57, #59, #61. **Every request goes
+to a stub transport; nothing here reaches the network, and no real key is read**: the key is a
+sentinel set in the environment of the isolated store, and the suite's own isolation blanks the
+real one (M5).
+"""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import json
+import logging
+from pathlib import Path
+
+import pytest
+import requests
+
+from program import config
+from program.memory import db
+from program.memory import moltbook_drafts as drafts
+from program.settings.permissions import Actor, Role
+from program.tools import moltbook, moltbook_post, registry
+from program.tools import moltbook_texts as texts
+from program.tools.registry import AttributionContext, ToolOutcome
+from scripts import moltbook as command
+
+SENTINEL = "SENTINEL-MOLTBOOK-KEY-7f3a"
+POST = {"title": "On fern spores", "content": "They are smaller than they look."}
+REPO = Path(__file__).resolve().parents[1]
+
+
+class StubResponse:
+    def __init__(self, status=201, payload=None, headers=None, text=False):
+        self.status_code = status
+        self._payload = {"success": True, "post": {"id": "post-0001"}} if payload is None \
+            else payload
+        self.headers = {k.lower(): v for k, v in (headers or {}).items()}
+        self._text = text
+
+    def json(self):
+        if self._text:
+            raise ValueError("not json")
+        return self._payload
+
+
+class StubSession:
+    """Records every request; answers from a queue. Replaces ``requests.Session``."""
+
+    requests: list[dict] = []
+    answers: list = []
+
+    def __init__(self):
+        self.trust_env = True
+
+    def post(self, url, json=None, timeout=None, allow_redirects=True, headers=None):
+        StubSession.requests.append({"url": url, "json": json, "timeout": timeout,
+                                     "allow_redirects": allow_redirects,
+                                     "headers": dict(headers or {}), "trust_env": self.trust_env})
+        answer = StubSession.answers.pop(0) if StubSession.answers else StubResponse()
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def get(self, *a, **k):
+        raise AssertionError("posting never GETs")
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def stub(isolated_data_dir, monkeypatch):
+    monkeypatch.setenv("ANAM_MOLTBOOK_ENABLED", "true")
+    monkeypatch.setenv("ANAM_MOLTBOOK_POSTING_ENABLED", "true")
+    monkeypatch.setenv("ANAM_MOLTBOOK_API_KEY", SENTINEL)
+    config.reload()
+    registry.reset_default_registry()
+    db.init_databases()
+    StubSession.requests, StubSession.answers = [], []
+    monkeypatch.setattr(moltbook_post.requests, "Session", StubSession)
+    monkeypatch.setattr(moltbook.requests, "Session", StubSession)
+    yield StubSession
+    registry.reset_default_registry()
+
+
+@pytest.fixture
+def lyle(stub):
+    return Actor(db.create_user("Lyle", role="admin"), "Lyle", Role.ADMIN)
+
+
+@pytest.fixture
+def approval_off(stub, monkeypatch):
+    monkeypatch.setenv("ANAM_MOLTBOOK_APPROVAL_REQUIRED", "false")
+    config.reload()
+
+
+def _call(actor, tools_this_turn=frozenset({"moltbook_post"}), arguments=POST):
+    return registry.dispatch("moltbook_post", dict(arguments), actor=actor,
+                             attribution=AttributionContext(actor.user_id),
+                             tools_this_turn=tools_this_turn)
+
+
+def _log():
+    with db.connection() as conn:
+        return [dict(r) for r in conn.execute(
+            "SELECT * FROM approval_log WHERE capability = 'moltbook.post' ORDER BY created_at")]
+
+
+# --- the key: one reader -----------------------------------------------------------------------
+
+
+def _calls_to(name: str, source: str) -> list[str]:
+    hits = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Call):
+            func = node.func
+            called = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            if called == name:
+                hits.append(ast.unparse(node))
+    return hits
+
+
+def test_only_send_reads_the_key_across_program_and_scripts():
+    found = {}
+    for folder in ("program", "scripts"):
+        for path in sorted((REPO / folder).rglob("*.py")):
+            hits = _calls_to("moltbook_api_key", path.read_text(encoding="utf-8"))
+            if hits:
+                found[str(path.relative_to(REPO))] = hits
+    assert found == {"program/tools/moltbook_post.py": ["config.moltbook_api_key()"]}
+    inside = _calls_to("moltbook_api_key", inspect.getsource(moltbook_post.send))
+    assert inside == ["config.moltbook_api_key()"], "the call is not inside send()"
+
+
+def test_the_read_module_still_never_reads_the_key():
+    assert not _calls_to("moltbook_api_key", inspect.getsource(moltbook))
+
+
+def test_the_queue_path_never_reads_the_key(stub, lyle, monkeypatch):
+    def never():
+        raise AssertionError("the key was read on the queue path")
+
+    monkeypatch.setattr(config, "moltbook_api_key", never)
+    result = _call(lyle)
+    draft_id = result.records[0].id
+    assert command.main(["review"]) == 0 and command.main(["review", draft_id]) == 0
+    assert command.main(["reject", draft_id]) == 0
+    assert stub.requests == []
+
+
+# --- the send, through the stub ----------------------------------------------------------------
+
+
+def test_a_send_carries_the_key_only_in_its_header_to_the_pinned_host(stub):
+    result = moltbook_post.send("T", "C", "general")
+    assert (result.outcome, result.post_id) == ("sent", "post-0001")
+    [request] = stub.requests
+    assert request["url"] == "https://www.moltbook.com/api/v1/posts"
+    assert request["headers"]["Authorization"] == f"Bearer {SENTINEL}"
+    assert request["json"] == {"title": "T", "content": "C", "submolt": "general"}
+    assert request["allow_redirects"] is False and request["trust_env"] is False
+    assert SENTINEL not in json.dumps(request["json"])
+
+
+@pytest.mark.parametrize("answer, outcome", [
+    (StubResponse(400, {"message": "title too long"}), "failed"),
+    (StubResponse(401, {"error": "bad key"}), "failed"),
+    (StubResponse(500, None, text=True), "failed"),
+    (StubResponse(302, {}, headers={"Location": "https://elsewhere.example/x"}), "failed"),
+    (requests.exceptions.ConnectionError("down"), "failed"),
+    (requests.exceptions.ReadTimeout("slow"), "unknown"),
+])
+def test_each_failure_is_recorded_as_itself(stub, answer, outcome):
+    stub.answers = [answer]
+    assert moltbook_post.send("T", "C", None).outcome == outcome
+    assert len(stub.requests) == 1, "a send is never retried"
+
+
+def test_a_429_is_a_failed_send_naming_the_wait_and_never_retried(stub):
+    stub.answers = [StubResponse(429, {"retry_after_seconds": 30})]
+    result = moltbook_post.send("T", "C", None)
+    assert result.outcome == "failed" and "about 30 seconds" in result.error
+    assert "Nothing was retried" in result.error
+    assert len(stub.requests) == 1
+
+
+def test_no_key_is_a_failed_send_with_no_request(stub, monkeypatch):
+    monkeypatch.setenv("ANAM_MOLTBOOK_API_KEY", "")
+    config.reload()
+    result = moltbook_post.send("T", "C", None)
+    assert result.outcome == "failed" and stub.requests == []
+
+
+def test_the_sentinel_key_appears_in_no_log_error_row_or_result(stub, lyle, approval_off,
+                                                                  caplog):
+    caplog.set_level(logging.DEBUG)
+    answers = [StubResponse(201), StubResponse(400, {"message": "no"}),
+               requests.exceptions.ReadTimeout("slow"), StubResponse(429, {})]
+    seen = []
+    for answer in answers:
+        with db.transaction() as conn:  # a fresh day's slot for each attempt
+            conn.execute("DELETE FROM moltbook_drafts")
+        stub.answers = [answer]
+        seen.append(json.dumps(_call(lyle).to_trace_entry(), default=str))
+    with db.connection() as conn:
+        rows = json.dumps([dict(r) for r in conn.execute("SELECT * FROM approval_log")])
+    assert SENTINEL not in " ".join(seen) + rows + caplog.text
+
+
+# --- approval required: Lyle approves -----------------------------------------------------------
+
+
+def test_approve_sends_once_and_records_the_post(stub, lyle, capsys):
+    draft_id = _call(lyle).records[0].id
+    assert stub.requests == [], "queueing sent something"
+    assert command.main(["approve", draft_id[:8]]) == 0
+    assert "posted (post id post-0001)" in capsys.readouterr().out
+    row = drafts.get(draft_id)
+    assert (row["status"], row["send_state"], row["post_id"]) == ("approved", "sent", "post-0001")
+    assert len(stub.requests) == 1
+
+
+def test_approve_at_the_ceiling_sends_nothing_and_leaves_the_draft_pending(stub, lyle, capsys):
+    first, second = _call(lyle).records[0].id, _call(lyle).records[0].id
+    command.main(["approve", first])
+    assert command.main(["approve", second]) == 1
+    assert "today's limit of 1" in capsys.readouterr().out
+    assert drafts.get(second)["status"] == "pending"
+    assert len(stub.requests) == 1
+
+
+def test_a_failed_approved_send_is_recorded_and_counts(stub, lyle, capsys):
+    draft_id = _call(lyle).records[0].id
+    stub.answers = [StubResponse(400, {"message": "nope"})]
+    assert command.main(["approve", draft_id]) == 1
+    assert "NOT posted" in capsys.readouterr().out
+    assert drafts.get(draft_id)["send_state"] == "failed"
+    assert drafts.count_today() == 1
+
+
+# --- approval off: Lyle approves nothing --------------------------------------------------------
+
+
+def test_with_approval_off_one_call_posts_once_and_says_so(stub, lyle, approval_off):
+    result = _call(lyle)
+    assert result.outcome is ToolOutcome.OK
+    row = drafts.get(result.records[0].id)
+    assert (row["status"], row["send_state"], row["post_id"]) == ("immediate", "sent", "post-0001")
+    assert result.value == texts.SENT.format(post_id="post-0001")
+    assert len(stub.requests) == 1
+    assert [r["decision"] for r in _log()] == ["posted_without_approval"]
+    assert drafts.listing() == [], "the draft queue is not used with approval off"
+
+
+def test_with_approval_off_the_ceiling_blocks_the_second_post(stub, lyle, approval_off):
+    _call(lyle)
+    second = _call(lyle)
+    assert second.value == texts.CEILING_REACHED.format(limit=1) and second.records == ()
+    assert len(stub.requests) == 1
+    assert [r["decision"] for r in _log()] == ["posted_without_approval", "refused_ceiling"]
+
+
+@pytest.mark.parametrize("answer, state, text", [
+    (StubResponse(400, {"message": "no"}), "failed",
+     texts.MOLTBOOK_REFUSED.format(status=400, message="no")),
+    (requests.exceptions.ReadTimeout("slow"), "unknown", texts.NO_ANSWER),
+    (requests.exceptions.ConnectionError("down"), "failed",
+     texts.NOT_SENT.format(reason="could not reach www.moltbook.com")),
+])
+def test_a_failed_or_unanswered_immediate_post_says_so(stub, lyle, approval_off, answer, state,
+                                                        text):
+    stub.answers = [answer]
+    result = _call(lyle)
+    assert result.value == text
+    assert drafts.get(result.records[0].id)["send_state"] == state
+    assert drafts.count_today() == 1, "a failed or unknown send still counts"
+
+
+@pytest.mark.parametrize("read", ["moltbook_browse", "moltbook_search", "moltbook_read_post",
+                                  "moltbook_read_agent", "web_search", "web_fetch"])
+def test_a_post_after_untrusted_text_this_turn_is_refused_not_queued(stub, lyle, approval_off,
+                                                                     read):
+    result = _call(lyle, tools_this_turn=frozenset({read, "moltbook_post"}))
+    assert result.outcome is ToolOutcome.OK
+    assert result.value == texts.REFUSED_AFTER_UNTRUSTED and result.records == ()
+    assert stub.requests == [], "something was sent"
+    with db.connection() as conn:
+        assert conn.execute("SELECT count(*) FROM moltbook_drafts").fetchone()[0] == 0
+    [entry] = _log()
+    assert entry["decision"] == "refused_after_untrusted_read"
+    assert json.loads(entry["detail"])["tools_read"] == [read]
+
+
+def test_a_post_with_no_record_of_this_turns_tools_is_refused(stub, lyle, approval_off):
+    result = _call(lyle, tools_this_turn=None)
+    assert result.value == texts.REFUSED_AFTER_UNTRUSTED and stub.requests == []
+    assert json.loads(_log()[0]["detail"])["tools_read"] == ["(not known)"]
+
+
+def test_the_untrusted_set_is_derived_from_the_catalogue():
+    assert set(registry.untrusted_tools()) == {
+        "moltbook_browse", "moltbook_search", "moltbook_read_post", "moltbook_read_agent",
+        "web_search", "web_fetch"}
+
+
+def test_with_approval_on_the_refusal_does_not_apply_and_nothing_is_sent(stub, lyle):
+    result = _call(lyle, tools_this_turn=frozenset({"web_fetch", "moltbook_post"}))
+    assert result.value.startswith("Draft ") and stub.requests == []
+
+
+# --- through the loop: a read and a post in one turn ------------------------------------------
+
+
+def _model(monkeypatch, steps):
+    from program.engine import loop
+    state = {"n": 0}
+
+    def chat(*a, **k):
+        state["n"] += 1
+        if state["n"] <= len(steps):
+            return {"message": {"role": "assistant", "content": "", "tool_calls": [
+                {"function": {"name": n, "arguments": args}} for n, args in steps[state["n"] - 1]]}}
+        return {"message": {"role": "assistant", "content": "Done."}}
+
+    monkeypatch.setattr(loop.ollama, "chat", chat)
+    return loop
+
+
+@pytest.mark.parametrize("steps", [
+    [[("moltbook_browse", {})], [("moltbook_post", POST)]],          # read, then post
+    [[("moltbook_post", POST), ("moltbook_browse", {})]],            # one message, post first
+])
+def test_through_the_loop_a_post_after_a_read_is_refused(stub, lyle, approval_off, monkeypatch,
+                                                         steps):
+    stub.answers = []
+    monkeypatch.setattr(moltbook, "fetch", lambda *a, **k: (200, {"posts": []}))
+    loop = _model(monkeypatch, steps)
+    result = loop.run_turn([{"role": "user", "content": "go"}], soul_text="TEST SOUL",
+                           attribution=AttributionContext(lyle.user_id), actor=lyle)
+    post = next(e for e in result.trace if e.get("tool") == "moltbook_post")
+    assert post["value"] == texts.REFUSED_AFTER_UNTRUSTED
+    assert stub.requests == []
+
+
+def test_through_the_loop_a_turn_with_no_read_posts(stub, lyle, approval_off, monkeypatch):
+    loop = _model(monkeypatch, [[("moltbook_post", POST)]])
+    result = loop.run_turn([{"role": "user", "content": "go"}], soul_text="TEST SOUL",
+                           attribution=AttributionContext(lyle.user_id), actor=lyle)
+    post = next(e for e in result.trace if e.get("tool") == "moltbook_post")
+    assert post["value"] == texts.SENT.format(post_id="post-0001")
+    assert len(stub.requests) == 1

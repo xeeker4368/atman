@@ -9,6 +9,10 @@ test ``test_the_module_never_reads_the_key`` keeps passing (P2).
   refused at dispatch, and :func:`post` checks the actor again before any work.
 * **With approval required** (the default, how it ships) it only writes a draft row: no network,
   no key. Lyle approves with ``python -m scripts.moltbook approve``.
+* **With approval off** Lyle approves nothing (#57, #59): a post in a turn that already ran any
+  untrusted-output tool is refused, not queued (#61); otherwise it is reserved under the daily
+  ceiling, sent through :func:`send` (the only reader of the key) and recorded, with an audit
+  line for every attempt.
 * It is a **side-effect tool**: it takes attribution (whose record) and reports a
   ``Record(kind="moltbook_draft")``, so receipts show the draft's real status from its row.
 
@@ -17,22 +21,165 @@ Every string the model sees is in ``program/tools/moltbook_texts.py``.
 
 from __future__ import annotations
 
-from typing import Iterable
+import logging
+from dataclasses import dataclass
+from typing import Any, Iterable
+
+import requests
 
 from program import config
 from program.attribution import AttributionContext
 from program.memory import moltbook_drafts as drafts
 from program.settings.permissions import Actor
 from program.tools import moltbook_texts as texts
-from program.tools.moltbook import CAPABILITY
-from program.tools.registry import Record, Tool, ToolOutput, require_capability
+from program.tools.moltbook import CAPABILITY, _message, _retry_after
+from program.tools.registry import (
+    Record,
+    Tool,
+    ToolOutput,
+    require_capability,
+    untrusted_tools,
+)
+
+logger = logging.getLogger(__name__)
 
 #: The record kind a draft or post is reported as (``registry.RECORD_KINDS``).
 RECORD_KIND = "moltbook_draft"
 
 
-class PostingNotBuilt(RuntimeError):
-    """Posting without approval arrives in piece 4."""
+# --- the send (P2): the ONLY reader of the key -------------------------------------------------
+#
+# The request's shape is NOT measured (P0): no posting call has ever been made. This assumes
+# POST {base_url}/posts with a JSON body of title, content and (when given) submolt, and an id at
+# payload["post"]["id"] or payload["id"]. The first live call, Lyle's approved test post, measures
+# it. The read client's protections are kept: the pinned host (config.moltbook_base_url), no proxy
+# from the environment, no redirect followed, nothing about the request logged.
+
+#: The path a post is sent to, under ``moltbook.base_url``. UNMEASURED (P0).
+POST_PATH = "/posts"
+
+
+@dataclass(frozen=True)
+class SendResult:
+    """``outcome`` is ``sent``, ``failed`` or ``unknown`` (a timeout: entered, outcome unknown).
+    ``error`` is built from the status and Moltbook's message, never from the request."""
+
+    outcome: str
+    post_id: str | None = None
+    error: str | None = None
+    status: int | None = None
+
+
+def _post_id(payload: Any) -> str | None:
+    if not isinstance(payload, dict):
+        return None
+    post = payload.get("post")
+    for value in ((post or {}).get("id") if isinstance(post, dict) else None, payload.get("id")):
+        if isinstance(value, (str, int)) and str(value).strip():
+            return str(value)
+    return None
+
+
+def send(title: str, content: str, submolt: str | None) -> SendResult:
+    """Send one post. **The only function that reads the key** (an AST test enforces it).
+
+    Never raises for a transport outcome, and never retries: a 429 is a failed send naming the
+    wait (M4). Nothing about the request (its headers, the key) is logged or put in an error."""
+    try:
+        key = config.moltbook_api_key()
+    except config.ConfigError:
+        return SendResult("failed", error="the Moltbook key is not set")
+    body = {"title": title, "content": content}
+    if submolt:
+        body["submolt"] = submolt
+    wait = config.moltbook_timeout_seconds()
+    session = requests.Session()
+    session.trust_env = False
+    try:
+        response = session.post(
+            config.moltbook_base_url() + POST_PATH, json=body, timeout=wait,
+            allow_redirects=False,
+            headers={"Accept": "application/json", "Authorization": f"Bearer {key}"})
+    except requests.exceptions.Timeout:
+        return SendResult("unknown", error=f"no answer within {wait:g}s")
+    except requests.exceptions.ConnectionError:
+        return SendResult("failed", error=f"could not reach {config.MOLTBOOK_HOST}")
+    finally:
+        session.close()
+        del key
+    status = response.status_code
+    if 300 <= status < 400:
+        return SendResult("failed", status=status,
+                          error=f"a redirect (HTTP {status}), which is not followed")
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+    if status == 429:
+        wait_note = _retry_after(response, payload or {})
+        return SendResult("failed", status=status,
+                          error=f"the rate limit is reached.{wait_note} Nothing was retried")
+    if 200 <= status < 300:
+        return SendResult("sent", post_id=_post_id(payload), status=status)
+    return SendResult("failed", status=status, error=_message(payload, status))
+
+
+def _sent_text(result: SendResult) -> str:
+    if result.post_id:
+        return texts.SENT.format(post_id=result.post_id)
+    return texts.SENT_NO_ID
+
+
+def _result_text(result: SendResult) -> str:
+    if result.outcome == "sent":
+        return _sent_text(result)
+    if result.outcome == "unknown":
+        return texts.NO_ANSWER
+    if result.status is not None:
+        return texts.MOLTBOOK_REFUSED.format(status=result.status, message=result.error)
+    return texts.NOT_SENT.format(reason=result.error)
+
+
+# --- the tool ----------------------------------------------------------------------------------
+
+
+def _post_now(title: str, content: str, submolt: str | None, user_id: str,
+              tools_this_turn: Iterable[str] | None) -> ToolOutput | str:
+    """Approval off (P11): refuse after untrusted text, reserve under the ceiling, send, record."""
+    untrusted = set(untrusted_tools())
+    read = None if tools_this_turn is None else sorted(set(tools_this_turn) & untrusted)
+    if read is None or read:
+        # Step 0 (#59, #61). Fails closed when the loop did not say what ran this turn.
+        drafts.record_refused_after_untrusted(read if read is not None else ["(not known)"],
+                                              user_id)
+        return texts.REFUSED_AFTER_UNTRUSTED
+    draft_id = drafts.reserve_immediate(title=title, content=content, submolt=submolt,
+                                        user_id=user_id)
+    if draft_id is None:
+        return texts.CEILING_REACHED.format(limit=config.moltbook_posts_per_day())
+    result = send(title, content, submolt)
+    drafts.record_outcome(draft_id, result.outcome, post_id=result.post_id, error=result.error)
+    logger.info("moltbook post %s: %s", draft_id[:8], result.outcome)
+    return ToolOutput(_result_text(result), records=(Record(RECORD_KIND, draft_id),))
+
+
+def approve(draft_prefix: str) -> str:
+    """Lyle's ``scripts.moltbook approve``: approve and reserve in one act, then send and record.
+    Lyle is directly driving, so no ``allow_*`` flag is involved (#4). Returns what to print."""
+    reserved = drafts.approve_and_reserve(draft_prefix)
+    if not reserved.ok:
+        return f"not approved: {reserved.reason}. Nothing was sent."
+    row = drafts.get(reserved.draft_id)
+    result = send(row["title"], row["content"], row["submolt"])
+    drafts.record_outcome(reserved.draft_id, result.outcome, post_id=result.post_id,
+                          error=result.error)
+    short = reserved.draft_id[:8]
+    if result.outcome == "sent":
+        return f"approved draft {short}: posted (post id {result.post_id or 'not given'})."
+    if result.outcome == "unknown":
+        return (f"approved draft {short}: sent, but Moltbook did not answer in time; whether it "
+                f"was posted is not known. Check the account.")
+    return f"approved draft {short}: NOT posted ({result.error}). It counts toward today's limit."
 
 
 def post(*, title: str, content: str, submolt: str | None = None,
@@ -51,7 +198,7 @@ def post(*, title: str, content: str, submolt: str | None = None,
             return texts.PENDING_FULL.format(pending=queued.pending)
         return ToolOutput(texts.QUEUED.format(draft_id=queued.draft_id),
                           records=(Record(RECORD_KIND, queued.draft_id),))
-    raise PostingNotBuilt("posting without approval is not built yet")
+    return _post_now(title, content, submolt, attribution.user_id, tools_this_turn)
 
 
 MOLTBOOK_POST = Tool(

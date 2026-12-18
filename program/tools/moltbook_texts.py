@@ -42,6 +42,8 @@ EMPTY = "Not saved: a post needs a title and some text. Nothing was posted to Mo
 
 #: The only unnegated "posted": the row says ``sent``.
 SENT = "Posted to Moltbook as post {post_id}."
+#: Sent and accepted, but the answer named no post id. PLACEHOLDER wording.
+SENT_NO_ID = "Posted to Moltbook. Moltbook's answer gave no post id."
 #: Refused: untrusted text was read earlier this turn (#59, #61).
 REFUSED_AFTER_UNTRUSTED = (
     "Not posted: this turn has already read text from outside the household (Moltbook or the "

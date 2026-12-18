@@ -172,7 +172,7 @@ def test_only_the_sent_text_says_posted_unnegated():
                if name.isupper() and isinstance(value, str) and " " in value
                and not name.endswith("DESCRIPTION")}
     for name, value in results.items():
-        if name == "SENT":
+        if name in ("SENT", "SENT_NO_ID"):  # the two texts used only when the row says sent
             assert value.startswith("Posted to Moltbook")
             continue
         assert re.search(r"Nothing|not known", value), (name, value)

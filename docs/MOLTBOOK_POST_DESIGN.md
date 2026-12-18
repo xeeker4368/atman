@@ -417,8 +417,11 @@ closed.
 3. **Record the outcome** on the row: `sent` with the `post_id`, `failed` with the error, or `unknown`
    on a timeout.
 4. **Write an `approval_log` line** under capability `moltbook.post`, with no deciding person: decision
-   `posted_without_approval` for an attempt that was sent, and `refused_after_moltbook_read` for step
-   0. Every immediate attempt then has an audit line (decided, #59).
+   `posted_without_approval` for an attempt that was reserved and sent, `refused_after_untrusted_read`
+   for step 0 (named for #61's wider rule), and `refused_ceiling` when step 1 found the ceiling
+   reached. Every immediate attempt then has an audit line (decided, #59). *As built (piece 4,
+   2026-12-18): the line for a sent attempt is written with the reservation, before the send; its
+   outcome is on the row.*
 
 There is no pending state and no review step. The row is the record of the post and its outcome, and
 `review --all` lists it.
