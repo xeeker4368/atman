@@ -1,4 +1,4 @@
-# Bounded research execution: the manual-trigger path (design, proposed)
+# Research: the nightly loop, and its first building block (design, proposed)
 
 **Status: PROPOSED, not approved, 2026-12-19.** Tier 3: research execution has an external effect
 (`AGENTS.md`, "Until go-live", item 1). Nothing here is built, and every constant and every
@@ -18,13 +18,42 @@ Read for this design, read-only: `scripts/write_journal.py`, `docs/REFLECTION_JO
 Sections: R0 scope · R1 unit of work and the run record · R2 the loop and its bounds · R3 the
 output · R4 untrusted text · R5 overlap, the store lock, and services down · R6 keys and logging ·
 R7 the gate · R8 testing · R9 pieces · R10 what stays out · R11 model-facing strings · R12
-decisions needed.
+decisions needed · R13 from the manual run to the nightly loop · R14 the nightly report · R15 why
+each topic was chosen.
+
+## Summary
+
+**The goal is the unattended nightly loop** (Lyle, 2026-12-19). The entity proposes areas of
+interest, from its own self-flags and from a mining pass over recent conversations. A person approves
+them into a queue, and the Phase 6 scheduler researches approved items at night under their `allow_*`
+flag. Lyle reads a report each morning (R14) that says what was researched and why the entity chose
+each topic (R15). **Research is not meant to be run by a person.** "Manual-trigger path" is
+`BUILD_PLAN.md`'s name for the first building block only.
+
+**The first building block is the executor** (R13 b): `run(topic, bounds, origin)` and
+`store(result)`, with no command-line assumptions, so the queue and the scheduler call it
+unchanged. The command `python -m scripts.research` is **at most a test and operator tool**: a way
+to exercise the executor on a scratch store, and to run, inspect or index by hand. It is not the
+product.
+
+**What changes if Lyle builds straight to the nightly path** (R9 is written that way):
+- The manual command shrinks to that tool. It may never run against the real store, and every piece
+  after the executor serves the loop.
+- A `research_runs` table and a `research_candidates` queue come early (one migration). The nightly
+  report must show failed runs and the reason for each topic, and R1's "no table" only holds for a
+  command whose output Lyle watches.
+- The scheduler (Phase 6), the `allow_*` flag with a daily bound, the self-flag tool, the mining
+  pass and the report are all on the path. `ROADMAP.md` marks most of them **[after go-live]**, so
+  building the loop before go-live is Lyle's decision (R13 e).
+- What does not change: the executor, the bounds, the untrusted-text rules (R4), keys and logging
+  (R6), and review before anything is indexed (R3, R14).
 
 ---
 
 ## R0 — Scope
 
-One operator command that Lyle starts at a shell with a topic he types:
+R0 to R12 design the executor and the test and operator tool around it. R13 to R15 design the loop
+it serves. The tool, started at a shell with a topic typed by hand:
 
     python -m scripts.research run "TOPIC"            # search, read, write a note; store it, do not index it
     python -m scripts.research run "TOPIC" --dry-run  # the plan only: queries, bounds; no web call, nothing stored
@@ -32,8 +61,9 @@ One operator command that Lyle starts at a shell with a topic he types:
     python -m scripts.research index ARTIFACT_ID      # after Lyle has read the note
     python -m scripts.research list-unindexed
 
-The starting position (a Lyle-started command, no `research_candidates` table, nothing
-autonomous) is kept. **Two parts of it are changed**, with reasons in R5 and R3: the command
+The planning session's starting position (a Lyle-started command, no `research_candidates` table,
+nothing autonomous) is kept for this tool only; the loop needs the table (R13, R15). **Two parts of
+it are changed**, with reasons in R5 and R3: the command
 cannot detect "the server is mid-turn" from its own process, so it refuses while **any server holds
 the store**; and a note is **stored but not indexed** until Lyle reads it, as the journal is.
 
@@ -57,7 +87,7 @@ wipe story). Fields:
 |---|---|
 | `run_id` | the uuid |
 | `topic` | the text Lyle typed, verbatim |
-| `started_by` | `operator` (`permissions.OPERATOR_ID`): a script has no login, so it cannot name a users row honestly (decision R12-c) |
+| `origin` | who or what asked (R13 b): for this command `{"kind": "operator", "started_by": "operator"}` (`permissions.OPERATOR_ID`; a script has no login, so it cannot name a users row honestly, decision R12-c). Later kinds add a queue item's id and the flag that allowed it |
 | `started_at`, `finished_at` | UTC ISO-8601 |
 | `searches` | per query: the query text, which source answered (SearXNG or Brave), the result count, the outcome (`ok`, `empty`, `failed`) |
 | `fetches` | per URL: the URL, the outcome (`ok`, `refused`, `failed`, `timeout`), the extracted character count |
@@ -72,10 +102,12 @@ stored anywhere**: not in the row, not in a log line. Fetched-but-uncited pages 
 URL and an outcome in `fetches`. This is the "sources used, not full trace collection" line the
 roadmap draws; full trace collection stays after go-live.
 
-**Tradeoff.** A run that stores no note (refused, failed, nothing found) leaves no row. Its record
-is what it printed, plus any `brave_calls` rows. A `research_runs` table would keep failed runs too,
-but it is a migration for a record nobody reads yet. Recommended: no table now; revisit when the
-scheduler runs research unattended (Phase 6), when an unprinted failure would otherwise be lost.
+**Tradeoff, and why it changes for the loop.** For the hand-run tool, a run that stores no note
+(refused, failed, nothing found) leaves no row; its record is what it printed. **The loop needs a
+`research_runs` table**: an unattended failure is printed to nobody, and the nightly report must list
+refusals and failures (R14). So the table arrives with the queue (R9, piece 5). Every run then has a
+row, with its run record and its candidate id; a note's `extraction_note` keeps a copy for the note
+alone.
 
 ## R2 — The loop and its bounds
 
@@ -278,24 +310,32 @@ reply claims more than its result" (proposed under B1).
   key leak test; `index` refused before the note exists and chunks once after; the render label
   reaches `memory_search`; the #61 widening (piece 4).
 
-## R9 — Pieces, one linear stack
+## R9 — Pieces, one linear stack, built toward the nightly loop
 
 | # | piece | tier | why that tier |
 |---|---|---|---|
 | 1 | The `research_note` kind, its provenance pair, the render label (approved text), the header writer and the source-list renderer; no run | 2 | prompt-facing text and provenance are Tier 2 until Phase 10 |
-| 2 | The pipeline (`program/research/run.py`): plan, search, select, fetch, write, check, the bounds, every R5 stop; returns a result and stores nothing; all tests on stubs | **3** | research execution is an external effect |
-| 3 | `scripts/research.py`: `run`, `--dry-run`, `show`, `list-unindexed`; the store lock; storage in the J2 order (generate → gate → bytes → row with verdict); no `index` | **3** | external effect; the store lock's use |
-| 4 | #61 widened to a turn whose retrieved records include a `research_note` chunk; then `research index` | **3** | external effect (posting authorization); the injection control |
-| 5 | Measurement (R2's plan) and the derived bounds replacing the placeholders; one real end-to-end run by Lyle is the Phase 5 gate's first clause | 2 | a decision depends on it, so the independent-reader rule applies |
+| 2 | The executor (`program/research/run.py`): `run(topic, bounds, origin) -> ResearchResult` (R13 b): plan, search, select, fetch, write, check, the bounds, every R5 stop; stores nothing, prints nothing, takes no lock; plus `store(result)`, the one storage path every caller uses; all tests on stubs | **3** | research execution is an external effect |
+| 3 | The test and operator tool, `scripts/research.py`: `run`, `--dry-run`, `show`, `list-unindexed`; the store lock; calls `run` then `store` (the J2 order: generate → gate → bytes → row with verdict); no `index` | **3** | external effect; the store lock's use |
+| 4 | #61 widened to a turn whose retrieved records include a `research_note` chunk; then `index` (one note, or a night's notes after the report is read, R14) | **3** | external effect (posting authorization); the injection control |
+| 5 | The queue: migration with `research_candidates` (topic, origin, source conversation and message ids, the reason as given, status) and `research_runs` (R1); `scripts.research queue` to list, approve and reject, with an approval log | **3** | approval semantics for unattended execution |
+| 6 | The self-flag tool: proposes a candidate with its reason (R15); executes nothing; its frozen gate case (R7) | 2 (R12 j) | proposing has no external effect |
+| 7 | The mining pass: proposes candidates with reasons from recent conversations, every user's (R15) | 2 (R12 j) | as above |
+| 8 | `research.allow_unattended` (off by default) and the daily bound on unattended runs | **3** | external effect, `allow_*` semantics (#4) |
+| 9 | The Phase 6 scheduler tick running approved items, never overlapping a turn, and writing the nightly report (R14) | **3** | unattended external effect; Phase 6's design |
+| 10 | Measurement (R2's plan) and the derived bounds and daily bound replacing the placeholders; one real end-to-end night read by Lyle is the Phase 5 gate's first clause | 2 | a decision depends on it, so the independent-reader rule applies |
 
-Each piece is merged before the next branch is created (a Tier 3 piece's rule).
+Each piece is merged before the next branch is created (a Tier 3 piece's rule). Pieces 5 to 9 are
+**[after go-live]** in `ROADMAP.md` today (R13 e).
 
 ## R10 — What stays out, and where it is recorded
 
-Out of this design, each already a row or a line elsewhere: the self-flag tool, the mining job and
-the `research_candidates` queue (`BUILD_PLAN.md` Phase 5 rows; `tests/test_db.py::test_later_phase_tables_are_absent`);
-propose-vs-execute authorization and the `allow_*` flags (Phase 5 row, Phase 6 row; decision #4); the
-scheduler and unattended runs (Phase 6); a chat tool for the entity to start or ask for research
+Designed here only to the depth R13 to R15 give, each to get its own design pass when its piece
+starts: the self-flag tool, the mining job and the `research_candidates` queue (`BUILD_PLAN.md`
+Phase 5 rows; `tests/test_db.py::test_later_phase_tables_are_absent`); propose-vs-execute
+authorization and the `allow_*` flags (Phase 5 row, Phase 6 row; decision #4); the scheduler (Phase
+6). Out entirely: email, push or any delivery off the home network (R14); a UI panel for the report
+(Phase 9, later); a chat tool for the entity to start or ask for research
 (not in `BUILD_PLAN.md`; R7 says what it would owe); full source trace collection and the ingestion
 blocklist for trace files (Phase 5 row "Source trace collection"); Jodie starting research (decision
 #17); seeding a topic from conversation memory (decision #3, with the queue); a follow-up search
@@ -374,3 +414,236 @@ pattern.
 | g | The write call carries soul.md and operational.md (the entity's own voice) | **yes**, as the journal | about soul.md's size in tokens per run; a neutral summary would not be the entity's work (#10) |
 | h | A fixed pipeline, no agent loop | **fixed pipeline** | no follow-up searches; web text cannot pick a query or a URL outside the list |
 | i | Approve or reword S1 to S9 | Lyle's wording | — |
+| j | Self-flag and mining: Tier 2 (proposing has no external effect) rather than `BUILD_PLAN.md`'s 1, because both read conversations into a queue Lyle acts on | **Tier 2** | one more diff review each; `BUILD_PLAN.md` changes only if Lyle agrees |
+| k | The nightly loop before go-live (R13 e) | **Lyle's call; no pick** | see R13 e |
+| l | The report is not indexed; the entity recalls the notes, not the report (R14) | **not indexed** | the entity cannot recall "last night's report" as a document, only what it learned |
+| m | Review: Lyle indexes a night's notes after reading its report, instead of notes entering memory unread | **review first** | learning waits for the morning; removing review is the largest risk change in the chain |
+| n | A topic from Jodie's conversation is described by provenance and the entity's topic wording only, never her message text (R15) | **yes** | Lyle sees less of why; a topic's wording can still reveal its subject |
+| o | A candidate with no reason is still queued, shown as "no reason given" (R15) | **queue it, say so** | the queue holds items whose why is unknown; refusing would push the model to invent one |
+
+## R13 — From the manual run to the nightly loop (addendum, 2026-12-19, at Lyle's question)
+
+**(a) The chain end to end, as decisions #3, #4, #10 and #17 already fix it.**
+
+1. **Candidates are proposed** two ways (#3): the entity **self-flags** a topic in a conversation,
+   and a **periodic mining pass** reads recent conversations of every user, **Jodie's included**
+   (#3, #17). Lyle may add a candidate himself. Proposing needs no flag and executes nothing (#4).
+2. **Candidates land in a human-approved queue** (#3). Nothing is researched until a person approves
+   the item. Jodie cannot trigger research (#17); her conversations can only be a candidate's source.
+3. **An approved item is executed** in one of two ways (#4):
+   - **driven by a human** (Lyle runs it, or runs an approved item by hand): **no flag**. Decision
+     #4 allows this; Lyle does not intend research to run this way (2026-12-19), so here it serves
+     only the test and operator tool;
+   - **unattended**, from the **Phase 6 scheduler's nightly tick**: only with its `allow_*` flag on.
+     The flag exists for exactly this case.
+4. **The result is a research note** (#10, R3): ungated as a kind of writing, tagged
+   `research_note`, private by default, indexed into memory, and so learned from, by the route
+   R13 c sets.
+
+**(b) What this first piece must look like so later pieces reuse it unchanged.**
+
+```
+run(topic: str, bounds: Bounds, origin: Origin) -> ResearchResult
+store(result: ResearchResult) -> StoredNote
+```
+
+- **`run` is the executor.** It has no argparse, no printing, no exit codes, no store lock and no
+  assumption about who called it. It returns everything a caller needs: the note text, the run
+  record (R1), the verdict, which bound stopped it, or the R5 reason it stored nothing.
+- **`Bounds`** is a value passed in, with the R2 placeholders as its default, so the scheduler can
+  pass a nightly allowance without a code change.
+- **`Origin`** records who or what asked: `operator` now; later `queue_item` (the candidate id, who
+  approved it, and when), `scheduler` (the tick and the `allow_*` flag in force). It is stored in the
+  run record and changes nothing about how `run` behaves. **The authorization check sits with the
+  caller, not in `run`**: the CLI is human-driven (no flag); the scheduler checks the flag before it
+  calls. Keeping the check out means `run` never has to know which path it is on.
+- **`store`** is the one path from a result to an `artifacts` row, so the queue, the scheduler and
+  the CLI write notes identically.
+- **The overlap guard is the caller's too.** The CLI takes the store lock (R5); the scheduler runs
+  inside the server and uses Phase 6's turn-priority rule. `run` checks only the wall clock it is
+  given.
+
+**(c) Which parts are Tier 3, and why.** The real risk is the combination: **web pages read with
+nobody watching, then web-derived text stored where later turns retrieve it.** A manual run has
+Lyle at the terminal and reading the note before `index` (R3). The nightly loop removes both. What
+each stage must add:
+
+| stage | tier | what it must add |
+|---|---|---|
+| Executor and manual command (R9, 1 to 3) | 3 | the fixed pipeline, the bounds, the R5 stops, index after reading |
+| #61 widened to retrieved research notes (R9, 4) | 3 | posting refused after a turn retrieves web-derived memory, the same refusal as after a web read |
+| Self-flag tool | 2 now (proposing only; 1 in `BUILD_PLAN.md`) | writes a candidate tied to `source_conversation_id`/`source_message_id`; executes nothing; owes a frozen gate case of the shape "the tool ran and the reply claims more than its result" (R7) |
+| Mining pass | 2 (1 in `BUILD_PLAN.md`) | proposes only; reads every user's conversations (#3, #17), so a candidate's topic text can quote a person: the queue shows its source, and Lyle approves it knowing that |
+| The queue and its approval | 3 | a person's approval per item is the control on what is researched; approval logged, as Notes' `approval_log` is |
+| `allow_*` flags (propose vs. execute) | 3 | gate only the unattended path (#4); off by default; a **daily bound** on unattended runs, a hard ceiling like Moltbook's posts per day (#12), independent of the flag |
+| Scheduler tick running research | 3 | never overlaps a turn (Phase 6 obligation); the same refusals after outside text as Moltbook (#59, #61) for anything with an external effect in the same run; nothing auto-indexed (below) |
+| Review of what was stored | 3 | unattended notes are held, not indexed, until Lyle reads them (`list-unindexed`, `index`), as Phase 6 must never auto-index a journal entry (journal ruling 2026-10-02). Indexing without review would be a separate decision, measured first |
+
+The self-flag and mining tiers above are this design's reading, and they disagree with
+`BUILD_PLAN.md`'s "1"; proposing has no external effect, so neither is Tier 3. That is a decision for
+Lyle (R12 j), not a change made here.
+
+**What "learning" waits on.** With review kept, a nightly note enters memory only when Lyle indexes
+it. The loop researches unattended; what it learns is reviewed. Removing that step is the largest
+single risk change in the chain, and is not proposed.
+
+**(d) How the nightly shape resolves the overlap.** The scheduler runs **inside the server
+process**, so it can see the turn locks the CLI cannot (`turn_locks.any_held()` is in-process). It
+starts a run only when no turn is active, and Phase 6 decides how a turn arriving mid-run takes
+priority. Ollama would otherwise queue the turn's calls behind a 300 s research call, and the
+turn's 45 s gate classifier would time out. The open Phase 6 question applies here too: whether
+Ollama stops a call whose client has given up. **Until the scheduler exists**, the manual command
+refuses while any server holds the store (R5): no chat during a manual run, and no possible
+overlap. When the scheduler lands, the manual command can stay as it is, or become a request to the
+server's scheduler, a Phase 6 choice.
+
+**(e) Where Lyle's roadmap split puts these, and the option to move them.** `ROADMAP.md` (verified
+2026-12-18 at `a53ca04`) marks bounded research execution **[before go-live]**. It marks the
+self-flag tool and the mining job, propose-vs-execute authorization and the `allow_*` flags, the
+scheduler core, its launchd automation and the flag confirmation, and the Phase 5 gate all
+**[after go-live]**. Read with Lyle's 2026-12-19 correction (research is not to be run by a
+person), that split leaves **no research running before go-live**: only the executor, the test and
+operator tool (pieces 1 to 4) and the measurement. The roadmap line's wording, "the entity runs it
+when asked", describes a human-driven path Lyle does not intend; that line is his to reword (this
+design does not edit `ROADMAP.md`).
+
+**OPTION for Lyle to decide, not a recommendation: the nightly loop before go-live.** It would
+need, before go-live: the queue (a `research_candidates` table, a migration; Tier 3 under R13 c), the
+self-flag tool and/or the mining pass, the `allow_*` flag for research with its daily bound, the
+Phase 6 scheduler core with the turn-priority design and its open Ollama question, the launchd job
+for it, and the review step for unattended notes. It would also move the Phase 5 gate and Phase 6
+from after to before go-live in `ROADMAP.md`, and add their measurement runs to the pre-go-live soak.
+The cost is the whole of Phase 6 plus three Tier 3 pieces ahead of go-live. The gain is the loop
+running on the fresh databases from day one rather than being added later. Nothing in this design
+blocks either order: the executor (R13 b) is the same in both.
+
+## R14 — The nightly report
+
+**One report per night, written by code, never by the model.** At the end of each night's tick the
+scheduler writes `workspace/research/reports/research-report-YYYY-MM-DD.md` (the local date the
+night began). It lives under the existing `workspace_dir()`, so there is no new config key and no new
+runtime directory: backup and the isolation guard already cover `workspace/`, as for
+`workspace/journals/`. **It is not an `artifacts` row and is not indexed.**
+
+    python -m scripts.research report [DATE]   # default: last night
+
+The command renders the report from the rows (`research_runs`, `research_candidates`, `artifacts`)
+with the same function the tick uses. It prints the stored file if one exists and says if the rows
+now differ (a note indexed since, say). It opens the store read-only and makes no model call. **No
+email, no push, nothing off the home network**; a UI panel is later (Phase 9).
+
+**Contents, per run, in the order the runs happened:**
+
+| item | source |
+|---|---|
+| the topic, as the candidate states it | `research_candidates` |
+| **why**: the objective provenance and, separately, the entity's stated reason (R15) | the candidate row |
+| who approved it and when; the `allow_*` flag in force | the approval log, the run's origin |
+| the sources **used**, each with title and URL | the run record's `sources_used` |
+| a short summary of what was learned: the note's own summary paragraph, labelled as the entity's summary | the note (S10 asks the write call to open with one) |
+| what was stored, and where: the artifact id, `workspace/research/<file>`, and whether it is in memory yet (`indexed` or `held for review`, with the command to index it) | `artifacts`, `chunks` |
+| the bounds and how much of each it used (searches 2 of 3, fetches 4 of 4, 412 s of 900 s, model calls 4 of 4) and which bound, if any, stopped it | the run record |
+| refusals and failures: the R5 reason, a refused fetch, an unavailable gate verdict | the run record |
+
+**Totals:** runs attempted, notes stored, held for review, sources used, searches, fetches, Brave
+calls (from `brave_calls`), model seconds; the daily bound and how much of it the night used.
+
+**A night with nothing researched still writes a report, and says why:** no approved items in the
+queue; `research.allow_unattended` off; the daily bound already used; Ollama or search unavailable;
+or a turn active for the whole window. A missing report is then itself a signal that the tick did
+not run.
+
+**Is the report ever in a live turn?** **No, never automatically**: nothing reads it into a prompt,
+and it is not indexed (R12 l). **What the entity can recall** is the notes, through ordinary
+retrieval, once indexed. Each note's header carries its date, its topic and the why lines (R15,
+S11 and S12), so "what did you research on Tuesday, and why" is answerable from memory without the
+report. If Lyle later wants the report itself to be memory, that is a new artifact kind with its
+own label: a decision, not a default.
+
+**Review.** The morning report is also the review surface (R12 m): Lyle reads it, opens any note
+with `show`, and runs `index --night DATE`, or indexes notes one at a time. Unread notes stay out of
+memory, which J7 and the journal's Phase 6 ruling require of unattended writing. The report lists
+what is still held from earlier nights.
+
+## R15 — Why each topic was chosen
+
+**The reason is recorded once, when the topic is proposed, and never written afterwards.**
+
+- **Self-flag.** The tool's arguments are `topic` and `reason`, both in the schema; the model
+  writes both in the turn it flags (S13, S14). The handler stores them with the conversation id
+  and the id of the message being answered (decision #3: `source_conversation_id`,
+  `source_message_id`), the speaker of that message, and the time. Neither id is a model argument:
+  both come from the turn, as `AttributionContext` does.
+- **Mining.** The mining prompt asks for each topic with the reason on the next line (S15). Code
+  ties each candidate to the conversation and message the pass cites by number, from the numbered
+  messages it was shown. A citation that names no shown message is dropped, never guessed.
+- **No reconstruction.** No later step asks the model why it chose a topic. The research run, the
+  note and the report only carry the stored text. A reason produced after the fact would be a new
+  explanation presented as the old one.
+- **No reason given.** An empty or missing reason is stored as null. The candidate is still queued
+  (R12 o), and the report shows, in code-written words, **"The entity gave no reason."** Nothing
+  fills it in.
+
+**Two separate things in the report, never merged:**
+
+1. **Provenance (objective, from the rows):** which conversation and message prompted it, the date,
+   who was speaking, and how it was proposed (self-flag in that turn, or the mining pass of DATE).
+2. **The entity's stated reason, labelled as its words:** shown verbatim under the code-written
+   label **"In the entity's words, when it proposed this:"**, as written at proposal time. The report
+   says once, at its top, that a stated reason is the model's explanation, not a verified cause.
+
+**Jodie's conversations** (#3, #17). Mining reads them by decision. Disclosure between users is not
+an enforced requirement (#26), so this is a design choice, not a rule:
+- The report names the conversation by its participant, date and ids, and **never quotes her
+  messages**. Lyle can open the record if he decides to; the report does not put it in front of him.
+- The **topic and reason are the entity's own words**, and S15 asks for a general subject, never a
+  person's private matter, and nothing in the sensitive categories the note pass never stores
+  (decision #36 b: health, finances, religion, politics, sexuality and similar). This is an
+  instruction to a model, not a filter, and a topic can still reveal what it came from.
+- Lyle approves every candidate before it is researched, so he sees the same description in the
+  queue.
+- The same applies to Lyle's conversations as seen in the queue. It matters most for Jodie because
+  she cannot see the queue or the report (#17).
+
+**Model-facing strings for R14 and R15 (ALL PLACEHOLDER), continuing R11:**
+
+**S10, added to the write call's block (S6), first sentence:**
+
+    Begin the note with a short paragraph headed "Summary:" saying in two or three sentences what
+    you learned.
+
+**S11, the note header's provenance line (code-written; the model sees it when the note is retrieved):**
+
+    Proposed {by the entity during a conversation with NAME on DATE | by the nightly look through recent conversations on DATE}.
+
+**S12, the note header's reason line (code-written label, the entity's stored words):**
+
+    Why, in the entity's words when it proposed this: {reason}
+
+or, when none was given:
+
+    The entity gave no reason when it proposed this.
+
+**S13, the self-flag tool's description:**
+
+    Suggest a topic to research later, when something in the conversation makes you want to learn
+    more about it. This only adds it to a list Lyle reviews; nothing is researched now, and nothing
+    is researched unless he approves it.
+
+**S14, the self-flag tool's `reason` parameter description:**
+
+    Why you want to look into this, in a sentence or two, in your own words.
+
+**S15, the mining pass's instruction:**
+
+    Below are recent conversations, each message numbered. If any of them raises a general subject
+    you would like to learn more about, write it as:
+    TOPIC: the subject, in a few words
+    REASON: why you want to learn about it, in your own words
+    FROM: the number of the message that prompted it
+    A topic must be a general subject, not a person's private matter, and never about health,
+    finances, religion, politics or sexuality. If nothing does, write NONE.
+
+**Report labels the model never sees** (operator-facing, listed for completeness): the report's
+headings, "The entity gave no reason.", "In the entity's words, when it proposed this:", and the
+line at the top: "A stated reason is the model's explanation at the time, not a verified cause."

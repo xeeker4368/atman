@@ -26,3 +26,14 @@ gives the measurement plan for the bounds, and R12 lists nine decisions for Lyle
 **Not verified:** Ollama behaviour under concurrent calls from two processes (taken from the Phase
 6 row, not re-measured), and whether a fetched page can quote soul.md into a note (reasoned from
 the public repository, not tried).
+
+**Addenda, 2026-12-19 (Lyle).** (1) R13: the nightly loop is the goal and the manual run is its
+first block. It covers the chain from #3, #4, #10 and #17, the executor shape `run(topic, bounds,
+origin)` plus `store(result)`, the Tier 3 stages, overlap resolved by the in-server scheduler, and
+building the loop before go-live as an option for Lyle, not a recommendation. (2) Research is not
+run by a person: the command is a test and operator tool, R9 is restacked toward the loop (pieces
+5 to 9 add the queue with `research_runs`, self-flag, mining, the flag with its daily bound, and
+the scheduler). R14 adds a code-written nightly report: a dated file under `workspace/research/reports/`
+plus `scripts.research report`, not indexed and not read into turns. R15 records the reason when
+a topic is proposed, never reconstructs it, and shows "no reason given" when there is none.
+Strings S10 to S15 and decisions j to o are added.
