@@ -19,34 +19,37 @@ Sections: R0 scope · R1 unit of work and the run record · R2 the loop and its 
 output · R4 untrusted text · R5 overlap, the store lock, and services down · R6 keys and logging ·
 R7 the gate · R8 testing · R9 pieces · R10 what stays out · R11 model-facing strings · R12
 decisions needed · R13 from the manual run to the nightly loop · R14 the nightly report · R15 why
-each topic was chosen.
+each topic was chosen · R16 the switch: the `[research]` settings, failing closed · R17 what "both"
+does to the go-live split.
 
 ## Summary
 
-**The goal is the unattended nightly loop** (Lyle, 2026-12-19). The entity proposes areas of
-interest, from its own self-flags and from a mining pass over recent conversations. A person approves
-them into a queue, and the Phase 6 scheduler researches approved items at night under their `allow_*`
-flag. Lyle reads a report each morning (R14) that says what was researched and why the entity chose
-each topic (R15). **Research is not meant to be run by a person.** "Manual-trigger path" is
-`BUILD_PLAN.md`'s name for the first building block only.
+**Both paths are built, and a switch in the config file chooses whether the nightly one runs**
+(Lyle, 2026-12-19, addendum 3).
 
-**The first building block is the executor** (R13 b): `run(topic, bounds, origin)` and
-`store(result)`, with no command-line assumptions, so the queue and the scheduler call it
-unchanged. The command `python -m scripts.research` is **at most a test and operator tool**: a way
-to exercise the executor on a scratch store, and to run, inspect or index by hand. It is not the
-product.
+- **The unattended nightly loop is the goal.** The entity proposes areas of interest, from its own
+  self-flags and from a mining pass over recent conversations, into a queue. The Phase 6 scheduler
+  researches queued items at night. Lyle reads a report each morning (R14) that says what was
+  researched and why the entity chose each topic (R15).
+- **The manual command,** `python -m scripts.research`, runs the same executor when Lyle types a
+  topic or picks an approved queue item. It works whatever the switch says: a human-driven run needs
+  no flag (#4). It is also the test and operator tool.
+- **The switch** is decision #4's `allow_*` flag for research: `research.allow_unattended`, in a new
+  `[research]` section, **off by default**, turned on only by Lyle in `config/local.toml`. Beside it
+  are `research.approval_required` (default `true`) and `research.runs_per_night`. All are
+  file-only and need a restart to change, like the Moltbook settings (#50). Every unattended stage
+  fails closed (R16).
+- **The shared executor** is `run(topic, bounds, origin)` plus `store(result)` (R13 b). The command,
+  the queue and the scheduler all call it unchanged.
 
-**What changes if Lyle builds straight to the nightly path** (R9 is written that way):
-- The manual command shrinks to that tool. It may never run against the real store, and every piece
-  after the executor serves the loop.
-- A `research_runs` table and a `research_candidates` queue come early (one migration). The nightly
-  report must show failed runs and the reason for each topic, and R1's "no table" only holds for a
-  command whose output Lyle watches.
-- The scheduler (Phase 6), the `allow_*` flag with a daily bound, the self-flag tool, the mining
-  pass and the report are all on the path. `ROADMAP.md` marks most of them **[after go-live]**, so
-  building the loop before go-live is Lyle's decision (R13 e).
-- What does not change: the executor, the bounds, the untrusted-text rules (R4), keys and logging
-  (R6), and review before anything is indexed (R3, R14).
+**The unattended path needs things that do not exist yet:** a topic source (the self-flag tool,
+the mining pass, the human-approved queue and its table) and the Phase 6 scheduler tick that never
+overlaps a live turn. R9 lays the whole chain out as one linear stack, and says which pieces work
+before the scheduler exists. R17 gives Lyle the options for the go-live split, without moving
+anything.
+
+What does not change between the paths: the executor, the bounds, the untrusted-text rules (R4),
+keys and logging (R6), and review before anything is indexed (R3, R14).
 
 ---
 
@@ -310,23 +313,30 @@ reply claims more than its result" (proposed under B1).
   key leak test; `index` refused before the note exists and chunks once after; the render label
   reaches `memory_search`; the #61 widening (piece 4).
 
-## R9 — Pieces, one linear stack, built toward the nightly loop
+## R9 — Pieces: the whole chain, one linear stack
 
-| # | piece | tier | why that tier |
+Each piece has its own branch, its own review stop, and is merged before the next is created (a
+Tier 3 piece's rule). Order: the shared executor and the report first, the queue and its review
+command next, the self-flag and mining after, the scheduler tick last.
+
+| # | piece | tier | needs the scheduler? |
 |---|---|---|---|
-| 1 | The `research_note` kind, its provenance pair, the render label (approved text), the header writer and the source-list renderer; no run | 2 | prompt-facing text and provenance are Tier 2 until Phase 10 |
-| 2 | The executor (`program/research/run.py`): `run(topic, bounds, origin) -> ResearchResult` (R13 b): plan, search, select, fetch, write, check, the bounds, every R5 stop; stores nothing, prints nothing, takes no lock; plus `store(result)`, the one storage path every caller uses; all tests on stubs | **3** | research execution is an external effect |
-| 3 | The test and operator tool, `scripts/research.py`: `run`, `--dry-run`, `show`, `list-unindexed`; the store lock; calls `run` then `store` (the J2 order: generate → gate → bytes → row with verdict); no `index` | **3** | external effect; the store lock's use |
-| 4 | #61 widened to a turn whose retrieved records include a `research_note` chunk; then `index` (one note, or a night's notes after the report is read, R14) | **3** | external effect (posting authorization); the injection control |
-| 5 | The queue: migration with `research_candidates` (topic, origin, source conversation and message ids, the reason as given, status) and `research_runs` (R1); `scripts.research queue` to list, approve and reject, with an approval log | **3** | approval semantics for unattended execution |
-| 6 | The self-flag tool: proposes a candidate with its reason (R15); executes nothing; its frozen gate case (R7) | 2 (R12 j) | proposing has no external effect |
-| 7 | The mining pass: proposes candidates with reasons from recent conversations, every user's (R15) | 2 (R12 j) | as above |
-| 8 | `research.allow_unattended` (off by default) and the daily bound on unattended runs | **3** | external effect, `allow_*` semantics (#4) |
-| 9 | The Phase 6 scheduler tick running approved items, never overlapping a turn, and writing the nightly report (R14) | **3** | unattended external effect; Phase 6's design |
-| 10 | Measurement (R2's plan) and the derived bounds and daily bound replacing the placeholders; one real end-to-end night read by Lyle is the Phase 5 gate's first clause | 2 | a decision depends on it, so the independent-reader rule applies |
+| 1 | The `research_note` kind, its provenance pair, the render label (approved text), the code-written header (S7, S11, S12) and source list | 2 | no |
+| 2 | **The executor**: `run(topic, bounds, origin) -> ResearchResult` and `store(result)`, plus migration: `research_runs` (every run gets a row, failed runs included, R1). Plan, search, select, fetch, write, check, the bounds, every R5 stop. No printing, no lock, no flag check (the caller's job, R13 b). All tests on stubs | **3** (external effect; a migration) | no |
+| 3 | **The report**: `render_report(night)` and `scripts.research report [DATE]`, read-only, from `research_runs` (R14). A night with no runs says so. It covers manual runs too, labelled by origin | 2 (operator-facing text only) | no |
+| 4 | **The manual command** (`run "TOPIC"`, `--dry-run`, `show`, `list-unindexed`), which refuses while a server holds the store (R5) and runs regardless of the switch | **3** | no |
+| 5 | #61 widened to a turn whose retrieved records include a `research_note` chunk; then `index` (one note, or `--night DATE` after the report is read) | **3** (posting authorization) | no |
+| 6 | **The queue**: migration with `research_candidates` (topic, origin, source conversation and message ids, the speaker, the stated reason, whether outside text was read before it was proposed, status) and the approval log; `scripts.research queue` to list, approve and reject; `run --item ID` runs an approved item by hand (human-driven, no flag) | **3** (approval semantics) | no |
+| 7 | **The self-flag tool**, with its reason (R15) and its frozen gate case (R7); proposes only | 2 (R12 j) | no |
+| 8 | **The mining pass** as `scripts.research mine` (R15); proposes only. The scheduler calls the same function later | 2 (R12 j) | no |
+| 9 | **The switch**: `[research]` in `config/defaults.toml`, the accessors in `program/config.py`, `config/local.example.toml`, the dated decision; each setting's absent behaviour and validation (R16) | **3** (`allow_*` semantics, #4) | no: built and tested before anything reads it to run |
+| 10 | **The scheduler tick** (Phase 6): in the server process, never overlapping a turn; runs up to `runs_per_night` eligible items, writes the night's report, optionally runs the mining pass; every R16 fail-closed line | **3** | **is** the scheduler |
+| 11 | Measurement (R2's plan, plus `runs_per_night` from real nights) and the derived constants replacing the placeholders. One real end-to-end night read by Lyle is the Phase 5 gate's first clause | 2 | partly (the nightly half) |
 
-Each piece is merged before the next branch is created (a Tier 3 piece's rule). Pieces 5 to 9 are
-**[after go-live]** in `ROADMAP.md` today (R13 e).
+**Built and usable before the scheduler exists: pieces 1 to 9.** With them, Lyle can mine
+(`mine`), review the queue, run an approved item by hand (`run --item`), read the report and
+index what he has read. That is the nightly loop with a person doing what the tick will do. Piece
+10 adds only the unattended trigger.
 
 ## R10 — What stays out, and where it is recorded
 
@@ -420,6 +430,10 @@ pattern.
 | m | Review: Lyle indexes a night's notes after reading its report, instead of notes entering memory unread | **review first** | learning waits for the morning; removing review is the largest risk change in the chain |
 | n | A topic from Jodie's conversation is described by provenance and the entity's topic wording only, never her message text (R15) | **yes** | Lyle sees less of why; a topic's wording can still reveal its subject |
 | o | A candidate with no reason is still queued, shown as "no reason given" (R15) | **queue it, say so** | the queue holds items whose why is unknown; refusing would push the model to invent one |
+| p | The `[research]` setting names and placeholder values (R16) | as R16 | names are Lyle's to change before piece 9 |
+| q | With `approval_required = false`, a candidate proposed after outside text was read is still held for Lyle (R16) | **hold it** | some items wait even with approval off; the alternative lets web text choose what the entity reads unattended |
+| r | The go-live split (R17) | **option A** | see R17 |
+| s | A failed unattended run marks its item `failed`, re-run only when Lyle re-approves | **yes** | an item that failed for a passing reason waits a day for Lyle |
 
 ## R13 — From the manual run to the nightly loop (addendum, 2026-12-19, at Lyle's question)
 
@@ -432,8 +446,8 @@ pattern.
    the item. Jodie cannot trigger research (#17); her conversations can only be a candidate's source.
 3. **An approved item is executed** in one of two ways (#4):
    - **driven by a human** (Lyle runs it, or runs an approved item by hand): **no flag**. Decision
-     #4 allows this; Lyle does not intend research to run this way (2026-12-19), so here it serves
-     only the test and operator tool;
+     #4 allows this, and addendum 3 keeps it: the manual command runs regardless of the switch
+     (R16);
    - **unattended**, from the **Phase 6 scheduler's nightly tick**: only with its `allow_*` flag on.
      The flag exists for exactly this case.
 4. **The result is a research note** (#10, R3): ungated as a kind of writing, tagged
@@ -492,7 +506,11 @@ process**, so it can see the turn locks the CLI cannot (`turn_locks.any_held()` 
 starts a run only when no turn is active, and Phase 6 decides how a turn arriving mid-run takes
 priority. Ollama would otherwise queue the turn's calls behind a 300 s research call, and the
 turn's 45 s gate classifier would time out. The open Phase 6 question applies here too: whether
-Ollama stops a call whose client has given up. **Until the scheduler exists**, the manual command
+Ollama stops a call whose client has given up. **The tick has to run inside the server.** A launchd
+job started as its own process would be the manual command's case: it cannot see turns, and since the
+server holds the store whenever it runs, the store lock would refuse it every night. The other way
+for a separate process is to ask the server over a loopback route, and none exists (Phase 9). So
+Phase 6's launchd row becomes "keep the server running", not "start the tick". **Until the scheduler exists**, the manual command
 refuses while any server holds the store (R5): no chat during a manual run, and no possible
 overlap. When the scheduler lands, the manual command can stay as it is, or become a request to the
 server's scheduler, a Phase 6 choice.
@@ -501,11 +519,14 @@ server's scheduler, a Phase 6 choice.
 2026-12-18 at `a53ca04`) marks bounded research execution **[before go-live]**. It marks the
 self-flag tool and the mining job, propose-vs-execute authorization and the `allow_*` flags, the
 scheduler core, its launchd automation and the flag confirmation, and the Phase 5 gate all
-**[after go-live]**. Read with Lyle's 2026-12-19 correction (research is not to be run by a
-person), that split leaves **no research running before go-live**: only the executor, the test and
+**[after go-live]**. *(Superseded by R17.)* Read with Lyle's addendum 2 correction (research is not to be run by a
+person), that split left **no research running before go-live**: only the executor, the test and
 operator tool (pieces 1 to 4) and the measurement. The roadmap line's wording, "the entity runs it
 when asked", describes a human-driven path Lyle does not intend; that line is his to reword (this
 design does not edit `ROADMAP.md`).
+
+**Superseded by R17** (addendum 3: Lyle chose both paths with a switch). The paragraph below is
+kept as written for the record.
 
 **OPTION for Lyle to decide, not a recommendation: the nightly loop before go-live.** It would
 need, before go-live: the queue (a `research_candidates` table, a migration; Tier 3 under R13 c), the
@@ -647,3 +668,78 @@ or, when none was given:
 **Report labels the model never sees** (operator-facing, listed for completeness): the report's
 headings, "The entity gave no reason.", "In the entity's words, when it proposed this:", and the
 line at the top: "A stated reason is the model's explanation at the time, not a verified cause."
+
+## R16 — The switch: the `[research]` settings, failing closed (addendum 3)
+
+**The pattern is Moltbook posting's** (#50, #57): a section in `config/defaults.toml`, accessors in
+`program/config.py` that read at call time with a validated default, an `ANAM_RESEARCH_*` entry
+in `_ENV_MAP`, a commented example in `config/local.example.toml`, and a dated decision when Lyle
+approves it. **File-only and restart to change:** none is in the settings table or any admin panel,
+and `config` is loaded once per process (`config._config()`), so a change to `local.toml` takes
+effect when the server restarts. **Placeholder names and values:**
+
+```toml
+[research]
+allow_unattended = false   # the allow_* flag (#4): the scheduler may run research with nobody present
+approval_required = true   # an item runs unattended only after Lyle approves it
+runs_per_night = 1         # PLACEHOLDER: hard ceiling on unattended runs per night (R2's measurement)
+```
+
+| setting | when `true` / set | when absent | invalid |
+|---|---|---|---|
+| `allow_unattended` | the tick may run eligible items | **`false`**: the tick runs nothing and the report says "nightly research is switched off" | not a boolean: a startup check beside `config.check_search` (the lifespan's pattern) raises `ConfigError` naming the key, so the server does not start with an unreadable switch. `bool(get(...))` alone would read the string `"false"` as true. **Checked 2026-12-19 on a scratch config: `[moltbook] enabled = "false"` and `posting_enabled = "false"`, quoted, make `moltbook_enabled()` and `moltbook_posting_enabled()` return `True`.** That is an existing fail-open, reported to Lyle and not changed here |
+| `approval_required` | `true`: only items Lyle approved are eligible. `false`: proposed items are eligible too, except those held by the outside-text rule below | **`true`** | as above |
+| `runs_per_night` | at most N runs per night; items beyond it wait for the next night, listed in the report | **1** | below 1 refuses, as `moltbook_posts_per_day` does: turn the path off with `allow_unattended`, not with 0 |
+
+The ceiling is per local night and counted from `research_runs`, so a restart mid-night cannot
+reset it. Manual runs do not count against it: Lyle's own runs are not the unattended ceiling's
+concern (#4, #12's shape).
+
+**The manual command ignores all three.** It runs a typed topic or an approved item whatever the
+switch says (#4), and still takes the store lock (R5).
+
+**The same refusal as Moltbook after outside text** (#59, #61). A candidate records whether a tool
+declaring `untrusted_output` ran in the turn that proposed it. For a mined candidate, it records
+whether one ran in any turn the pass cited. **With `approval_required = false`, such a candidate is
+never eligible unattended:** it waits for Lyle's approval, and the report says why. Otherwise a page
+the entity read in chat could choose what it reads at night with nobody looking.
+
+**Fail closed, every unattended stage.** Each row means no run and one line in the report, and
+**never a silent retry**:
+
+| condition | what happens |
+|---|---|
+| `allow_unattended` off | nothing runs; "nightly research is switched off" |
+| no eligible items | nothing runs; "nothing approved to research" (or "nothing proposed") |
+| `runs_per_night` reached | remaining items wait; "N items wait for tomorrow: the nightly limit is M" |
+| a turn is active or starts | the tick does not start a run, or stops between steps; the item stays eligible; "a conversation was active" |
+| Ollama unreachable, search down | nothing runs, or the run stops with nothing stored; the item is marked `failed` with the reason and runs again only if Lyle re-approves it (R12 s) |
+| a bound stops a run | stored only if a note was already written; the report names the bound |
+| the gate is unavailable | the note is stored with the verdict `unavailable`, not clean, and held for review as every note is |
+| the tick cannot write the report | logged as a fact, never with note text (#56); the rows remain, and `report DATE` renders it |
+| any check raises unexpectedly | the tick stops for the night; the exception kind, no text, in the log and the report |
+
+## R17 — What "both" does to the go-live split (options for Lyle; nothing is moved here)
+
+`ROADMAP.md` (verified 2026-12-18 at `a53ca04`) marks bounded research execution **[before
+go-live]**. It marks the self-flag tool, the mining job, propose-vs-execute and the `allow_*` flags,
+the scheduler core, its launchd automation and the flag confirmation **[after go-live]**. Building
+both paths with a switch touches every one of those lines. The options:
+
+| option | before go-live | after go-live | cost before go-live |
+|---|---|---|---|
+| **A** (recommended) | pieces 1 to 6: the executor, the runs table, the report, the manual command, the #61 widening with `index`, the queue and its review command | self-flag, mining, the switch, the scheduler tick | four Tier 3 pieces and two migrations; no Phase 6 work |
+| **B** | pieces 1 to 9: everything except the tick; the switch exists and ships **off**, like Moltbook posting did (#50) | the scheduler tick (and with it the switch's first real use) | A plus self-flag (a new chat tool: its frozen gate case, and a gate re-measure if its description reaches what the classifier sees), mining, and the switch's Tier 3 review |
+| **C** | the whole chain, with the switch shipping off | measuring real nights, then Lyle turns it on | B plus Phase 6's scheduler core with its open Ollama question, and an unattended soak before go-live |
+
+**Why A.** A gives Lyle the research itself (any topic he types or approves), the report and the
+queue on the fresh databases, and moves only the queue across the split. B's switch, shipped before
+anything reads it, guards nothing until the tick exists, and the self-flag tool is a new chat tool
+arriving just before the final harness runs. C puts the scheduler core, the least designed part of
+the chain, in front of go-live. **The cost of A:** no candidates are proposed by the entity until
+after go-live, so the first post-go-live nights have only what Lyle queues by hand. If Lyle wants
+the entity's own topics from day one, B is the step up. Its extra cost is the self-flag tool's gate
+work, not the scheduler.
+
+Whatever Lyle picks, `ROADMAP.md` changes in his own commit or a docs piece he asks for; this
+design does not edit it.

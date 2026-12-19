@@ -37,3 +37,10 @@ the scheduler). R14 adds a code-written nightly report: a dated file under `work
 plus `scripts.research report`, not indexed and not read into turns. R15 records the reason when
 a topic is proposed, never reconstructs it, and shows "no reason given" when there is none.
 Strings S10 to S15 and decisions j to o are added.
+
+**Addendum 3 (Lyle): both paths, with a switch.** R16 adds `[research]` (`allow_unattended` false,
+`approval_required` true, `runs_per_night` 1, placeholders), on Moltbook's file-only pattern, with
+absent and invalid behaviour and the fail-closed table. The manual command ignores the switch (#4).
+R9 is one 11-piece stack; pieces 1 to 9 work without the scheduler. R17 gives the go-live options A,
+B and C with costs, recommending A; nothing is moved. Found while writing R16: a quoted `"false"`
+turns the Moltbook settings on (`bool(get(...))`); reported, not changed.
