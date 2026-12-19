@@ -23,3 +23,13 @@ To remove it: `launchctl bootout gui/$(id -u)/local.anam.backup` and delete the 
 
 A Mac asleep at 03:30 runs the job when it wakes. A restore is `python -m scripts.restore BACKUP
 NEW_FOLDER`, into a new folder only (decision #52).
+
+To check that a restored folder boots: `python -m scripts.restore_check NEW_FOLDER`. It runs the
+app's startup path (config, databases and migration check, vector store, tool registry, Moltbook
+off) on a temporary copy of the folder, deletes the copy, and prints one PASS, FAIL or SKIP line
+per check: integrity, schema version, archive guards, message counts, startup, vectors (with the
+missing count and `python -m scripts.reconcile_vectors` if any are missing) and one retrieval
+probe. It prints counts and versions only, never message or chunk text. The probe needs Ollama;
+when Ollama is down that line is SKIP, which says nothing about the restore. The copy needs
+about the folder's size in free space beside it. It refuses a folder that is not a restore output
+and the configured live data folder. Exit 0 pass, 1 a check failed, 2 refused.
