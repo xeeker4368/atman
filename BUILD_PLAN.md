@@ -57,7 +57,7 @@ from all three layers with env override proven by a test.
 
 ## Phase 1 — Core Substrate
 
-Status: built, except one item. The Restore CLI is built (`a5cf9cd`), round-trip tested in a scratch store; a restore drill on a real backup is open (`NOW.md`, go-live checklist). Not built: the multi-user task's loopback check (`BUILT.md` "Users / households": no loopback gate is built; Phase 9 owes it). Retrieval floors ship unset by design (`NOW.md` "Retrieval floor calibration"). `BUILT.md` "Tables asserted absent" records changes made at this phase's checkpoint.
+Status: built, except one item. The Restore CLI is built (`a5cf9cd`), round-trip tested in a scratch store, and its boot check `scripts.restore_check` is built (`a53ca04`), tested on synthetic stores; a restore drill on a real backup with the boot check is open (`NOW.md`, go-live checklist; Lyle reported a real restore passing its integrity and count checks, 2026-12-18, not a boot test). Not built: the multi-user task's loopback check (`BUILT.md` "Users / households": no loopback gate is built; Phase 9 owes it). Retrieval floors ship unset by design (`NOW.md` "Retrieval floor calibration"). `BUILT.md` "Tables asserted absent" records changes made at this phase's checkpoint.
 
 Goal: the memory system exists and is queryable. This is the highest-risk
 phase in the whole build — most of its tasks are Tier 2/3.
@@ -332,7 +332,7 @@ Can run in parallel with Phases 4–6 once Phase 1–3 interfaces are stable. Ph
 
 ## Phase 8 — Moltbook
 
-Status: not started. The read-only tools were built under Phase 5; no posting, approval toggle or rate limit exists (`tests/test_moltbook.py::test_the_module_never_reads_the_key`; `BUILT.md` "Moltbook, read-only").
+Status: in progress (verified 2026-12-18 at `a53ca04`). The read-only tools were built under Phase 5 (`BUILT.md` "Moltbook, read-only"). Built and off by default: posting behind `posting_enabled` and `approval_required` (`285f3c5`, `e9d73d5`, `615e540`; `tests/test_moltbook_access.py::test_posting_settings_default_off_with_approval_on`), the posts-per-day ceiling (`tests/test_moltbook_drafts.py::test_approval_reserves_under_the_ceiling_and_the_ceiling_holds`), the NP3-shape frozen cases MP1 and MP1b (`50fe3db`), and the verification challenge (decisions #62, #63; `6dd352b` to `5a37d8a`). Reported by Lyle, 2026-12-18, not verifiable here: the key was rotated and one live post passed its challenge. The phase gate (posting inert until enabled, checked against the flag state) has not been recorded as run.
 
 *(Moved ahead of UI — the UI phase needs Moltbook's backend capability to
 already exist so it has something real to build a toggle for.)*

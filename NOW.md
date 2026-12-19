@@ -16,11 +16,14 @@ checkbox view of every phase, which only ticks boxes against this file and `BUIL
 
 Code exists: the test count is whatever `pytest --collect-only -q` reports. Phase status is in `BUILD_PLAN.md` ("Status:" under
 each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the current invariants).
-- **Built:** Phases 0 to 4. One Phase 1 item is owed: the loopback check (deferred to Phase 9). The Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; the restore drill on a real backup is open (go-live checklist below).
+- **Built:** Phases 0 to 4. One Phase 1 item is owed: the loopback check (deferred to Phase 9). The Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; the boot check `python -m scripts.restore_check` is built (`a53ca04`) and tested on synthetic stores only. The tested restore is open (go-live checklist below).
 - **B22, the archive half, is built:** `archive.db` refuses UPDATE, DELETE and REPLACE through triggers, and startup refuses an archive whose guards differ (`a2036f9`, decision #51). `working.db`'s messages copy is still unguarded (`docs/BACKLOG.md`). A reply that fails to save is logged as a fact, never as text (`e4fcbb0`, #56). `working.db` is not rebuildable from the archive (`1ca09b2`, #54).
-- **Nightly backup:** `python -m scripts.backup --prune` keeps the newest `backup.keep` (7), and the launchd template is in `ops/launchd/` (`634545a`, #55). **Nothing is installed:** a backup runs only when Lyle runs one. The manifest's labels say uploads and the workspace are not rebuildable (`2eecfe2`).
+- **Nightly backup:** `python -m scripts.backup --prune` keeps the newest `backup.keep` (7), and the launchd template is in `ops/launchd/` (`634545a`, #55). **Reported by Lyle, 2026-12-18:** the job is installed on the Mac mini and was test-run; the repo holds only the template, so this is not verified here. The manifest's labels say uploads and the workspace are not rebuildable (`2eecfe2`).
 - **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2, merged (`054ae7c`), with passes v2.1 to v2.3 and `scripts.note review`'s revise diff (`0a68db9`); web search with the Brave fallback (`df7c1a0`); timing capture and `chat_keep_alive` (`89f092c`); corrections after the response (`f6fc9e0`). Not built: bounded research
-  execution, the self-flag tool, periodic mining. **Not started:** Phases 6 to 10.
+  execution, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
+  (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
+  decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
+  (the chat page). **Not started:** Phases 6, 7 and 10.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
 - **Built, and added to `ROADMAP.md` on 2026-12-08** (it did not list them): retrieval capture per turn (#33), piece 3.5's turn locks
@@ -29,8 +32,8 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 2,397 passed, 24 skipped, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-09, on the test-isolation change (`changelog/2026-12-07-test-isolation.md`) rebased onto main `08f7efc`, with no `ANAM_*` set; the 24 skips are the 22 live tests and two opt-in Moltbook tests.
-- **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`,
+- **Last full suite on record:** 2,919 passed, 26 skipped, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-18, at `a53ca04` (`changelog/2026-12-18-restore-check.md`).
+- **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
 **Merged to main** (each found with `git log --grep`):
@@ -256,8 +259,10 @@ Every line is from `BUILD_PLAN.md` Phase 10 or from an open item in `docs/BACKLO
 - [ ] All eval and probe harnesses run against the final build before go-live (Phase 10).
 - [ ] Pre-go-live scripted soak test, before go-live (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships").
 - [ ] Final launch config/profile (Phase 10).
-- [ ] Rotate the Moltbook API key before Phase 8; it was pasted unredacted into chat once. *(Lyle, 2026-10-04.)*
+- [ ] Rotate the Moltbook API key before Phase 8; it was pasted unredacted into chat once. *(Lyle, 2026-10-04.)* **Reported done by Lyle, 2026-12-18;** not verifiable from the repo, so not ticked.
 - [x] Cap Docker memory for the SearXNG container. *(Lyle, 2026-10-04.)* Done 2026-10-16: `mem_limit` 512m on core, 128m on valkey, confirmed with `docker inspect`.
 - [ ] B22 closed before go-live. *(Lyle, 2026-10-04.)* The archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s messages copy is open (`docs/BACKLOG.md`).
-- [ ] A tested restore: Lyle restores a real backup into a new folder (`python -m scripts.restore BACKUP NEW_FOLDER`). The
-  Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; this stays unticked until Lyle's drill.
+- [ ] A tested restore: Lyle restores a real backup into a new folder (`python -m scripts.restore BACKUP NEW_FOLDER`), then
+  checks that it boots (`python -m scripts.restore_check NEW_FOLDER`, `a53ca04`). **Reported by Lyle, 2026-12-18:** a real
+  restore passed its integrity and count checks. That is not a boot test; this stays unticked until he runs restore_check.
+- [ ] An off-drive copy of the backups (a go-live task; nothing in the repo).

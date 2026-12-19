@@ -504,8 +504,9 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   classifier reply can repeat words of the entity's reply. The same class as decision #56 (a reply that fails to
   save is logged as a fact, never as text) and outside its scope. Fix: log the length and the parse error only.
 - **Install the nightly backup job on the Mac mini** (Lyle; 2026-12-17). `scripts.backup --prune` and
-  `ops/launchd/anam-backup.plist.template` exist (`634545a`, decision #55); nothing is installed, so a backup
-  exists only when Lyle runs one. Steps in `ops/launchd/README.md`.
+  `ops/launchd/anam-backup.plist.template` exist (`634545a`, decision #55). Steps in `ops/launchd/README.md`.
+  **Reported by Lyle, 2026-12-18:** installed and test-run. Not verifiable from the repo, so left here until
+  closed by Lyle.
 - **Guard `working.db`'s messages copy** (2026-12-17; B22's second half, its own later piece by Lyle's ruling).
   `archive.db` is guarded (`a2036f9`); the dual-written copy in `working.db` is not. The guard is column-level
   (`BEFORE UPDATE OF id, conversation_id, user_id, role, content, tool_trace, timestamp`, plus `DELETE` and a

@@ -9,11 +9,33 @@ How to read it:
 - **Unchecked lines** say how they were found open: a test that asserts the absence, a search of
   `program/`, or a record that names the item as open. A line that could not be confirmed open is
   marked **(unverified)**.
-- **Verified** against `main` at `2b30710` on 2026-12-08.
+- **Verified** against `cc/roadmap-sync`'s base `a53ca04` (main `5a37d8a` plus Job O) on
+  2026-12-18. The 2026-12-08 check was at `2b30710`.
+- **Reported by Lyle, 2026-12-18** marks a fact only Lyle can see (his machine, his Moltbook
+  account). It is recorded, not verified, and such a line stays unchecked.
 - **[before go-live]** and **[after go-live]** mark Lyle's split of the open work (2026-12-15; uploads
   are decision #47). An open line with neither does not fit that split and is undecided.
 - **Nothing from `reference/old-anam/` is ported.** It is reference only (`AGENTS.md`, "The reference
   folder"); where it has a working version of an open item, that item is still open here.
+
+## At a glance
+
+Verified against `a53ca04`, 2026-12-18.
+
+| | lines |
+|---|---|
+| Done (checked, each cited) | 36 |
+| Open before go-live | 18 |
+| Open after go-live | 20 |
+| Open, before/after not decided, or (unverified) | 8 |
+| Reported done by Lyle, not verifiable here | 3 |
+| Deferred by Lyle, 2026-12-18 (the styling pass; U2b and U3 sit inside the uploads line) | 1 |
+| Parked until the current phase is done | 18 |
+
+Counted by checkbox line, sub-bullets not counted; the uploads line is one open line.
+
+**Next item:** Lyle runs `python -m scripts.restore_check` on his restored copy (Phase 10, "A tested
+restore"); the command is built (`a53ca04`).
 
 ## Phase 0: Scaffolding
 
@@ -38,6 +60,10 @@ How to read it:
 - [x] **[before go-live]** The Restore CLI (atomic, verified), Tier 3: built (`a5cf9cd`,
   `tests/test_restore.py::test_a_backup_restores_into_a_new_folder_and_reads_back_the_same`). A drill on a real
   backup is Phase 10's "tested restore", still open.
+- [x] **[before go-live]** The restore boot check, `python -m scripts.restore_check RESTORED_DIR`:
+  the app's startup path on a temporary copy of a restored folder, read-only toward the folder,
+  tested on synthetic stores only (`a53ca04`;
+  `tests/test_restore_check.py::test_the_command_passes_on_a_good_restore_and_changes_nothing`)
 - [ ] **[after go-live]** **Owed:** the loopback check, moved to Phase 9. No admin route exists to mount it on
   (`program/api/routes/` has auth, chat, conversations, health, ui and upload).
 
@@ -68,6 +94,10 @@ How to read it:
   `tests/test_speaker_line.py`, `tests/test_earlier_tools.py`)
 - [ ] **[after go-live]** **Open:** CO10.2, a false link after a "nothing found" claim (`docs/BACKLOG.md`, "Notes must
   be tested against CO10.2").
+- [ ] **Open, split undecided:** the classifier's "no usable verdict" error quotes up to 120
+  characters of its raw reply (`program/integrity/classifier.py:126`, read 2026-12-18), which can
+  repeat the entity's words into the gate log (`docs/BACKLOG.md`, "The gate's \"no usable verdict\"
+  warning").
 - [ ] **[after go-live]** **Open:** PN9. `corrections.person_corrects_entity` stays `false` in
   `config/defaults.toml` (`docs/BACKLOG.md`, "`PN9`").
 
@@ -130,8 +160,21 @@ Open:
   `top_k` 10, so the header allowance must scale if `top_k` changes
   (`tests/test_record_origin.py::test_the_longest_upload_header_fits_the_allowance`).
 - [ ] **[after go-live]** The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
-  (`program/tools/note_texts.py:50`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
+  (`program/tools/note_texts.py:50`, still there at `a53ca04`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
   follow-ups).
+- [ ] **Open, split undecided:** `note_search`'s framing line still carries the note id only
+  `note_propose` used (`program/tools/note_search.py:62`; `docs/BACKLOG.md`, "`note_search`'s framing
+  line"). Changing it refreezes NS1b to NS4.
+- [ ] **Open, split undecided:** storage rights for Brave results. `search.store_snippets = false` in
+  `config/defaults.toml`; the question is unresolved (`docs/BACKLOG.md`, the Brave entry and "Store
+  search snippets in measurement runs").
+- [ ] **(unverified)** The entity's temporal slip in C11: no record of it was found in the repo
+  (searched `docs/BACKLOG.md`, `NOW.md` and the December changelogs); it is from the planning
+  brief.
+- [ ] **(unverified)** Dev doc regeneration: no record in the repo; a `dev-doc` folder exists in the
+  measurements folder outside it.
+- [ ] **(unverified)** Moving `~/anam-measurements` to Dock Storage: outside the repo. On
+  2026-12-18 `~/anam-measurements` was still a plain folder in the home directory, not a link.
 - [ ] **[before go-live]** Misreporting its own past actions, under decision #23's stage 2 (`docs/BACKLOG.md`, "A
   plain-language action claim with no tool call is not flagged"): the measurement and design before
   go-live; any gate code is undecided. Done so far: the candidate pass
@@ -142,7 +185,9 @@ Open:
   the sources it used (full trace collection stays after go-live; see the source trace line below).
   There is no research code in `program/`, and
   `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates`
-  table.
+  table. The intended path is a run Lyle starts, `python -m scripts.research run <id>`
+  **(unverified)**: no `scripts/research.py` exists and no repo doc names the command; it is from
+  the planning brief.
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
   machinery (no research code in `program/`, as above).
 - [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
@@ -169,21 +214,43 @@ Open:
 - [ ] **[before go-live]** Raw-gemma control arm, with its day-zero baseline captured
 - [ ] **[after go-live]** Backend test-suite coverage pass (unverified)
 
-## Phase 8: Moltbook (not started)
+## Phase 8: Moltbook (in progress)
 
-- [ ] **[before go-live]** Rotate the Moltbook API key first (`NOW.md` go-live checklist, Lyle 2026-10-04)
-- [ ] **[before go-live]** Posting behind the enabled and approval-required toggle, decision #12.
-  `tests/test_moltbook.py::test_the_module_never_reads_the_key` shows no posting path reads a key.
-- [ ] **[before go-live]** Rate limit, a hard ceiling of posts per day (no code)
-- [ ] **[before go-live]** A frozen gate case of NP3's shape, if posting is the first approval-gated tool
-  (`BUILD_PLAN.md` Phase 8 obligation)
+- [ ] **Reported by Lyle, 2026-12-18:** the Moltbook API key was rotated. Not verifiable from the
+  repo (the key is never read here).
+- [x] **[before go-live]** Posting behind the enabled and approval-required settings, decisions #12,
+  #49, #50, #57 to #61: the drafts table and Lyle's review command (`285f3c5`), the posting tool
+  (`e9d73d5`), the send and approve paths (`615e540`), the live fixes (`efa8785` to `47c2200`).
+  Ships off (`tests/test_moltbook_access.py::test_posting_settings_default_off_with_approval_on`,
+  `tests/test_moltbook_access.py::test_posting_enabled_alone_does_nothing`); only send and verify read
+  the key (`tests/test_moltbook_posting.py::test_only_send_and_verify_read_the_key_across_program_and_scripts`).
+- [x] **[before go-live]** Rate limit, a hard ceiling of posts per day
+  (`tests/test_moltbook_drafts.py::test_approval_reserves_under_the_ceiling_and_the_ceiling_holds`,
+  `tests/test_moltbook_drafts.py::test_every_send_outcome_counts_toward_the_ceiling`)
+- [x] **[before go-live]** The frozen gate cases of NP3's shape, MP1 and MP1b (`50fe3db`;
+  `eval/fabrication_gate/cases.toml`)
+- [x] **[before go-live]** The entity answers Moltbook's verification challenge, and sends stop
+  while answering is stopped, decisions #62 and #63 (`6dd352b` to `5a37d8a`;
+  `tests/test_moltbook_verify_flow.py`, `tests/test_moltbook_verify_isolation.py`). The model-facing
+  texts were approved as worded by Lyle, 2026-12-18 (`3da9c8f`;
+  `tests/test_moltbook_texts_approved.py`).
+- [ ] **Reported by Lyle, 2026-12-18:** one live post went through its verification challenge and
+  is public. Not verifiable from the repo.
+- [ ] **[before go-live]** `posts_per_day` back to 1 and `approval_required` staying `true` until
+  Lyle decides. The shipped defaults are 1 and `true` (`config/defaults.toml`, read 2026-12-18);
+  his `config/local.toml` is not read, so whether it overrides them is **(unverified)**.
+- [ ] **Open, split undecided:** a possible rename of the Moltbook account (Lyle's question; no
+  repo record). Decision #49 covers the inherited name.
+- [ ] **Open, split undecided:** whether `EMPTY`, `SENT_NO_ID` and `NOT_SENT`
+  (`program/tools/moltbook_texts.py`) are approved too; they keep their PLACEHOLDER marks.
 
 ## Phase 9: Frontend and UI (in progress)
 
 - [x] Chat page, first version (`8b0f45b`; `tests/test_web_ui.py`). **Still rough**, and what is
   rough is not yet itemised.
-- [ ] **[before go-live]** UI styling pass: make the page look less blocky and less like a developer tool, with no
-  new features (Lyle, 2026-12-15; nothing styled since `8b0f45b`).
+- [ ] **Deferred (Lyle, 2026-12-18):** UI styling pass: make the page look less blocky and less like a
+  developer tool, with no new features (Lyle, 2026-12-15; nothing styled since `8b0f45b`). It was
+  **[before go-live]**; where it now falls is not stated.
 - [ ] **[after go-live]** Admin settings panel plus the loopback gate (no admin route)
 - [ ] **[after go-live]** Save button, and the check/verify button framework (no admin route)
 - [ ] **[after go-live]** Moltbook capability toggles (no admin route)
@@ -205,8 +272,8 @@ Open:
     (migration 12), and that turn sends the file's records or the image and says the file was
     uploaded (`daa3f36`; `changelog/2026-12-16-uploads-u2.md`).
   - **Open:**
-    - U3, the frontend: the chat page has no file picker.
-    - U2b, a tool for the entity to look at an image again.
+    - U3, the frontend: the chat page has no file picker. **Deferred (Lyle, 2026-12-18).**
+    - U2b, a tool for the entity to look at an image again. **Deferred (Lyle, 2026-12-18).**
     - The gate re-measure and the replay of upload turns (the frozen set as a control, plus upload
       turns through `turn.handle_user_message`).
     - Archive protection, B22: the archive is guarded (`a2036f9`), but an upload puts nothing in the archive
@@ -242,10 +309,13 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** B22: the archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s
   messages copy is open (`docs/BACKLOG.md`)
 - [ ] **[before go-live]** A tested restore: the Restore CLI is built and round-trip tested in a scratch store
-  (`a5cf9cd`); Lyle's restore of a real backup into a new folder is open. Not ticked until he does it.
-- [ ] **[before go-live]** Nightly backup installed on the Mac mini (Lyle): `scripts.backup --prune` and the
-  launchd template exist (`634545a`, `ops/launchd/`); nothing is installed
-- [ ] **[before go-live]** Moltbook key rotation (the same item as Phase 8's first line)
+  (`a5cf9cd`), and the boot check is built (`a53ca04`). **Reported by Lyle, 2026-12-18:** a restore
+  of a real backup passed its integrity and count checks. That is not a boot test: this stays
+  open until Lyle runs `python -m scripts.restore_check` on the restored folder.
+- [ ] **Reported by Lyle, 2026-12-18:** the nightly backup job is installed on the Mac mini and was
+  test-run. The repo holds the template only (`634545a`, `ops/launchd/`).
+- [ ] **[before go-live]** An off-drive copy of the backups (a go-live task; no repo record or code).
+- Moltbook key rotation: see Phase 8's first line (reported by Lyle, 2026-12-18).
 - [x] Docker memory cap for SearXNG, done 2026-10-16 (recorded in `NOW.md` by `aa4fa1c`; confirmed
   by Lyle with `docker inspect`)
 
@@ -264,9 +334,16 @@ None of these is built.
 - [ ] Phone as first body (`docs/BACKLOG.md`)
 - [ ] Pi 4 endpoint (`docs/BACKLOG.md`)
 - [ ] Physical body (`docs/BACKLOG.md`)
-- [ ] Self-modification: first decide which kind (decisions #14 and #15; `PROJECT.md`)
+- [ ] Self-modification: first decide which kind (decisions #14 and #15; `PROJECT.md`). Held by
+  Lyle until the current phase is done (2026-12-18).
+- [ ] The self-observation layer: held by Lyle until the current phase is done (2026-12-18; no repo
+  record or code)
+- [ ] Human-check toggles per capability: held by Lyle until the current phase is done (2026-12-18).
+  Today only Moltbook has an approval setting (`moltbook.approval_required`).
+- [ ] Vision and senses: held by Lyle until the current phase is done (2026-12-18); the image input,
+  voice and camera lines above are its parts.
 - [ ] iMessage (decision #13)
-- [ ] Hardware purchase, undecided (Lyle's list)
+- [ ] Hardware purchase, a 64 GB Mac mini, undecided (Lyle's list)
 - [ ] Muse Glimmer comparison arm (`docs/BACKLOG.md`; earlier comparison
   `changelog/2026-08-31-eval-muse-glimmer-vs-gemma4.md`)
 - [ ] The situation block's clock line breaks prompt prefix reuse (`docs/BACKLOG.md`)
