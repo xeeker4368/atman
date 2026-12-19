@@ -1,8 +1,11 @@
 """Every Moltbook posting string that reaches the model, one constant each (Moltbook build).
 
-# MODEL-FACING TEXT: every constant in this module. **Awaiting Lyle's approval**; listed, with its
-# status, in ~/anam-measurements/reports/moltbook-model-text-2026-12-18.md. None is final until he
-# approves the list. Placeholders are marked PLACEHOLDER below.
+# MODEL-FACING TEXT: every constant in this module, listed with its status in
+# ~/anam-measurements/reports/moltbook-model-text-2026-12-18.md. Approved by Lyle as worded,
+# 2026-12-18 ("Wording is fine"): SOLVER_INSTRUCTIONS, SUBMITTED_HIDDEN, SUBMITTED_HIDDEN_NO_ID,
+# VERIFY_NO_ANSWER, REFUSED_VERIFY_STOPPED, every WHY_* clause and POST_HIDDEN (pinned verbatim by
+# tests/test_moltbook_texts_approved.py). EMPTY, SENT_NO_ID and NOT_SENT are still marked
+# PLACEHOLDER below: that approval did not name them.
 
 Prompt-facing text is Tier 2 until go-live, inside this Tier 3 build, and is measured under rule B3
 before it ships. Two rules every result keeps (``docs/MOLTBOOK_POST_DESIGN.md`` P4, P11):
@@ -57,7 +60,7 @@ REFUSED_AFTER_UNTRUSTED = (
 )
 #: Answering verification challenges is stopped ({failures} failed in a row, until Lyle runs
 #: reset-verify), so nothing is sent: a post now would be held hidden with a challenge that expires
-#: unanswered, counting toward Moltbook's suspension (Job N). PLACEHOLDER wording.
+#: unanswered, counting toward Moltbook's suspension (Job N). Approved 2026-12-18.
 REFUSED_VERIFY_STOPPED = (
     "Not posted: Moltbook's verification challenges have failed {failures} times in a row, so "
     "posting is paused until Lyle resets it. Nothing went to Moltbook."
@@ -74,17 +77,17 @@ NO_ANSWER = ("Sent, but Moltbook did not answer in time, so whether it was poste
 #: Moltbook accepted the post but is holding it HIDDEN until a verification challenge is answered
 #: (its skill.md), and it was not published: ``{why}`` is one of the ``WHY_*`` clauses below. Does
 #: NOT open with :data:`POSTED_OPENING`: the gate treats it as not having taken effect. A post
-#: whose challenge was answered and accepted gets :data:`SENT` instead. PLACEHOLDER wording.
+#: whose challenge was answered and accepted gets :data:`SENT` instead. Approved 2026-12-18.
 SUBMITTED_HIDDEN = (
     "Not visible: Moltbook took post {post_id} but is holding it hidden until a verification "
     "challenge is answered, and {why}. It is not visible on Moltbook. Lyle can check."
 )
-#: The same, when Moltbook's answer named no post id. PLACEHOLDER wording.
+#: The same, when Moltbook's answer named no post id. Approved 2026-12-18.
 SUBMITTED_HIDDEN_NO_ID = (
     "Not visible: Moltbook took the post but is holding it hidden until a verification challenge "
     "is answered, and {why}. It is not visible on Moltbook. Lyle can check."
 )
-#: The answer to the challenge was sent and Moltbook did not reply in time. PLACEHOLDER wording.
+#: The answer to the challenge was sent and Moltbook did not reply in time. Approved 2026-12-18.
 VERIFY_NO_ANSWER = (
     "Not confirmed: Moltbook took post {post_id} and held it for a verification challenge; the "
     "answer was sent but Moltbook did not reply in time, so whether it is visible is not known. "
@@ -92,7 +95,7 @@ VERIFY_NO_ANSWER = (
 )
 
 # The ``{why}`` clauses (Job M). Each is this build's own words: Moltbook's error text and the
-# challenge never reach the model. All PLACEHOLDER wording.
+# challenge never reach the model. All approved 2026-12-18.
 #: The create answer said a challenge was needed but carried none to answer.
 WHY_NO_CHALLENGE = "Moltbook's answer gave no challenge to answer"
 #: The two readings disagreed or could not be used (``moltbook_solver``): nothing was submitted.
@@ -117,7 +120,8 @@ NOT_SENT = "Not posted: the post could not be sent ({reason}). Nothing went to M
 # history and nothing from the chat; the chat model never sees it or the challenge. The model only
 # reads the two numbers and the operation: the arithmetic is done in code.
 
-#: The solver call's system message. The challenge text is the only user message. PLACEHOLDER.
+#: The solver call's system message. The challenge text is the only user message. Approved
+#: 2026-12-18.
 SOLVER_INSTRUCTIONS = (
     "The user message is a short word problem that has been deliberately garbled: mixed capitals, "
     "stray symbols and words broken apart. It contains exactly two numbers and one arithmetic "
@@ -140,5 +144,5 @@ POSTING_UNCONFIRMED = "posting_unconfirmed"
 POSTED = "posted"
 NOT_POSTED = "not_posted"
 POST_UNKNOWN = "post_outcome_unknown"
-#: The row says ``submitted_hidden``. PLACEHOLDER wording.
+#: The row says ``submitted_hidden``. Approved 2026-12-18.
 POST_HIDDEN = "submitted_hidden_not_visible"

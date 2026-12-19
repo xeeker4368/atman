@@ -9,7 +9,7 @@ Tier 3 (external effect). Lyle's first live approve of a draft with no submolt p
 - (8b) A created post with verification pending is `submitted_hidden`, never `sent`. Migration 14
   admits the state and keeps every row. The outcome counts toward the ceiling (#12), and an
   `approval_log` row names only the post id. Nothing answers or stores the challenge: that is
-  Lyle's policy call. New model-facing texts, all PLACEHOLDER: `SUBMITTED_HIDDEN`,
+  Lyle's policy call. New model-facing texts, approved as worded by Lyle 2026-12-18: `SUBMITTED_HIDDEN`,
   `SUBMITTED_HIDDEN_NO_ID`, `POST_HIDDEN`. None opens with "Posted to Moltbook", so "I posted it"
   over one is `completed_over_pending`. No classifier-visible text changed, so no gate re-measure.
 - (8c) A failed send keeps Moltbook's message fields with the status ("HTTP 400: ..."): approve

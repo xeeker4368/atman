@@ -11,7 +11,7 @@ Tier 3 (external effect), stacked on piece 8. Lyle's ruling, decision #62; desig
   has exactly two readers, send and verify; the AST test was widened by name.
 - (9c) Migration 15 adds `moltbook_verifications`, append-only. The failure count is derived; answering
   stops at 3 in a row; `scripts.moltbook reset-verify` resumes it, with an approval_log row.
-- (9d) Result texts: `SUBMITTED_HIDDEN` with `WHY_*` clauses, and `VERIFY_NO_ANSWER`. All PLACEHOLDER.
+- (9d) Result texts: `SUBMITTED_HIDDEN` with `WHY_*` clauses, and `VERIFY_NO_ANSWER`. All approved as worded by Lyle 2026-12-18 (and `SOLVER_INSTRUCTIONS`).
 - (9e) Wired into approve, which refuses when Ollama is unreachable, and into the immediate path.
   The tool timeout goes from 15 to 75 s (worst case 70).
 - (9f) Isolation through the real loop: injection, the trace, the rows and the logs.
