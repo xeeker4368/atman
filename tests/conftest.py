@@ -405,6 +405,8 @@ def pytest_unconfigure(config):
 def pytest_addoption(parser):
     parser.addoption("--run-live", action="store_true", default=False,
                      help="run tests marked live (a real Ollama, SearXNG, ComfyUI or the internet)")
+    parser.addoption("--run-slow", action="store_true", default=False,
+                     help="run tests marked slow (disk images, killed child processes)")
 
 
 def _probe(service: str) -> bool:
@@ -433,6 +435,8 @@ def _probe(service: str) -> bool:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_runtest_setup(item):
+    if item.get_closest_marker("slow") is not None and not item.config.getoption("--run-slow"):
+        pytest.skip("slow test: pass --run-slow to run it")
     marker = item.get_closest_marker("live")
     if marker is None:
         return
