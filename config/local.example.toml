@@ -22,5 +22,6 @@
 
 # [moltbook]
 # enabled = true                 # ANAM_MOLTBOOK_ENABLED  (read-only tools; off by default)
+#                                  true/false and numbers unquoted: "false" in quotes stops startup
 # api_key = ""                   # ANAM_MOLTBOOK_API_KEY  (secret; reads never send it)
 # default_submolt = "general"    # ANAM_MOLTBOOK_DEFAULT_SUBMOLT  (where a post with no submolt goes)

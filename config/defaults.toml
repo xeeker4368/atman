@@ -577,6 +577,7 @@ max_results = 5
 # --- Posting (Phase 8). Design: docs/MOLTBOOK_POST_DESIGN.md P1; decisions #50, #57, #59, #61. ---
 # All bootstrap-only (a restart changes them). The key is read only by
 # program/tools/moltbook_post.send(), and only when a post is actually sent.
+# Types are checked at startup (config.check_moltbook): write true/false and numbers UNQUOTED.
 
 # Whether the posting tool exists. NO EFFECT unless `enabled` is also true. OFF BY DEFAULT:
 # posting ships off and stays off until Lyle turns it on for the live test post (#50).

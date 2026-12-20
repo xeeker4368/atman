@@ -40,6 +40,7 @@ web fetch included (P11 step 0).
 
 All of these live under `[moltbook]` in `config/defaults.toml`. All are bootstrap-only (read at call
 time, changed with a restart), the same as the existing `moltbook.enabled`.
+*Status 2026-12-20 (Job R):* startup refuses any of `enabled`, `posting_enabled`, `approval_required` that is not an unquoted `true`/`false`, and any of `posts_per_day`, `max_pending` that is not an unquoted whole number (`config.check_moltbook`).
 
 | key | default | meaning |
 |---|---|---|

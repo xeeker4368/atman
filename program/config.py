@@ -264,6 +264,48 @@ class ConfigError(ValueError):
     """Raised when a configuration value cannot be parsed."""
 
 
+def _kind_of(value: Any) -> str:
+    """A value's type in plain words, for an error. Never the value itself: a message built here
+    may name a setting whose neighbours are secrets, so it carries no configured text at all."""
+    if isinstance(value, bool):
+        return "true or false"
+    if isinstance(value, int):
+        return "a whole number"
+    if isinstance(value, float):
+        return "a decimal number"
+    if isinstance(value, str):
+        return "quoted text"
+    return f"a {type(value).__name__}"
+
+
+def typed_setting(section: str, key: str, default: Any, expected: type) -> Any:
+    """One setting, required to be exactly ``expected`` (``bool`` or ``int``), or ``ConfigError``.
+
+    TOML keeps a quoted ``"false"`` as text, and ``bool("false")`` is ``True``, so reading a switch
+    with ``bool(get(...))`` turned a quoted "false" into **on** (found 2026-12-19,
+    ``docs/RESEARCH_DESIGN.md`` R16). This never converts: a boolean must be ``true`` or ``false``
+    unquoted, and a whole number must be an unquoted integer (not a bool, not text, not a decimal).
+    Anything else raises, naming the setting and the type expected, and **never the value**. A
+    missing key gives ``default``. ``ANAM_*`` values are already parsed by ``_coerce``. Shared:
+    the ``[research]`` settings (R16) are meant to use it too.
+    """
+    value = get(section, key, default)
+    if expected is bool:
+        ok, wanted = isinstance(value, bool), "true or false, unquoted"
+    elif expected is int:
+        ok = isinstance(value, int) and not isinstance(value, bool)
+        wanted = "a whole number, unquoted (for example 3)"
+    else:
+        raise TypeError(f"typed_setting checks bool or int, not {expected!r}")
+    if not ok:
+        raise ConfigError(
+            f"{section}.{key} must be {wanted}, but the configuration gives {_kind_of(value)}. "
+            f"Nothing is guessed: fix the setting (config/local.toml, or its ANAM_* variable) "
+            f"and restart."
+        )
+    return value
+
+
 def config_dir() -> Path:
     """Directory holding defaults.toml and local.toml."""
     override = os.getenv("ANAM_CONFIG_DIR")
@@ -996,6 +1038,18 @@ def check_search() -> None:
 # Every key here is BOOTSTRAP-ONLY. `moltbook.api_key` is a secret, read the way
 # `auth.session_secret` is; the rest describe an external service, not tuning.
 
+def check_moltbook() -> None:
+    """Startup check for ``[moltbook]``'s switches and ceilings: ``enabled``, ``posting_enabled``
+    and ``approval_required`` are real booleans, ``posts_per_day`` and ``max_pending`` real whole
+    numbers of at least 1. Called from the app's ``lifespan`` beside :func:`check_search`. Each
+    key is checked on its own, so ``posting_enabled`` is checked even while ``enabled`` is off.
+    ``api_key`` is not read."""
+    for key in ("enabled", "posting_enabled", "approval_required"):
+        typed_setting("moltbook", key, _FALLBACK["moltbook"][key], bool)
+    moltbook_posts_per_day()
+    moltbook_max_pending()
+
+
 #: The one host the Moltbook client may talk to (M5). A config typo must not point
 #: the client, and later the posting key, at another host.
 MOLTBOOK_HOST = "www.moltbook.com"
@@ -1113,7 +1167,7 @@ def moltbook_enabled() -> bool:
     own axes (decision #12). **Defaults to false**: an external third-party service
     stays off until someone turns it on. Bootstrap-only, like ``comfyui.enabled``.
     """
-    return bool(get("moltbook", "enabled", False))
+    return typed_setting("moltbook", "enabled", False, bool)
 
 
 def moltbook_base_url() -> str:
@@ -1176,18 +1230,18 @@ def moltbook_max_results() -> int:
 def moltbook_posting_enabled() -> bool:
     """Whether ``moltbook_post`` exists (P1). **No effect unless** :func:`moltbook_enabled` **is
     also true**, so this returns their conjunction. Default false; posting ships off (#50)."""
-    return moltbook_enabled() and bool(get("moltbook", "posting_enabled", False))
+    return moltbook_enabled() and typed_setting("moltbook", "posting_enabled", False, bool)
 
 
 def moltbook_approval_required() -> bool:
     """``True`` (the default, how it ships): every post is a draft Lyle approves. ``False``: the
     entity posts on its own and Lyle approves nothing (#57, #59). Read at call time."""
-    return bool(get("moltbook", "approval_required", True))
+    return typed_setting("moltbook", "approval_required", True, bool)
 
 
 def moltbook_posts_per_day() -> int:
     """The hard ceiling on sends per local calendar day (#12). At least 1."""
-    value = int(get("moltbook", "posts_per_day", 1))
+    value = typed_setting("moltbook", "posts_per_day", 1, int)
     if value < 1:
         raise ConfigError(
             f"moltbook.posts_per_day is {value}; it must be at least 1. Turn posting off with "
@@ -1198,7 +1252,7 @@ def moltbook_posts_per_day() -> int:
 
 def moltbook_max_pending() -> int:
     """Most drafts waiting for Lyle at once; past it the tool refuses (P3). At least 1."""
-    value = int(get("moltbook", "max_pending", 3))
+    value = typed_setting("moltbook", "max_pending", 3, int)
     if value < 1:
         raise ConfigError(f"moltbook.max_pending is {value}; it must be at least 1.")
     return value

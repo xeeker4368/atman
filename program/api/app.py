@@ -64,13 +64,17 @@ async def lifespan(app: FastAPI):
     a missing or malformed key stops startup, with a message naming the file and the key and
     never the value (``config.check_search``).
 
+    **``[moltbook]``'s switches and ceilings are type-checked too** (``config.check_moltbook``):
+    a quoted ``"false"`` stops startup, naming the setting, instead of reading as on.
+
     **Shutdown finishes pending correction jobs** (``correction_jobs.shutdown(wait=True)``)
     while the store lock is still held.
     """
     config.auth_session_secret()
     config.check_search()
+    config.check_moltbook()
     capability.probe()
-    # The store's lock, held for as long as this server runs. After the two checks
+    # The store's lock, held for as long as this server runs. After the checks
     # above, so an unconfigured server still touches nothing on disk; before the
     # databases are created or migrated, which is the work two servers must not do
     # at once. It also refuses a second server on one store — the same hazard a
