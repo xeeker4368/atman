@@ -5,8 +5,8 @@
 ``OSError(errno.ENOSPC)``, each as a real full disk would: a copy fails after writing part of
 its tree, the manifest after writing part of its text. Each must raise ``BackupError``, leave no
 manifest and leave the source store unchanged. What is left in the target folder is recorded in
-the assertion that it should be gone (review finding 8, a strict xfail: the partial folder stays,
-and prune never counts it).
+the assertion that it should be gone (review findings 8 and 26, fixed in Job V2: the run now
+removes its own partial folder and raises ``BackupError`` for every ``OSError``).
 
 **Real** (marked ``slow``; ``--run-slow``). A 20 MB APFS disk image from ``hdiutil``, attached
 under a temporary mount point; the scratch backup folder on it; a scratch store larger than the
@@ -102,18 +102,8 @@ def _partial_copytree(fail_on: int, calls: list[str]):
 STAGES = ["database snapshot", "copytree chroma", "copytree artifacts", "copytree workspace",
           "manifest write"]
 
-FINDING_8 = pytest.mark.xfail(strict=True, reason=(
-    "review finding 8: a backup that fails part way leaves its target folder (with no manifest) "
-    "in place; prune counts only folders whose manifest parses, so it is never removed"))
-MANIFEST_RAISES_OSERROR = pytest.mark.xfail(strict=True, reason=(
-    "finding 26: the manifest is written outside "
-    "create_backup's try, so a full disk there raises OSError, not BackupError, and leaves a "
-    "partial manifest.json; also review finding 8 (the folder stays)"))
-
-
-@pytest.mark.parametrize("stage", [
-    pytest.param(s, marks=MANIFEST_RAISES_OSERROR if s == "manifest write" else FINDING_8)
-    for s in STAGES])
+# Review findings 8 and 26 were strict xfails here; fixed in Job V2, every stage must pass.
+@pytest.mark.parametrize("stage", STAGES)
 def test_a_full_disk_at_each_stage_fails_loudly_and_leaves_nothing(source, monkeypatch, stage):
     backups = config.backup_dir()
     before = _fingerprint(source, backups)
@@ -130,7 +120,8 @@ def test_a_full_disk_at_each_stage_fails_loudly_and_leaves_nothing(source, monke
         real_write_text = Path.write_text
 
         def write_text(self, data, *args, **kwargs):
-            if self.name != backup.MANIFEST_NAME:
+            # The manifest is written to manifest.json.tmp, then renamed (finding 8).
+            if not self.name.startswith(backup.MANIFEST_NAME):
                 return real_write_text(self, data, *args, **kwargs)
             with open(self, "w", encoding="utf-8") as handle:
                 handle.write(data[: len(data) // 3])
@@ -149,6 +140,38 @@ def test_a_full_disk_at_each_stage_fails_loudly_and_leaves_nothing(source, monke
     # What the failure left, recorded here; it should be nothing.
     left = _left_in(backups)
     assert targets == [], f"left behind after a full disk at the {stage}: {left}"
+
+
+def test_a_full_disk_when_creating_the_folder_is_a_backup_error(source, monkeypatch):
+    """Finding 26, the create-folder stage: an OSError from mkdir is a BackupError."""
+    real_mkdir = Path.mkdir
+
+    def mkdir(self, *args, **kwargs):
+        if self.name.startswith("anam-backup-"):
+            raise _enospc("creating the backup folder")
+        return real_mkdir(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", mkdir)
+    with pytest.raises(backup.BackupError, match="could not create the backup folder"):
+        backup.create_backup()
+
+
+def test_a_folder_that_appears_before_mkdir_is_refused_and_left_alone(source, monkeypatch):
+    """The run removes only a folder it created: one made by someone else between the
+    existence check and mkdir is refused and kept."""
+    real_mkdir = Path.mkdir
+
+    def mkdir(self, *args, **kwargs):
+        if self.name.startswith("anam-backup-"):
+            real_mkdir(self, parents=True)
+            (self / "someone_elses.txt").write_text("keep me")
+        return real_mkdir(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", mkdir)
+    with pytest.raises(backup.BackupError, match="already exists"):
+        backup.create_backup()
+    kept = list(config.backup_dir().glob("anam-backup-*/someone_elses.txt"))
+    assert len(kept) == 1 and kept[0].read_text() == "keep me"
 
 
 # --- real: a small disk image (slow; --run-slow) -----------------------------------------------
@@ -207,11 +230,6 @@ def _free_kb(path: Path) -> int:
 
 
 @pytest.mark.slow
-@pytest.mark.xfail(strict=True, reason=(
-    "review finding 8: a failed nightly run leaves its partial folder, and prune (which runs "
-    "only after a backup that succeeded) never removes one, so nothing is ever freed; and finding "
-    "26: once the disk is full, the target folder's "
-    "mkdir raises OSError outside create_backup's try, so the job ends in a traceback"))
 def test_the_nightly_job_on_a_full_backup_disk(small_disk, tmp_path, monkeypatch):
     base = tmp_path / "scratch"
     child = _point_at(base, monkeypatch, backup_dir=small_disk / "backups")

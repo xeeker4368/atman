@@ -230,9 +230,6 @@ def _manifest_is_whole(folder: Path) -> None:
             assert hashlib.sha256(data).hexdigest() == artifact["sha256"], folder
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "review finding 8 (empty manifest.json): the manifest is written in place, so a kill "
-    "between its creation and its write leaves a 0-byte manifest.json beside the copies"))
 def test_create_backup_killed_at_random_never_leaves_a_manifest_for_a_partial_copy(scratch):
     rng = random.Random(SEED + 2)
     conversation = db.start_conversation(scratch["user"])

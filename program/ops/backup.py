@@ -65,8 +65,15 @@ skewed vector store loses no information the archive does not still hold.
 
 Scope
 -----
-This module **only ever creates files.** It never deletes, prunes, rotates or
-overwrites — a destination that already exists is refused rather than replaced.
+This module **only ever creates files**, with one exception: a run that fails
+removes the target folder **it created in that run** (review finding 8), so a
+failed night leaves nothing that prune, which counts only folders with a
+manifest, could never remove. It never deletes, prunes, rotates or overwrites
+anything else — a destination that already exists is refused rather than
+replaced. Every failure is a ``BackupError``, an ``OSError`` from creating the
+folder or writing the manifest included (finding 26). The manifest is written
+to a temporary file in the same folder and renamed into place, so a kill
+never leaves a partial ``manifest.json``.
 Backup rotation is deliberately absent: it is the one part of a backup tool that
 can destroy data, and nothing has asked for it.
 
@@ -79,6 +86,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import shutil
 import sqlite3
 from dataclasses import asdict, dataclass, field
@@ -389,7 +397,16 @@ def create_backup(
             f"destination or move the existing one aside."
         )
 
-    target.mkdir(parents=True)
+    try:
+        target.mkdir(parents=True)
+    except FileExistsError:
+        # Created by something else since the check above: not ours, so never removed.
+        raise BackupError(
+            f"{target} already exists. Backups never overwrite; choose another "
+            f"destination or move the existing one aside."
+        ) from None
+    except OSError as exc:
+        raise BackupError(f"could not create the backup folder {target}: {exc}") from exc
 
     warnings: list[str] = []
     try:
@@ -409,29 +426,29 @@ def create_backup(
         workspace_files = _copy_workspace(target, warnings)
         if workspace_files is not None:
             artifacts.append(workspace_files)
-    except Exception as exc:
-        raise BackupError(f"backup to {target} failed: {exc}") from exc
 
-    failed = [
-        a for a in artifacts
-        if a.integrity_check is not None and a.integrity_check != "ok"
-    ]
-    if failed:
-        raise BackupError(
-            "backup completed but failed verification: "
-            + "; ".join(f"{a.name}: {a.integrity_check}" for a in failed)
-            + f". The files are left in place at {target} for inspection."
+        failed = [
+            a for a in artifacts
+            if a.integrity_check is not None and a.integrity_check != "ok"
+        ]
+        if failed:
+            raise BackupError(
+                "backup completed but failed verification: "
+                + "; ".join(f"{a.name}: {a.integrity_check}" for a in failed)
+            )
+
+        result = BackupResult(
+            directory=target,
+            created_at=created_at,
+            artifacts=artifacts,
+            row_counts=counts,
+            warnings=warnings,
+            verified=True,
         )
-
-    result = BackupResult(
-        directory=target,
-        created_at=created_at,
-        artifacts=artifacts,
-        row_counts=counts,
-        warnings=warnings,
-        verified=True,
-    )
-    _write_manifest(result)
+        _write_manifest(result)
+    except Exception as exc:
+        removed = _remove_partial(target)
+        raise BackupError(f"backup to {target} failed: {exc}. {removed}") from exc
     logger.info(
         "backup written to %s (%d artifact(s), %d bytes)",
         target, len(artifacts), result.total_bytes,
@@ -439,8 +456,27 @@ def create_backup(
     return result
 
 
+def _remove_partial(target: Path) -> str:
+    """Remove a failed run's own target folder; say what happened, for the error message.
+
+    Called only for a folder this run created (``create_backup`` refuses one that existed).
+    A failure to remove is reported, never raised over the backup's own error.
+    """
+    try:
+        shutil.rmtree(target)
+    except OSError as exc:
+        logger.error("could not remove the failed backup's folder %s: %s", target, exc)
+        return f"Its partial folder could not be removed ({exc}); remove {target} by hand."
+    return "Its partial folder was removed."
+
+
 def _write_manifest(result: BackupResult) -> None:
-    """Record what was captured, and under which guarantee."""
+    """Record what was captured, and under which guarantee.
+
+    Written to a temporary file in the same folder, then renamed over ``manifest.json``
+    (``os.replace``, atomic within one file system), so ``manifest.json`` either does not
+    exist or is whole: a kill cannot leave an empty or partial one (review finding 8).
+    """
     manifest = {
         "created_at": result.created_at,
         "source": {
@@ -477,9 +513,9 @@ def _write_manifest(result: BackupResult) -> None:
             "(decisions #52 and #54). Do not copy these files over a live store by hand."
         ),
     }
-    (result.directory / MANIFEST_NAME).write_text(
-        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-    )
+    temporary = result.directory / f"{MANIFEST_NAME}.tmp"
+    temporary.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, result.directory / MANIFEST_NAME)
 
 
 def _schema_version(destination: Path) -> int | None:
