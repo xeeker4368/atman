@@ -24,6 +24,7 @@ OPERATOR = {
     "backup.py": "backs up the real databases",
     "brave_usage.py": "prints the real store's Brave usage; opens working.db read-only (mode=ro)",
     "close_idle_conversations.py": "the operator's manual idle-close path",
+    "create_user.py": "creates a real user; the only way an account is made (finding 2)",
     "moltbook.py": "Lyle's command for Moltbook drafts, the human control on posting",
     "note.py": "the operator's notes command, the only human control on notes",
     "reconcile_vectors.py": "repairs the real vector store",

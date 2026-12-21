@@ -32,6 +32,28 @@ from program.memory import db  # noqa: E402
 from program.settings.permissions import Actor  # noqa: E402
 
 
+def read_new_password(label: str) -> str | None:
+    """Read a new password twice, hidden; return it, or ``None`` after saying why not.
+
+    Shared with ``scripts/create_user.py``, which asks **before** it writes anything, so a
+    typo never leaves a permanent user without a password. Refuses what login would refuse:
+    an empty password, one over ``auth.MAX_PASSWORD_CHARS``, and a confirmation that differs.
+    The password is never printed.
+    """
+    password = getpass.getpass(f"New password for {label}: ")
+    if not password:
+        print("empty password; nothing changed")
+        return None
+    if len(password) > auth.MAX_PASSWORD_CHARS:
+        print(f"password is over {auth.MAX_PASSWORD_CHARS} characters, which login "
+              f"refuses; nothing changed")
+        return None
+    if password != getpass.getpass("Confirm: "):
+        print("passwords did not match; nothing changed")
+        return None
+    return password
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(f"usage: {argv[0] if argv else 'set_password.py'} <user-name>")
@@ -55,16 +77,8 @@ def main(argv: list[str]) -> int:
         print(f"no such user: {name!r}")
         return 1
 
-    password = getpass.getpass(f"New password for {user['name']} ({user['role']}): ")
-    if not password:
-        print("empty password; nothing changed")
-        return 1
-    if len(password) > auth.MAX_PASSWORD_CHARS:
-        print(f"password is over {auth.MAX_PASSWORD_CHARS} characters, which login "
-              f"refuses; nothing changed")
-        return 1
-    if password != getpass.getpass("Confirm: "):
-        print("passwords did not match; nothing changed")
+    password = read_new_password(f"{user['name']} ({user['role']})")
+    if password is None:
         return 1
 
     db.set_password_hash(user["id"], auth.hash_password(password))
