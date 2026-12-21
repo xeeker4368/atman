@@ -33,7 +33,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,330 passed, 44 skipped, 3 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, on code identical to main `85a0e63` (`changelog/2026-12-21-docs-sync-2.md`). The 3 xfails are review findings 4 (two cases) and 27, held for Lyle.
+- **Last full suite on record:** 3,356 passed, 44 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, at `061088b` on `cc/fix-moltbook-4-27` (`changelog/2026-12-21-fix-moltbook-4-27.md`). Review findings 4 and 27's strict xfails pass and are removed.
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -274,5 +274,5 @@ Every line is from `BUILD_PLAN.md` Phase 10 or from an open item in `docs/BACKLO
 - [x] A tested restore: Lyle restores a real backup into a new folder (`python -m scripts.restore BACKUP NEW_FOLDER`), then
   checks that it boots (`python -m scripts.restore_check NEW_FOLDER`, `a53ca04`). **Reported by Lyle, 2026-12-19:**
   `restore_check` passed 8 of 8 on his restored copy. Ticked on his report, at his instruction (2026-12-21); the run is
-  on his machine and not verifiable here.
+  on his machine and not verifiable here. Result line confirmed by Lyle 2026-12-21: 8 passed, 0 failed, 0 skipped.
 - [ ] An off-drive copy of the backups (a go-live task; nothing in the repo).

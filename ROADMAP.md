@@ -39,9 +39,9 @@ on that version of the file. Since then: the tested restore is checked (open bef
 17; done, 36 to 37), and the research design line is new (undecided, 8 to 9). The uploads line is one
 open line.
 
-Review findings, from the table below (counted per finding, one status each, not per checkbox): 13
-fixed, 3 held for Lyle (4, 6, 27), 8 open with no job yet (11, 12, 14, 16, 18, 19, 20, 22), 2
-partly fixed (13, 21), 1 a description and not a defect (17). 13 + 3 + 8 + 2 + 1 = 27.
+Review findings, from the table below (counted per finding, one status each, not per checkbox): 15
+fixed, 1 held for Lyle (6), 8 open with no job yet (11, 12, 14, 16, 18, 19, 20, 22), 2 partly fixed
+(13, 21), 1 a description and not a defect (17). 15 + 1 + 8 + 2 + 1 = 27.
 
 **Next item:** none ordered. The items waiting on Lyle are listed in "Review findings" below and in
 `docs/BACKLOG.md`.
@@ -67,7 +67,7 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 | 1 | the first message after a break could not retrieve the last conversation's tail | fixed, V1 |
 | 2 | no way to create real accounts | fixed, V4 (`scripts.create_user`) |
 | 3 | a model failure after a tool round lost the tool trace | fixed, V2 |
-| 4 | an attached or retrieved upload does not stop an immediate Moltbook post | **held for Lyle** (Moltbook posting); strict xfail, two cases |
+| 4 | an attached or retrieved upload does not stop an immediate Moltbook post | fixed, V10 (`061088b`); the new refusal sentence awaits Lyle's approval. `memory_search` results are not covered (`docs/BACKLOG.md`) |
 | 5 | re-uploading a file whose indexing failed never indexed it | fixed, V1 |
 | 6 | a rejected FTS query degrades the lexical leg silently | **held for Lyle**: its fix needs prompt text he approves |
 | 7 | an upload could forge a record frame line | fixed, V2 |
@@ -90,7 +90,7 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 | 24 | an `ANAM_*` refusal showed the value | fixed, V2 |
 | 25 | a bare `RequestException` escaped as a non-Ollama error | fixed, V2; `_post` follow-up V3 |
 | 26 | a backup `OSError` escaped as something other than `BackupError` | fixed, V2 |
-| 27 | the Moltbook key can appear in error text | **held for Lyle** (Moltbook posting); strict xfail |
+| 27 | the Moltbook key can appear in error text | fixed, V10 (`899eb90`); its one new reason phrase awaits Lyle's approval |
 
 ## Phase 0: Scaffolding
 
@@ -372,7 +372,7 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
   scripts.restore_check` passed 8 of 8 on his restored copy of a real backup. Ticked on his report,
   at his instruction (2026-12-21); the run is on his machine and not verifiable here. The Restore
   CLI (`a5cf9cd`) and the boot check (`a53ca04`) are built and tested on scratch stores. Result line
-  to be confirmed: whether it said 0 skipped (until `e242c87` a skipped check still read PASS).
+  confirmed by Lyle 2026-12-21: 8 passed, 0 failed, 0 skipped.
 - [ ] **Reported by Lyle:** the nightly backup job is installed on the Mac mini and has run. It runs at
   03:30 (`Hour` 3, `Minute` 30 in `ops/launchd/anam-backup.plist.template`, `634545a`); the repo holds
   the template only, so the installed job is not verifiable here.

@@ -529,8 +529,10 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **Finding 15, a password change does not end existing sessions:** its own Tier 3 job (authentication; it
   changes the token payload). Not started. Its other open part, the settings cache keeping rows loaded before a
   write, can wait until the admin panel writes settings.
-- **Findings 4 and 27, waiting on Lyle** (Moltbook posting, held out of every job). 4: an attached or retrieved
-  upload does not stop an immediate post. 27: the Moltbook key can appear in error text. Both are strict xfails.
+- **Findings 4 and 27: built in Job V10** (`cc/fix-moltbook-4-27`; `061088b`, `899eb90`). Two texts await
+  Lyle's approval before merge: `REFUSED_AFTER_UPLOAD` and the reason "the key is not a valid header value".
+  Left open from 4: `memory_search` can bring an upload's text into a turn, and it returns plain text, so
+  the loop cannot see it; a post after such a search is not refused.
 - **Finding 6, waiting on Lyle's approval of prompt text.** A rejected FTS query degrades the lexical leg
   silently; the fix needs a model-facing sentence, which he approves first.
 - **Record the client-side queue wait in `call_timing`** (V5). Since the chat slot (finding 9), time spent
