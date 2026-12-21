@@ -1,5 +1,8 @@
 # Research: the nightly loop, and its first building block (design, proposed)
 
+**Approved by Lyle, 2026-12-21:** go-live option A (R17: pieces 1 to 6 before go-live; the nightly
+switch is not built yet), and the strings S1 to S15 (R11 and R15) as written. No other approvals.
+
 **Status: PROPOSED, not approved, 2026-12-19.** Tier 3: research execution has an external effect
 (`AGENTS.md`, "Until go-live", item 1). Nothing here is built, and every constant and every
 model-facing string below is a **PLACEHOLDER** until Lyle approves it. Decisions of record: #3, #4,
