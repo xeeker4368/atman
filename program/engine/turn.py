@@ -114,6 +114,7 @@ from program.engine import (
     earlier_tools,
     loop,
     notes_listing,
+    ollama,
     prompt,
     turn_locks,
 )
@@ -450,6 +451,44 @@ def _save_reply(
 
 
 @contextmanager
+def _keeping_partial_trace(
+    actor: Actor, conversation_id: str, user_message_id: str,
+) -> Iterator[None]:
+    """When the model fails after a tool round, keep the record of the tools that ran.
+
+    Review finding 3. ``loop.run_turn`` raises on a failed model call with the trace so
+    far as ``partial_trace``. If it holds a tool call, a piece may be saved or a draft
+    queued, so it is stored as the turn's reply: **empty content**, the trace in
+    ``tool_trace``, as a reply that produced no text already is. The system writes no word
+    for the entity. The earlier-tools list, the conversation view's receipts and
+    ``moltbook_drafts.source_turn`` then find the call from this row, as from any reply.
+    No gate verdict is recorded (``integrity_check`` stays ``NULL``, "no verdict
+    recorded"); corrections and the retrieval capture are skipped.
+    The original error is then re-raised, so the route still answers 503. A failure to
+    save is logged with the tools' names and call ids, and the original error still raised.
+    """
+    try:
+        yield
+    except ollama.OllamaError as exc:
+        calls = loop.call_entries(getattr(exc, "partial_trace", None) or [])
+        if not calls:
+            raise
+        trace_json = json.dumps(loop.storable_trace(exc.partial_trace))
+        try:
+            _save_reply(conversation_id, actor.user_id, "", trace_json, user_message_id)
+            logger.error(
+                "the model failed after %d tool call(s) in conversation %s; the trace is "
+                "kept on an empty reply: %s", len(calls), conversation_id[:8], exc)
+        except Exception as save_exc:  # noqa: BLE001 - the model failure is what is raised
+            logger.error(
+                "the model failed after tool calls (%s) in conversation %s and their trace "
+                "could not be saved: %s",
+                ", ".join(f"{c.get('tool')} {c.get('call_id')}" for c in calls),
+                conversation_id[:8], save_exc)
+        raise
+
+
+@contextmanager
 def _after_durable(step: str, conversation_id: str) -> Iterator[None]:
     """A step that runs after the answer is durable must never fail the turn.
 
@@ -697,7 +736,8 @@ def _answer(
     with call_timing.step("query_embedding"):
         retrieved = _retrieve(content)
     history = db.get_conversation_messages(conversation_id)
-    with call_timing.step("main"):
+    with call_timing.step("main"), _keeping_partial_trace(
+            actor, conversation_id, user_message_id):
         result = loop.run_turn(
             # History goes as stored. What earlier replies' tools did is one system-written list
             # in the system message, never a line inside the entity's own messages (#30, #32 D4).

@@ -12,8 +12,7 @@ After each, by direct SQL on the scratch store: the archive's and the working st
 ``messages`` are equal; no assistant row stands without its user row; no turn lock is held; the
 next turn in the same conversation works; the route answered 200 or 503; and a creative piece
 that was saved is findable from the conversation (an assistant message's trace names it).
-Known flaws are strict xfails naming the review finding (``~/anam-review-reports``, outside the
-repository).
+Review findings 3 and 25, once strict xfails here, are fixed: every cell passes.
 """
 
 from __future__ import annotations
@@ -159,32 +158,9 @@ def _cells():
             yield n, kind, name
 
 
-FINDING_3 = pytest.mark.xfail(strict=True, reason=(
-    "review finding 3: a model failure after a tool round discards the turn's trace; the "
-    "creative piece is saved but no reply's trace (and no receipt) names it"))
-BARE_500 = pytest.mark.xfail(strict=True, reason=(
-    "finding 25: a bare "
-    "requests.RequestException from a main call escapes the route's OllamaError handler and "
-    "the route answers 500, not 503"))
-BARE_500_AND_FINDING_3 = pytest.mark.xfail(strict=True, reason=(
-    "finding 25 (500 on a bare requests.RequestException) and review "
-    "finding 3 (the piece saved by the earlier tool round is named by no reply)"))
-
-
-def _marks(n: int, kind: str, error: str):
-    """Expected by observation 2026-12-20 at this branch's base; each flips when fixed."""
-    after_tool = n == CENSUS.index("main (answers)") + 1
-    bare_main = error == "bare RequestException" and kind.startswith("main")
-    if after_tool and bare_main:
-        return [BARE_500_AND_FINDING_3]
-    if bare_main:
-        return [BARE_500]
-    if after_tool:
-        return [FINDING_3]
-    return []
-
-
-CELLS = [pytest.param(n, kind, error, marks=_marks(n, kind, error),
+# Review findings 3 and 25 were strict xfails here (the five failures after the tool round, and
+# the bare RequestException on the first main call); fixed in Job V2, every cell must pass.
+CELLS = [pytest.param(n, kind, error,
                       id=f"call{n}-{kind.split()[0]}-{error.replace(' ', '_')}")
          for n, kind, error in _cells()]
 
@@ -234,3 +210,36 @@ def test_a_failure_at_each_call_leaves_the_turn_whole(script, n, kind, error):
     for piece in pieces:
         assert piece in traces, f"creative piece {piece[:8]} saved; no reply's trace names it"
 
+
+
+def _replies(conversation):
+    return _rows(db.archive_path(), "SELECT content, tool_trace FROM messages WHERE role = "
+                 f"'assistant' AND conversation_id = '{conversation}' ORDER BY timestamp, id")
+
+
+def test_a_failure_after_the_tool_round_keeps_an_empty_reply_the_next_turn_is_told_of(script):
+    """Finding 3: the kept reply has no words in it, and the next turn's earlier-tools list
+    names the call that ran."""
+    from program.engine import earlier_tools
+
+    client, header = _client()
+    conversation = _opened(script, client, header)
+    script.fail_at, script.error = CENSUS.index("main (answers)") + 1, ERRORS["timeout"]()
+    assert _turn(client, header, ASK, conversation).status_code == 503
+    script.fail_at = None
+
+    content, trace = _replies(conversation)[-1]
+    assert content == "" and "creative_write" in trace
+    listing = earlier_tools.system_list(db.get_conversation_messages(conversation))
+    assert "creative_write" in listing
+
+
+def test_a_failure_before_any_tool_ran_keeps_no_reply(script):
+    client, header = _client()
+    conversation = _opened(script, client, header)
+    before = len(_replies(conversation))
+    script.fail_at, script.error = CENSUS.index("main (asks for creative_write)") + 1, \
+        ERRORS["timeout"]()
+    assert _turn(client, header, ASK, conversation).status_code == 503
+
+    assert len(_replies(conversation)) == before, "the question stays unanswered, as before"

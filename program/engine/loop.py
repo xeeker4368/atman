@@ -69,6 +69,14 @@ to image generation. A truncated answer is not saved either — degenerate outpu
 does not belong in the append-only archive or in retrieval. The turn fails the
 way a timeout does: the user's message stays, unanswered, which is accurate.
 
+A model failure after a tool round
+----------------------------------
+A failed model call raises (above), but from the second iteration on, tools have
+already run: a piece saved, an image made, a draft queued. The exception carries the
+trace so far as ``partial_trace``, so the caller can record those effects
+(``turn._keep_partial_trace``). A bare ``requests.RequestException`` from the call is
+raised as ``ollama.OllamaError`` carrying the same (review findings 3 and 25).
+
 The trace
 ---------
 ``TurnResult.trace`` is a list of structured entries built from
@@ -86,6 +94,8 @@ import json
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
+
+import requests
 
 from program import config
 from program.attribution import AttributionContext
@@ -388,17 +398,29 @@ def run_turn(
                 logger.warning("turn window, iteration %d: %s", iteration, event)
                 trace.append({"iteration": iteration, **event})
 
-            response = ollama.chat(
-                _with_image(assembled, image), model=model, options=options, tools=payload
-            )
-            if response.get("done_reason") == "length":
-                # Before content or tool_calls are read: see "A reply is bounded".
-                raise ollama.OllamaOutputTruncated(
-                    f"The model's reply reached the {options['num_predict']}-token "
-                    f"output cap without finishing (iteration {iteration}, "
-                    f"eval_count {response.get('eval_count')}). Nothing from it was "
-                    f"used or saved."
+            try:
+                response = ollama.chat(
+                    _with_image(assembled, image), model=model, options=options, tools=payload
                 )
+                if response.get("done_reason") == "length":
+                    # Before content or tool_calls are read: see "A reply is bounded".
+                    raise ollama.OllamaOutputTruncated(
+                        f"The model's reply reached the {options['num_predict']}-token "
+                        f"output cap without finishing (iteration {iteration}, "
+                        f"eval_count {response.get('eval_count')}). Nothing from it was "
+                        f"used or saved."
+                    )
+            except requests.RequestException as exc:
+                # Review finding 25: a bare requests error is not one of ollama.py's own, and
+                # escaped every handler as a 500. It is the same event as theirs.
+                failed = ollama.OllamaError(f"The model call failed: {exc}")
+                failed.partial_trace = list(trace)
+                raise failed from exc
+            except ollama.OllamaError as exc:
+                # Review finding 3: tools from earlier iterations have already run. The
+                # caller records what they did; see "A model failure after a tool round".
+                exc.partial_trace = list(trace)
+                raise
             message = response.get("message") or {}
             content = message.get("content") or ""
             calls = message.get("tool_calls") or []
