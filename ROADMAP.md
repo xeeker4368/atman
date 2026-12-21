@@ -40,8 +40,8 @@ on that version of the file. Since then: the tested restore is checked (open bef
 open line.
 
 Review findings, from the table below (counted per finding, one status each, not per checkbox): 13
-fixed, 3 held for Lyle (4, 6, 27), 9 open with no job yet (11, 12, 13, 14, 16, 18, 19, 20, 22), 1
-partly fixed (21), 1 a description and not a defect (17). 13 + 3 + 9 + 1 + 1 = 27.
+fixed, 3 held for Lyle (4, 6, 27), 8 open with no job yet (11, 12, 14, 16, 18, 19, 20, 22), 2
+partly fixed (13, 21), 1 a description and not a defect (17). 13 + 3 + 8 + 2 + 1 = 27.
 
 **Next item:** none ordered. The items waiting on Lyle are listed in "Review findings" below and in
 `docs/BACKLOG.md`.
@@ -76,7 +76,7 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 | 10 | an unclosed `<head>` dropped a fetched page's text | fixed, V6 |
 | 11 | the gate eval leaves "no usable verdict" runs out of both rates; the correction eval catches bare `Exception` and keeps no message | open; no job has taken it. Unchanged on main (`gate_eval.py` `scored`, `correction_eval.py:331`); a harness change, so Tier 3 |
 | 12 | conversation text in the log | open; no job has taken it (no fix in the repo) |
-| 13 | operator commands report success when the outcome is not known: `moltbook approve` exits 0 on a timeout; `restore_check` prints PASS when a check was skipped | open; no job has taken it. Unchanged on main (`scripts/moltbook.py:181`; `restore_check`'s result line says PASS with a skipped count). The Moltbook half touches posting, so it waits on Lyle |
+| 13 | operator commands report success when the outcome is not known: `moltbook approve` exits 0 on a timeout; `restore_check` prints PASS when a check was skipped | partly fixed: `restore_check` says INCOMPLETE, never PASS, when a check was skipped (V9, `e242c87`). The Moltbook half (`scripts/moltbook.py:181`) touches posting, so it waits on Lyle |
 | 14 | `scratch_env` repoints directories only; `config/local.toml` is still read | open; no job has taken it |
 | 15 | a non-ASCII token gave a 500; `as_dict()` and `section()` returned secrets | fixed, V3. A password change ending sessions is its own Tier 3 job (`docs/BACKLOG.md`) |
 | 16 | frontend races: two quick conversation clicks are not sequenced; resending after a 503 stores the message twice | open; no job has taken it. Unchanged on main (`app.js` `openConversation`, the send error path) |
@@ -84,7 +84,7 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 | 18 | per-turn blocks ahead of the history defeat prompt-prefix reuse | open: a reorder to measure, prompt-facing (probe report of 2026-12-20) |
 | 19 | retrieval does not know which conversation it is serving, so a sealed chunk can repeat turns still resent as history | open; no job has taken it; the effect is unverified (the review's own label). `retrieval.search` still takes no conversation id |
 | 20 | per-turn work that grows with the store or the conversation | open; no job has taken it (low today). Checked unchanged on main: the sweep's `GROUP BY` over every message, no `(user_id, role, timestamp)` index, the uncapped FTS terms; the other three parts not checked |
-| 21 | dead or stale code and docstrings | partly fixed: `idle.py`'s docstring (V6, `7d8e807`) and `scripts/README.md` (V7, `db3d74f`). Open: four functions with no callers, two duplicated helpers, `program/settings/permissions.py`'s docstring (still says `password_hash` is read by nothing), and the `scripts/measurement/` move |
+| 21 | dead or stale code and docstrings | partly fixed: `idle.py`'s docstring (V6, `7d8e807`), `scripts/README.md` (V7, `db3d74f`), `permissions.py`'s docstring (V9, `8dad04c`). Left: the four functions without production callers, because tests use each and docs cite three (V9 report); the two duplicated helpers; the `scripts/measurement/` move, not to be done |
 | 22 | a kill during a vector write can leave the Chroma store corrupt | open, slow strict xfail; the operator recovery is in `docs/BACKLOG.md` |
 | 23 | the `_hold` line split (with 7) | fixed, V2 |
 | 24 | an `ANAM_*` refusal showed the value | fixed, V2 |
@@ -371,7 +371,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [x] **[before go-live]** A tested restore. **Reported by Lyle, 2026-12-19:** `python -m
   scripts.restore_check` passed 8 of 8 on his restored copy of a real backup. Ticked on his report,
   at his instruction (2026-12-21); the run is on his machine and not verifiable here. The Restore
-  CLI (`a5cf9cd`) and the boot check (`a53ca04`) are built and tested on scratch stores.
+  CLI (`a5cf9cd`) and the boot check (`a53ca04`) are built and tested on scratch stores. Result line
+  to be confirmed: whether it said 0 skipped (until `e242c87` a skipped check still read PASS).
 - [ ] **Reported by Lyle:** the nightly backup job is installed on the Mac mini and has run. It runs at
   03:30 (`Hour` 3, `Minute` 30 in `ops/launchd/anam-backup.plist.template`, `634545a`); the repo holds
   the template only, so the installed job is not verifiable here.
