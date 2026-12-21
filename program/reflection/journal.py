@@ -444,11 +444,12 @@ def generate(prepared: Prepared) -> Generated:
     situation (J8).
     """
     cap = loop.output_cap()
-    response = ollama.chat(
-        [{"role": "system", "content": prepared.system},
-         {"role": "user", "content": prepared.user}],
-        options={"num_predict": cap},
-    )
+    with ollama.background():  # yields to a waiting turn's main call (finding 9)
+        response = ollama.chat(
+            [{"role": "system", "content": prepared.system},
+             {"role": "user", "content": prepared.user}],
+            options={"num_predict": cap},
+        )
     if response.get("done_reason") == "length":
         raise ollama.OllamaOutputTruncated(
             f"The journal run's reply reached the {cap}-token output cap without "

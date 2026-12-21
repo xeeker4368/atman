@@ -32,8 +32,14 @@ first symptom would be bad retrieval months later rather than an error now.
 
 from __future__ import annotations
 
+import itertools
 import json
-from typing import Any, Iterator
+import threading
+from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any
 
 import requests
 
@@ -73,6 +79,86 @@ class OllamaOutputTruncated(OllamaError):
 
 class EmbeddingDimensionError(OllamaError):
     """An embedding came back the wrong width for the configured store."""
+
+
+class _ChatSlot:
+    """One chat call in flight per process; a waiting main call goes before a background one.
+
+    Finding 9 (probe of 2026-12-20): the server runs one sequence per model, so a gate call
+    sent during another conversation's main call queued **at Ollama**, where its 45 s timeout
+    counted the queue; one rep in three timed out and the verdict became ``unavailable``. The
+    queue is now here, in front of the request: the timeout starts when ``requests.post``
+    sends, after the slot is taken, so waiting can never use it up.
+
+    Two classes. A **main** call (the default: the turn's own calls, image description,
+    anything not marked) waits for the call in flight and for main calls that queued before
+    it, never for background work. A **background** call (inside :func:`background`: the
+    gate, corrections, the note pass, the journal) goes only when no main call is waiting.
+    Each class is first come, first served. The cost: a background call can be delayed for
+    as long as main calls keep coming, and is then late rather than lost.
+
+    Released in ``finally`` on every path (an error, a timeout, an interruption while waiting,
+    a stream closed early), and a thread already holding the slot is not made to wait on
+    itself. In-process only: another process's calls still queue at Ollama.
+    """
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._owner: int | None = None
+        self._depth = 0
+        self._tickets = itertools.count()
+        self._waiting: dict[bool, deque[int]] = {False: deque(), True: deque()}
+
+    def _may_go(self, ticket: int, is_background: bool) -> bool:
+        if self._owner is not None or self._waiting[is_background][0] != ticket:
+            return False
+        return not (is_background and self._waiting[False])
+
+    @contextmanager
+    def held(self, is_background: bool) -> Iterator[None]:
+        me = threading.get_ident()
+        with self._cond:
+            if self._owner == me:
+                self._depth += 1
+            else:
+                ticket = next(self._tickets)
+                queue = self._waiting[is_background]
+                queue.append(ticket)
+                try:
+                    while not self._may_go(ticket, is_background):
+                        self._cond.wait()
+                finally:
+                    queue.remove(ticket)
+                    self._cond.notify_all()  # if this waiter gave up, the next may go
+                self._owner, self._depth = me, 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._depth -= 1
+                if self._depth == 0:
+                    self._owner = None
+                self._cond.notify_all()
+
+    def state(self) -> dict[str, Any]:
+        """For tests: who holds the slot and how many wait in each class."""
+        with self._cond:
+            return {"held": self._owner is not None, "main_waiting": len(self._waiting[False]),
+                    "background_waiting": len(self._waiting[True])}
+
+
+_slot = _ChatSlot()
+_background: ContextVar[bool] = ContextVar("ollama_background", default=False)
+
+
+@contextmanager
+def background() -> Iterator[None]:
+    """Mark the chat calls made inside as background: they yield to any waiting main call."""
+    token = _background.set(True)
+    try:
+        yield
+    finally:
+        _background.reset(token)
 
 
 def _url(path: str) -> str:
@@ -184,11 +270,13 @@ def chat(
         payload["tools"] = tools
     _keep_alive(payload)
 
-    response = _post(
-        "/api/chat",
-        payload,
-        timeout=timeout if timeout is not None else config.ollama_timeout_seconds(),
-    )
+    # The timeout starts at the send, inside the slot: waiting for the slot never uses it up.
+    with _slot.held(_background.get()):
+        response = _post(
+            "/api/chat",
+            payload,
+            timeout=timeout if timeout is not None else config.ollama_timeout_seconds(),
+        )
 
     try:
         data = response.json()
@@ -237,27 +325,31 @@ def chat_stream(
         payload["tools"] = tools
     _keep_alive(payload)
 
-    response = _post(
-        "/api/chat",
-        payload,
-        timeout=timeout if timeout is not None else config.ollama_timeout_seconds(),
-        stream=True,
-    )
+    # The slot is held until the stream ends or the generator is closed: the model is busy
+    # for all of it.
+    with _slot.held(_background.get()):
+        response = _post(
+            "/api/chat",
+            payload,
+            timeout=timeout if timeout is not None else config.ollama_timeout_seconds(),
+            stream=True,
+        )
 
-    try:
-        for line in response.iter_lines():
-            if not line:
-                continue
-            try:
-                yield json.loads(line)
-            except ValueError as exc:
-                raise OllamaResponseError(
-                    f"Ollama streamed an undecodable line: {line[:200]!r}"
-                ) from exc
-    except requests.exceptions.ReadTimeout as exc:
-        raise OllamaTimeout("Ollama stopped sending mid-stream.") from exc
-    finally:
-        response.close()
+        try:
+            for line in response.iter_lines():
+                if not line:
+                    continue
+                try:
+                    chunk = json.loads(line)
+                except ValueError as exc:
+                    raise OllamaResponseError(
+                        f"Ollama streamed an undecodable line: {line[:200]!r}"
+                    ) from exc
+                yield chunk
+        except requests.exceptions.ReadTimeout as exc:
+            raise OllamaTimeout("Ollama stopped sending mid-stream.") from exc
+        finally:
+            response.close()
 
 
 def embed(text: str, *, model: str | None = None, timeout: int | None = None) -> list[float]:

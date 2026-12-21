@@ -388,14 +388,15 @@ def build_messages(*, soul: str, date: str, people: str, listed: Listed,
 
 
 def call_model(messages: list[dict[str, str]]) -> tuple[str, str | None]:
-    """One piece's call: (the reply's text, ``done_reason``)."""
-    data = ollama.chat(
-        messages,
-        model=config.chat_model(),
-        options={"num_predict": config.notes_pass_num_predict(),
-                 "temperature": config.classifier_temperature()},
-        timeout=config.notes_pass_timeout_seconds(),
-    )
+    """One piece's call: (the reply's text, ``done_reason``). A background call (finding 9)."""
+    with ollama.background():
+        data = ollama.chat(
+            messages,
+            model=config.chat_model(),
+            options={"num_predict": config.notes_pass_num_predict(),
+                     "temperature": config.classifier_temperature()},
+            timeout=config.notes_pass_timeout_seconds(),
+        )
     return data.get("message", {}).get("content", "") or "", data.get("done_reason")
 
 

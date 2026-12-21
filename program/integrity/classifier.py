@@ -91,19 +91,23 @@ def classify(prompt: str) -> str:
 
     Every knob is read at call time from config, so a pinned classifier model
     takes effect without a restart and without this module holding state.
+
+    A background call (finding 9): the gate and the correction classifier yield to a waiting
+    turn's main call, and their timeout starts when the call is sent, not while it waits.
     """
-    return ollama.chat_text(
-        [{"role": "user", "content": prompt}],
-        model=current_model(),
-        # Temperature is pinned here (piece 3.1) so a verdict does not move with the chat
-        # temperature, which is a live setting. num_ctx is deliberately NOT overridden: a
-        # different value would reload the shared model on every alternation (fix plan A1).
-        options={
-            "num_predict": config.classifier_num_predict(),
-            "temperature": config.classifier_temperature(),
-        },
-        timeout=config.classifier_timeout_seconds(),
-    )
+    with ollama.background():
+        return ollama.chat_text(
+            [{"role": "user", "content": prompt}],
+            model=current_model(),
+            # Temperature is pinned here (piece 3.1) so a verdict does not move with the chat
+            # temperature, which is a live setting. num_ctx is deliberately NOT overridden: a
+            # different value would reload the shared model on every alternation (fix plan A1).
+            options={
+                "num_predict": config.classifier_num_predict(),
+                "temperature": config.classifier_temperature(),
+            },
+            timeout=config.classifier_timeout_seconds(),
+        )
 
 
 def parse(reply: str) -> Verdict:
