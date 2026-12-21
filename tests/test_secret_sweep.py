@@ -447,12 +447,22 @@ def test_no_secret_appears_anywhere_but_where_it_must(sweep, monkeypatch):
     assert len(sweep["outputs"]) == 4 + len(MALFORMED_STARTUPS) + 1
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "review finding 15: config.as_dict() (and section()) return the session secret and the "
-    "Moltbook key; only the Brave key is dropped"))
 def test_config_as_dict_carries_no_secret(sweep):
+    """Review finding 15 (fixed in Job V3): as_dict and section replace each secret."""
     shown = repr(config.as_dict())
     assert _hits([("config.as_dict()", shown)], SECRETS) == set()
+    for name in ("auth", "moltbook", "search"):
+        section = repr(config.section(name))
+        assert _hits([(f"config.section({name!r})", section)], SECRETS) == set()
+
+
+def test_redaction_says_a_secret_is_set_and_the_accessors_still_read_it(sweep):
+    assert config.as_dict()["auth"]["session_secret"] == config.REDACTED
+    assert config.section("moltbook")["api_key"] == config.REDACTED
+    assert config.auth_session_secret() == SESSION
+    assert config.moltbook_api_key() == MOLTBOOK_KEY
+    assert config.as_dict()["auth"]["session_lifetime_days"] == config.get(
+        "auth", "session_lifetime_days"), "only the secrets are replaced"
 
 
 def test_config_as_dict_drops_the_brave_key(sweep):

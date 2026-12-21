@@ -409,15 +409,37 @@ def get(section: str, key: str, default: Any = None) -> Any:
     return _config().get(section, {}).get(key, default)
 
 
+#: Settings whose values are secrets, as ``(section, key)``: never in what :func:`section` or
+#: :func:`as_dict` return (review finding 15). An explicit list, not a name rule: ``*token*``
+#: would hide ``chars_per_token``. The Brave key is not here because it never enters the
+#: merged configuration (``_load``). The accessors that need a secret
+#: (``auth_session_secret``, ``moltbook_api_key``) read it through :func:`get`.
+SECRET_SETTINGS = frozenset({("auth", "session_secret"), ("moltbook", "api_key")})
+
+#: What a secret's value is replaced with: says that it is set, and nothing about it.
+REDACTED = "(set; not shown)"
+
+
+def _redact(name: str, values: dict[str, Any]) -> dict[str, Any]:
+    """``values`` (a copy of section ``name``) with each secret's value replaced."""
+    for section_name, key in SECRET_SETTINGS:
+        if section_name == name and key in values:
+            values[key] = REDACTED
+    return values
+
+
 def section(name: str) -> dict[str, Any]:
-    """Return a copy of one configuration section."""
+    """Return a copy of one configuration section, secrets replaced by :data:`REDACTED`."""
     value = _config().get(name, {})
-    return deepcopy(value) if isinstance(value, dict) else {}
+    return _redact(name, deepcopy(value)) if isinstance(value, dict) else {}
 
 
 def as_dict() -> dict[str, Any]:
-    """Return the whole resolved configuration. For diagnostics."""
-    return deepcopy(_config())
+    """Return the whole resolved configuration, secrets replaced by :data:`REDACTED`. For
+    diagnostics."""
+    whole = deepcopy(_config())
+    return {name: _redact(name, value) if isinstance(value, dict) else value
+            for name, value in whole.items()}
 
 
 def _resolve_path(raw: str) -> Path:
