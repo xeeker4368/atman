@@ -65,7 +65,8 @@ async def lifespan(app: FastAPI):
     never the value (``config.check_search``).
 
     **``[moltbook]``'s switches and ceilings are type-checked too** (``config.check_moltbook``):
-    a quoted ``"false"`` stops startup, naming the setting, instead of reading as on.
+    a quoted ``"false"`` stops startup, naming the setting, instead of reading as on. So do the
+    other five switches (``config.check_switches``).
 
     **Shutdown finishes pending correction jobs** (``correction_jobs.shutdown(wait=True)``)
     while the store lock is still held.
@@ -73,6 +74,7 @@ async def lifespan(app: FastAPI):
     config.auth_session_secret()
     config.check_search()
     config.check_moltbook()
+    config.check_switches()
     capability.probe()
     # The store's lock, held for as long as this server runs. After the checks
     # above, so an unconfigured server still touches nothing on disk; before the

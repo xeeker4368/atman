@@ -243,9 +243,11 @@ def test_the_lock_is_taken_after_the_secret_check_and_the_probe():
     assert order[1].startswith("config.check_search")
     # Job R (2026-12-20): [moltbook]'s types are checked beside it, also config files only.
     assert order[2].startswith("config.check_moltbook")
-    assert order[3].startswith("capability.probe")
-    assert order[4].startswith("with store_lock.hold_for_server")
-    assert "db.init_databases()" in order[4], "the lock must cover the migration"
+    # Job V6 (2026-12-21): the other five switches, also config files only.
+    assert order[3].startswith("config.check_switches")
+    assert order[4].startswith("capability.probe")
+    assert order[5].startswith("with store_lock.hold_for_server")
+    assert "db.init_databases()" in order[5], "the lock must cover the migration"
 
 
 # ---------------------------------------------------------------------------

@@ -797,7 +797,7 @@ def image_generation_enabled() -> bool:
     is never offered to the model. Not settings-backed yet — see the note in
     ``config/defaults.toml`` about the registry cache.
     """
-    return bool(get("comfyui", "enabled", True))
+    return typed_setting("comfyui", "enabled", True, bool)
 
 
 def corrections_person_corrects_entity() -> bool:
@@ -806,7 +806,7 @@ def corrections_person_corrects_entity() -> bool:
     Bootstrap-only: it is a ship gate on a measured property (D6), not a preference,
     and a live-editable switch would let it be turned on without the measurement.
     """
-    return bool(get("corrections", "person_corrects_entity", False))
+    return typed_setting("corrections", "person_corrects_entity", False, bool)
 
 
 def corrections_pending_wait_seconds() -> float:
@@ -1048,7 +1048,7 @@ def brave_max_per_turn() -> int:
 
 def search_store_snippets() -> bool:
     """Whether a stored trace keeps web_search snippets (decision #39; storage rights)."""
-    return bool(get("search", "store_snippets", False))
+    return typed_setting("search", "store_snippets", False, bool)
 
 
 def check_search() -> None:
@@ -1081,6 +1081,17 @@ def check_moltbook() -> None:
     moltbook_max_pending()
 
 
+def check_switches() -> None:
+    """Startup check for the other five on/off switches: each must be a real boolean
+    (``typed_setting``), so a quoted ``"false"`` stops startup instead of reading as on. A missing
+    key keeps its default. Called from the app's ``lifespan`` beside :func:`check_moltbook`."""
+    image_generation_enabled()
+    corrections_person_corrects_entity()
+    search_store_snippets()
+    notes_enabled()
+    retrieval_expand_siblings()
+
+
 #: The one host the Moltbook client may talk to (M5). A config typo must not point
 #: the client, and later the posting key, at another host.
 MOLTBOOK_HOST = "www.moltbook.com"
@@ -1099,7 +1110,7 @@ def notes_enabled() -> bool:
     """Whether Notes exists at all (decision #12's first axis): ``note_search``, the listing and
     the note pass. Default **false**; only Lyle switches it on. Read at call time by
     ``default_registry()``, so a disabled tool is never offered to the model."""
-    return bool(get("notes", "enabled", False))
+    return typed_setting("notes", "enabled", False, bool)
 
 
 def _notes_int(key: str, default: int, minimum: int = 1) -> int:
@@ -1578,7 +1589,7 @@ def retrieval_lexical_score_floor() -> float | None:
 
 
 def retrieval_expand_siblings() -> bool:
-    return bool(get("retrieval", "expand_siblings", True))
+    return typed_setting("retrieval", "expand_siblings", True, bool)
 
 
 def retrieval_render_corrections() -> bool:
