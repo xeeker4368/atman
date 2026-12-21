@@ -564,6 +564,11 @@ _SOURCE_LABELS = {
     "reflection_journal": (
         "reflection journal — a later interpretation, not a record of what was said"
     ),
+    # Research S9, approved by Lyle as written (2026-12-21): a note is what web pages said,
+    # never something somebody said, and not checked as true.
+    "research_note": (
+        "research note — what web pages said, gathered at Lyle's request; not checked as true"
+    ),
 }
 
 

@@ -142,6 +142,22 @@ KINDS: tuple[ArtifactKind, ...] = (
             "the image, so it is never read as something somebody said or saw."
         ),
     ),
+    ArtifactKind(
+        artifact_type="research_note",
+        root=config.workspace_dir,
+        subdirectory="research",
+        source_type="research_note",
+        source_trust="secondhand",
+        note=(
+            "Research piece 1 (`docs/RESEARCH_DESIGN.md` R3, R12 d). A note the entity "
+            "wrote from web pages, its header and source list written by code "
+            "(`research_note.py`). `secondhand` because what it says is what the pages "
+            "said. Nothing scores on trust, so the value is a record. **The render label "
+            "is what is load-bearing**: it says the text is what web pages said and is "
+            "not checked as true. Not indexable until research piece 5 holds it for "
+            "reading (`indexing.HELD_KINDS`)."
+        ),
+    ),
 )
 
 _BY_TYPE = {kind.artifact_type: kind for kind in KINDS}
