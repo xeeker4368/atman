@@ -114,11 +114,13 @@ def _sweep(conversation_id: str) -> None:
     would delay serving.
 
     **It never runs a note pass** (Notes v2, 2026-10-27). Ollama runs one chat at a
-    time and a waiting call's queue time counts against its own timeout, so a pass
-    here could hold a later turn's reply and make its gate classifier (45 s) time
-    out: the turn is then saved unchecked. Passes run from ``/kit/end``, the close
-    script and ``scripts.note pass``; the last two refuse while a server holds the
-    store, so no pass overlaps a turn (``docs/NOTES_V2_DESIGN.md`` section 1).
+    time, so a pass here would occupy the model while later turns wait. Since finding
+    9's fix (``ollama._ChatSlot``) the queue is in this process and a call's timeout
+    starts when it is sent, so waiting no longer times out a gate call; but a turn's
+    own call still waits for the call in flight, and a pass is many calls. Passes run
+    from ``/kit/end``, the close script and ``scripts.note pass``; the last two refuse
+    while a server holds the store, so no pass overlaps a turn
+    (``docs/NOTES_V2_DESIGN.md`` section 1).
     """
     try:
         result = idle.close_idle_conversations(
