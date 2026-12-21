@@ -41,6 +41,10 @@ PROBE = "restore check probe: a neutral query about nothing in particular"
 PROBE_TOP_K = 5
 
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
+#: The overall result when nothing failed but a check was skipped. Not PASS: a skipped check
+#: proved nothing about the restore, so a PASS would claim more than was checked (review
+#: finding 13).
+INCOMPLETE = "INCOMPLETE"
 
 
 class RestoreCheckError(RuntimeError):
@@ -55,6 +59,19 @@ class Line:
 
     def __str__(self) -> str:
         return f"{self.status}  {self.check:<15} {self.detail}"
+
+
+def summary(lines: list[Line]) -> str:
+    """The result line's text: FAIL when any check failed; otherwise INCOMPLETE when any was
+    skipped, naming each skipped check; PASS only when every check passed."""
+    failed = sum(line.status == FAIL for line in lines)
+    skipped = [line.check for line in lines if line.status == SKIP]
+    passed = len(lines) - failed - len(skipped)
+    overall = FAIL if failed else INCOMPLETE if skipped else PASS
+    text = f"{overall} ({passed} passed, {failed} failed, {len(skipped)} skipped)"
+    if skipped:
+        text += f"; NOT checked: {', '.join(skipped)}"
+    return text
 
 
 def validate(restored: Path, live_dirs: list[Path]) -> Path:

@@ -26,7 +26,12 @@ configured live data directory.
 **Ollama.** The retrieval probe needs the embedding model. When Ollama does not answer, that line
 is SKIP, not FAIL: an unreachable model says nothing about the restore.
 
-Exit status: 0 every check passed or was skipped; 1 a check failed; 2 refused.
+**The result line** says PASS only when every check passed. When none failed but one was
+skipped it says INCOMPLETE and names what was NOT checked, so a skipped probe never reads as a
+pass. FAIL when any check failed.
+
+Exit status: 0 every check passed or was skipped (PASS or INCOMPLETE); 1 a check failed; 2
+refused.
 """
 
 from __future__ import annotations
@@ -115,12 +120,8 @@ def main(argv: list[str] | None = None) -> int:
             f"and after ({after[1]} files)"))
         for line in lines:
             print(line)
-        failed = sum(line.status == checks.FAIL for line in lines)
-        skipped = sum(line.status == checks.SKIP for line in lines)
-        passed = len(lines) - failed - skipped
-        print(f"result        : {'FAIL' if failed else 'PASS'} ({passed} passed, {failed} failed,"
-              f" {skipped} skipped)")
-        return 1 if failed else 0
+        print(f"result        : {checks.summary(lines)}")
+        return 1 if any(line.status == checks.FAIL for line in lines) else 0
     finally:
         if copy is not None:
             shutil.rmtree(copy, ignore_errors=True)

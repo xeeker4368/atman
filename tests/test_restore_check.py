@@ -92,7 +92,12 @@ def test_the_command_passes_on_a_good_restore_and_changes_nothing(restored):
     assert "Ollama is not reachable" in out.stdout
     assert "says nothing about the restore" in out.stdout
     assert "Moltbook tools off" in out.stdout
-    assert "result        : PASS" in out.stdout
+    # Retrieval was skipped, so the result is not PASS, and it says what was not checked
+    # (review finding 13). The exit status stays 0: a skip is not a failure.
+    result = [line for line in out.stdout.splitlines() if line.startswith("result")]
+    assert result == ["result        : INCOMPLETE (7 passed, 0 failed, 1 skipped); "
+                      "NOT checked: retrieval"], out.stdout
+    assert "PASS" not in result[0]
     # The folder is untouched and the working copy is gone.
     assert checks.fingerprint(restored) == before
     assert set(restored.parent.iterdir()) == siblings
@@ -254,6 +259,26 @@ def test_a_probe_whose_vector_leg_fails_fails(copy, monkeypatch):
     line = checks.check_retrieval()
     assert line.status == checks.FAIL
     assert "vector leg did not run" in line.detail
+
+
+def test_the_result_line_says_pass_only_when_every_check_passed():
+    """Review finding 13: PASS only when every check passed; a skip makes it INCOMPLETE and is
+    named; a failure is FAIL whatever else was skipped."""
+    good = checks.Line(checks.PASS, "integrity", "ok")
+    skip = checks.Line(checks.SKIP, "retrieval", "Ollama is not reachable")
+    skip2 = checks.Line(checks.SKIP, "vectors", "not compared")
+    bad = checks.Line(checks.FAIL, "schema", "wrong version")
+
+    assert checks.summary([good, good]) == "PASS (2 passed, 0 failed, 0 skipped)"
+    assert checks.summary([good, skip]) == (
+        "INCOMPLETE (1 passed, 0 failed, 1 skipped); NOT checked: retrieval")
+    assert checks.summary([skip, good, skip2]) == (
+        "INCOMPLETE (1 passed, 0 failed, 2 skipped); NOT checked: retrieval, vectors")
+    assert checks.summary([good, skip, bad]) == (
+        "FAIL (1 passed, 1 failed, 1 skipped); NOT checked: retrieval")
+    assert checks.summary([bad]) == "FAIL (0 passed, 1 failed, 0 skipped)"
+    for lines in ([good, skip], [skip], [good, skip, bad]):
+        assert not checks.summary(lines).startswith("PASS")
 
 
 def test_validate_refuses_and_accepts(restored, tmp_path):
