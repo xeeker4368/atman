@@ -414,7 +414,7 @@ def test_hold_leaves_no_record_frame_at_column_0():
 
 
 @pytest.mark.xfail(strict=True, reason=(
-    "test plan section 6 (no finding number): _hold splits on '\\n' only, so a speaker line "
+    "finding 23: _hold splits on '\\n' only, so a speaker line "
     "after '\\r', U+2028, U+0085, a form feed or another separator Python's splitlines() "
     "honours stays at column 0. Whether such text reaches _hold unnormalised, and whether the "
     "model reads it as a line break, is not tested"))
@@ -546,7 +546,7 @@ def test_an_environment_value_gives_exactly_the_type_or_a_config_error(local, mo
 
 
 @pytest.mark.xfail(strict=True, reason=(
-    "test plan section 6 (no finding number): an ANAM_MOLTBOOK_* value that does not parse is "
+    "finding 24: an ANAM_MOLTBOOK_* value that does not parse is "
     "refused by config._coerce/_parse_bool with the raw value in the message ('got ...'), "
     "unlike typed_setting, which never shows the value"))
 def test_an_environment_value_that_is_refused_is_never_echoed(local, monkeypatch):

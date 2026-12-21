@@ -163,11 +163,11 @@ FINDING_3 = pytest.mark.xfail(strict=True, reason=(
     "review finding 3: a model failure after a tool round discards the turn's trace; the "
     "creative piece is saved but no reply's trace (and no receipt) names it"))
 BARE_500 = pytest.mark.xfail(strict=True, reason=(
-    "no review finding number (test plan 2026-12-20 section 2a): a bare "
+    "finding 25: a bare "
     "requests.RequestException from a main call escapes the route's OllamaError handler and "
     "the route answers 500, not 503"))
 BARE_500_AND_FINDING_3 = pytest.mark.xfail(strict=True, reason=(
-    "test plan 2026-12-20 section 2a (500 on a bare requests.RequestException) and review "
+    "finding 25 (500 on a bare requests.RequestException) and review "
     "finding 3 (the piece saved by the earlier tool round is named by no reply)"))
 
 

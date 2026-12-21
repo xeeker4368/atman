@@ -106,7 +106,7 @@ FINDING_8 = pytest.mark.xfail(strict=True, reason=(
     "review finding 8: a backup that fails part way leaves its target folder (with no manifest) "
     "in place; prune counts only folders whose manifest parses, so it is never removed"))
 MANIFEST_RAISES_OSERROR = pytest.mark.xfail(strict=True, reason=(
-    "test plan 2026-12-20 section 2c (no finding number): the manifest is written outside "
+    "finding 26: the manifest is written outside "
     "create_backup's try, so a full disk there raises OSError, not BackupError, and leaves a "
     "partial manifest.json; also review finding 8 (the folder stays)"))
 
@@ -209,8 +209,8 @@ def _free_kb(path: Path) -> int:
 @pytest.mark.slow
 @pytest.mark.xfail(strict=True, reason=(
     "review finding 8: a failed nightly run leaves its partial folder, and prune (which runs "
-    "only after a backup that succeeded) never removes one, so nothing is ever freed; and test "
-    "plan 2026-12-20 section 2c (no finding number): once the disk is full, the target folder's "
+    "only after a backup that succeeded) never removes one, so nothing is ever freed; and finding "
+    "26: once the disk is full, the target folder's "
     "mkdir raises OSError outside create_backup's try, so the job ends in a traceback"))
 def test_the_nightly_job_on_a_full_backup_disk(small_disk, tmp_path, monkeypatch):
     base = tmp_path / "scratch"
