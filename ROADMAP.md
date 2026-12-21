@@ -9,8 +9,8 @@ How to read it:
 - **Unchecked lines** say how they were found open: a test that asserts the absence, a search of
   `program/`, or a record that names the item as open. A line that could not be confirmed open is
   marked **(unverified)**.
-- **Verified** against `cc/roadmap-sync`'s base `a53ca04` (main `5a37d8a` plus Job O) on
-  2026-12-18. The 2026-12-08 check was at `2b30710`.
+- **Verified** against main `bf9ce07` (after Jobs V1 to V6) on 2026-12-21. Earlier checks: `a53ca04`
+  on 2026-12-18 and `2b30710` on 2026-12-08.
 - **Reported by Lyle, 2026-12-18** marks a fact only Lyle can see (his machine, his Moltbook
   account). It is recorded, not verified, and such a line stays unchecked.
 - **[before go-live]** and **[after go-live]** mark Lyle's split of the open work (2026-12-15; uploads
@@ -20,22 +20,78 @@ How to read it:
 
 ## At a glance
 
-Verified against `a53ca04`, 2026-12-18.
+Verified against `bf9ce07`, 2026-12-21.
 
 | | lines |
 |---|---|
-| Done (checked, each cited) | 36 |
-| Open before go-live | 18 |
+| Done (checked, each cited) | 37 |
+| Open before go-live | 17 |
 | Open after go-live | 20 |
-| Open, before/after not decided, or (unverified) | 8 |
+| Open, before/after not decided, waiting on Lyle, or (unverified) | 9 |
 | Reported done by Lyle, not verifiable here | 3 |
-| Deferred by Lyle, 2026-12-18 (the styling pass; U2b and U3 sit inside the uploads line) | 1 |
+| Deferred by Lyle, 2026-12-18 (the styling pass and re-design; U2b and U3 sit inside the uploads line) | 1 |
 | Parked until the current phase is done | 18 |
 
-Counted by checkbox line, sub-bullets not counted; the uploads line is one open line.
+Counted by a script over this file: every line that starts `- [ ]` or `- [x]` at column 0, sub-bullets
+not counted, sorted by its marker (checked; **[before go-live]**; **[after go-live]**; "Reported by
+Lyle"; "Deferred"; the Parked section; anything else). The same script gives the 2026-12-18 table
+on that version of the file. Since then: the tested restore is checked (open before go-live, 18 to
+17; done, 36 to 37), and the research design line is new (undecided, 8 to 9). The uploads line is one
+open line.
 
-**Next item:** Lyle runs `python -m scripts.restore_check` on his restored copy (Phase 10, "A tested
-restore"); the command is built (`a53ca04`).
+Review findings, from the table below (counted per finding, not per checkbox): 13 fixed, 3 held for
+Lyle (4, 6, 27), 4 open with no job yet (12, 14, 18, 22), 7 whose status is not recorded in the repo
+or the reports (11, 13, 16, 17, 19, 20, 21).
+
+**Next item:** none ordered. The items waiting on Lyle are listed in "Review findings" below and in
+`docs/BACKLOG.md`.
+
+## Review findings 1 to 27, and the jobs that fixed them
+
+Merged jobs, each an ancestor of main (checked with `git merge-base --is-ancestor`, 2026-12-21):
+
+| job | what | main after it |
+|---|---|---|
+| V1 | findings 1 and 5 | `f13ec57` |
+| V2 | findings 3, 7, 8, 23 to 26 | `13a560d` |
+| V3 | finding 15 (token, config secrets), the `_post` follow-up, decision #64 | `8974cb9` |
+| V4 | finding 2: `scripts.create_user` | `abd0a8c` |
+| V5 | finding 9 (one chat call in flight), the prompt-size warning | `726f995` |
+| V6 | finding 10, the five switches, C4's test, `seed_dataset`'s scratch default, the truncation signature | `bf9ce07` |
+
+Status of each finding, from the changelogs, the tests and the job reports (outside the repo). The
+review's own list is not in the repository; where neither the repo nor a report describes a
+finding, the line says so rather than guess.
+
+| finding | what | status |
+|---|---|---|
+| 1 | the first message after a break could not retrieve the last conversation's tail | fixed, V1 |
+| 2 | no way to create real accounts | fixed, V4 (`scripts.create_user`) |
+| 3 | a model failure after a tool round lost the tool trace | fixed, V2 |
+| 4 | an attached or retrieved upload does not stop an immediate Moltbook post | **held for Lyle** (Moltbook posting); strict xfail, two cases |
+| 5 | re-uploading a file whose indexing failed never indexed it | fixed, V1 |
+| 6 | a rejected FTS query degrades the lexical leg silently | **held for Lyle**: its fix needs prompt text he approves |
+| 7 | an upload could forge a record frame line | fixed, V2 |
+| 8 | a failed backup left its folder behind | fixed, V2 |
+| 9 | overlapping turns timed out the gate and correction calls | fixed, V5 |
+| 10 | an unclosed `<head>` dropped a fetched page's text | fixed, V6 |
+| 11 | not described in the repo or the reports | status not recorded here |
+| 12 | conversation text in the log | open; no job has taken it (no fix in the repo) |
+| 13 | not described in the repo or the reports | status not recorded here |
+| 14 | `scratch_env` repoints directories only; `config/local.toml` is still read | open; no job has taken it |
+| 15 | a non-ASCII token gave a 500; `as_dict()` and `section()` returned secrets | fixed, V3. A password change ending sessions is its own Tier 3 job (`docs/BACKLOG.md`) |
+| 16 | not described in the repo or the reports | status not recorded here |
+| 17 | not described in the repo or the reports | status not recorded here |
+| 18 | per-turn blocks ahead of the history defeat prompt-prefix reuse | open: a reorder to measure, prompt-facing (probe report of 2026-12-20) |
+| 19 | not described in the repo or the reports | status not recorded here |
+| 20 | not described in the repo or the reports | status not recorded here |
+| 21 | not described in the repo or the reports | status not recorded here |
+| 22 | a kill during a vector write can leave the Chroma store corrupt | open, slow strict xfail; the operator recovery is in `docs/BACKLOG.md` |
+| 23 | the `_hold` line split (with 7) | fixed, V2 |
+| 24 | an `ANAM_*` refusal showed the value | fixed, V2 |
+| 25 | a bare `RequestException` escaped as a non-Ollama error | fixed, V2; `_post` follow-up V3 |
+| 26 | a backup `OSError` escaped as something other than `BackupError` | fixed, V2 |
+| 27 | the Moltbook key can appear in error text | **held for Lyle** (Moltbook posting); strict xfail |
 
 ## Phase 0: Scaffolding
 
@@ -52,14 +108,17 @@ restore"); the command is built (`a53ca04`).
   (`changelog/2026-08-31-task-1-1-database-schema.md` to `changelog/2026-09-01-backup-cli.md`)
 - [x] Vector repair for chunk rows with no vector (`program/memory/reconcile.py` and
   `scripts/reconcile_vectors.py`, task 1.4, `c263368`; `tests/test_vectors.py`)
-- [x] Operator scripts: `scripts/seed_dataset.py` (`0209373`), `scripts/set_password.py`
-  (`828ed63`), `scripts/write_journal.py` (`2cde154`), `scripts/brave_usage.py` (`df7c1a0`)
+- [x] Operator scripts: `scripts/seed_dataset.py` (`0209373`; a scratch store by default since
+  `8636939`), `scripts/set_password.py` (`828ed63`), `scripts/write_journal.py` (`2cde154`),
+  `scripts/brave_usage.py` (`df7c1a0`), `scripts/create_user.py` (`6cb0770`;
+  `tests/test_create_user.py::test_the_whole_first_run_from_an_empty_folder`). What each script is
+  for: `scripts/README.md`.
 - [x] Piece 3.5, lifecycle and concurrency: one turn at a time per conversation
   (`program/engine/turn_locks.py`), atomic close and save, vector repair and the recovery drain,
   the store lock (`program/ops/store_lock.py`) (`c676888`; `tests/test_lifecycle.py`)
 - [x] **[before go-live]** The Restore CLI (atomic, verified), Tier 3: built (`a5cf9cd`,
-  `tests/test_restore.py::test_a_backup_restores_into_a_new_folder_and_reads_back_the_same`). A drill on a real
-  backup is Phase 10's "tested restore", still open.
+  `tests/test_restore.py::test_a_backup_restores_into_a_new_folder_and_reads_back_the_same`). The drill on a real
+  backup is Phase 10's "tested restore", reported done by Lyle on 2026-12-19.
 - [x] **[before go-live]** The restore boot check, `python -m scripts.restore_check RESTORED_DIR`:
   the app's startup path on a temporary copy of a restored folder, read-only toward the folder,
   tested on synthetic stores only (`a53ca04`;
@@ -181,13 +240,15 @@ Open:
   over every measurement store (162 candidate claims) and hand labels. Not done: a decision and any
   code (`docs/BACKLOG.md`, "Stage 2 action-claim design").
   - If it is not fixed by go-live, it is recorded as a known limitation Lyle accepts.
+- [ ] **Open, waiting on Lyle:** the research design, `docs/RESEARCH_DESIGN.md`, is PROPOSED and not
+  approved (its status line; `48b11e4`, `b27d036`, `70fb3f7`, 2026-12-19). It is Tier 3 (external
+  effect), and every constant and model-facing string in it is a placeholder until Lyle approves it.
 - [ ] **[before go-live]** Bounded research execution: the entity runs it when asked, and each run records only
   the sources it used (full trace collection stays after go-live; see the source trace line below).
   There is no research code in `program/`, and
   `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates`
-  table. The intended path is a run Lyle starts, `python -m scripts.research run <id>`
-  **(unverified)**: no `scripts/research.py` exists and no repo doc names the command; it is from
-  the planning brief.
+  table. The intended path is a run Lyle starts, `python -m scripts.research run "TOPIC"`,
+  as the proposed design names it (`docs/RESEARCH_DESIGN.md`); no `scripts/research.py` exists.
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
   machinery (no research code in `program/`, as above).
 - [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
@@ -248,9 +309,9 @@ Open:
 
 - [x] Chat page, first version (`8b0f45b`; `tests/test_web_ui.py`). **Still rough**, and what is
   rough is not yet itemised.
-- [ ] **Deferred (Lyle, 2026-12-18):** UI styling pass: make the page look less blocky and less like a
-  developer tool, with no new features (Lyle, 2026-12-15; nothing styled since `8b0f45b`). It was
-  **[before go-live]**; where it now falls is not stated.
+- [ ] **Deferred (Lyle, 2026-12-18):** the UI styling pass and the UI re-design, one item: make the page
+  look less blocky and less like a developer tool (Lyle, 2026-12-15; nothing styled since `8b0f45b`).
+  It was **[before go-live]**; where it now falls is not stated.
 - [ ] **[after go-live]** Admin settings panel plus the loopback gate (no admin route)
 - [ ] **[after go-live]** Save button, and the check/verify button framework (no admin route)
 - [ ] **[after go-live]** Moltbook capability toggles (no admin route)
@@ -308,12 +369,13 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** Scripted soak test, then a human-driven soak
 - [ ] **[before go-live]** B22: the archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s
   messages copy is open (`docs/BACKLOG.md`)
-- [ ] **[before go-live]** A tested restore: the Restore CLI is built and round-trip tested in a scratch store
-  (`a5cf9cd`), and the boot check is built (`a53ca04`). **Reported by Lyle, 2026-12-18:** a restore
-  of a real backup passed its integrity and count checks. That is not a boot test: this stays
-  open until Lyle runs `python -m scripts.restore_check` on the restored folder.
-- [ ] **Reported by Lyle, 2026-12-18:** the nightly backup job is installed on the Mac mini and was
-  test-run. The repo holds the template only (`634545a`, `ops/launchd/`).
+- [x] **[before go-live]** A tested restore. **Reported by Lyle, 2026-12-19:** `python -m
+  scripts.restore_check` passed 8 of 8 on his restored copy of a real backup. Ticked on his report,
+  at his instruction (2026-12-21); the run is on his machine and not verifiable here. The Restore
+  CLI (`a5cf9cd`) and the boot check (`a53ca04`) are built and tested on scratch stores.
+- [ ] **Reported by Lyle:** the nightly backup job is installed on the Mac mini and has run. It runs at
+  03:30 (`Hour` 3, `Minute` 30 in `ops/launchd/anam-backup.plist.template`, `634545a`); the repo holds
+  the template only, so the installed job is not verifiable here.
 - [ ] **[before go-live]** An off-drive copy of the backups (a go-live task; no repo record or code).
 - Moltbook key rotation: see Phase 8's first line (reported by Lyle, 2026-12-18).
 - [x] Docker memory cap for SearXNG, done 2026-10-16 (recorded in `NOW.md` by `aa4fa1c`; confirmed
