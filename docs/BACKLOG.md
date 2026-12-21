@@ -513,3 +513,43 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   replacing `INSERT`) so the gate's verdict columns stay writable, and it needs a migration. Four tests set
   `timestamp` by UPDATE and would move to `save_message(timestamp=…)`
   (`~/anam-measurements/reports/b22-restore-scoping-2026-12-17.md`, outside the repo).
+
+**Added 2026-12-21 (Jobs V1 to V6; the reports are outside the repo, rule 3):**
+- **Finding 22, the operator's recovery from a corrupt vector store.** A kill during a vector write can leave
+  `data/chromadb` unreadable (slow strict xfail). Recovery, by hand: stop the server; move `data/chromadb` aside
+  (never delete it until the new one works); run `python -m scripts.reconcile_vectors`, which re-embeds every
+  chunk with no vector and so needs Ollama and the embedding model; restart. A restore brings the backup's own
+  vector copy (`program/ops/restore.py`), so it needs this only if that copy is bad too.
+- **A UTF-16 text upload is stored but never read.** Text is decoded as UTF-8 only
+  (`program/artifacts/extract.py`), so UTF-16 with a byte-order mark, like invalid UTF-8 or text with a NUL, is
+  kept as `metadata_only` and the entity never sees its words (fuzzing report, 2026-12-20).
+- **Prune before the backup, on a full disk: considered, not done** (V2; Lyle, 2026-12-21: no prune change).
+  Pruning first would let a night succeed where it now fails, but it deletes a good backup before knowing the new
+  one will succeed. If ever wanted: prune to `keep - 1` only, never "until N MB free", which could cascade to zero.
+- **Finding 15, a password change does not end existing sessions:** its own Tier 3 job (authentication; it
+  changes the token payload). Not started. Its other open part, the settings cache keeping rows loaded before a
+  write, can wait until the admin panel writes settings.
+- **Findings 4 and 27, waiting on Lyle** (Moltbook posting, held out of every job). 4: an attached or retrieved
+  upload does not stop an immediate post. 27: the Moltbook key can appear in error text. Both are strict xfails.
+- **Finding 6, waiting on Lyle's approval of prompt text.** A rejected FTS query degrades the lexical leg
+  silently; the fix needs a model-facing sentence, which he approves first.
+- **Record the client-side queue wait in `call_timing`** (V5). Since the chat slot (finding 9), time spent
+  waiting is in neither Ollama's `total_duration` nor the timing record, so a turn's queueing is not measurable.
+- **The 35-minute in-flight floor's derivation is optimistic when two conversations are active** (V5). It bounds
+  a turn by its own timeouts, and a call can now also wait for another conversation's call. This server's idle
+  sweep skips a conversation whose turn lock is held (`is_busy`), so a running turn is not closed by it; the
+  floor remains the backstop. No constant changed.
+- **The prompt-size warning may be noisy** (V5). Prose at 4.45 characters a token sits about 10% below the 4.0
+  estimate, the second condition's line. Count the WARNING lines on the next real run before changing anything
+  (Lyle, 2026-12-21).
+- **Restore: remove its own leftover staging folders. Tier 3, waiting on Lyle, recommend yes** (V6 item 5, not
+  built). In `restore_backup`, before making its staging folder: list `target.parent`; take only entries whose
+  name fully matches `.{target.name}.restoring-<digits>`; skip symlinks and non-directories; skip this process's
+  pid; `os.kill(pid, 0)`: `ProcessLookupError` means the process is gone, so `shutil.rmtree` it, while success or
+  `PermissionError` means alive, so keep it (a reused pid reads as alive: the safe side). Report each removal in
+  `RestoreResult.warnings`; a failed removal is reported and does not stop the restore. Tests: a dead pid's folder
+  removed; a live one kept; another target's folder, a non-matching name, a file and a symlink kept.
+- **`seed_dataset` writes a scratch store by default:** closed `8636939` (`--real-store` for the configured one;
+  `changelog/2026-12-21-fix-small.md`).
+- **Creating real accounts (finding 2):** closed `6cb0770`, `python -m scripts.create_user NAME --role admin|user`
+  (`changelog/2026-12-21-create-user.md`).
