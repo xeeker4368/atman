@@ -169,6 +169,10 @@ def background() -> Iterator[None]:
 #: 2026-12-20, "Context overflow"); the only trace the program gets is ``prompt_eval_count``.
 NEAR_WINDOW_FRACTION = 0.95
 BELOW_ESTIMATE_FRACTION = 0.10
+#: Ollama's own truncation leaves ``prompt_eval_count`` at exactly half the window plus this
+#: (measured at ``num_ctx`` 32,768: 16,387). It catches dense text, whose estimate can sit
+#: below the truncated count, which neither condition above sees (V5 decision 2).
+TRUNCATION_SIGNATURE_EXTRA = 3
 
 
 def _estimated_prompt_tokens(messages: list[dict[str, Any]],
@@ -199,6 +203,9 @@ def _check_prompt_size(model: str, opts: dict[str, Any], messages: list[dict[str
             reasons.append(f"at least {NEAR_WINDOW_FRACTION:.0%} of num_ctx")
         if estimated > 0 and counted < (1 - BELOW_ESTIMATE_FRACTION) * estimated:
             reasons.append(f"more than {BELOW_ESTIMATE_FRACTION:.0%} below the estimate")
+        if (isinstance(num_ctx, int) and num_ctx > 0
+                and counted == num_ctx // 2 + TRUNCATION_SIGNATURE_EXTRA):
+            reasons.append("exactly Ollama's truncation signature (num_ctx // 2 + 3)")
         if reasons:
             logger.warning(
                 "chat prompt may have been cut by Ollama (%s): prompt_eval_count=%d "

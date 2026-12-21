@@ -165,3 +165,31 @@ def test_a_stream_is_checked_once_on_its_final_chunk(monkeypatch, caplog):
     assert [c["done"] for c in chunks] == [False, True]
     assert len(_warnings(caplog)) == 1
     assert SECRET not in caplog.text
+
+
+def test_dense_text_cut_to_the_truncation_signature_is_caught(monkeypatch, caplog):
+    """The probe's numbers shape: about 39,000 real tokens of digits, estimated at about 10,000,
+    reported as 16,387. Above the estimate and under 95%, so only the signature catches it."""
+    messages = _messages(40_000)
+    assert _estimate(messages) < 16_387 < 0.95 * 32_768
+
+    _call(monkeypatch, messages, 16_387, options={"num_ctx": 32_768})
+
+    [record] = _warnings(caplog)
+    assert "truncation signature" in record.getMessage()
+    assert "below the estimate" not in record.getMessage()
+    assert SECRET not in caplog.text
+
+
+@pytest.mark.parametrize("counted", [16_386, 16_388])
+def test_one_token_either_side_of_the_signature_is_not_it(monkeypatch, caplog, counted):
+    messages = _messages(40_000)
+    _call(monkeypatch, messages, counted, options={"num_ctx": 32_768})
+    assert _warnings(caplog) == []
+
+
+def test_the_signature_follows_the_num_ctx_actually_sent(monkeypatch, caplog):
+    messages = _messages(4_000)
+    _call(monkeypatch, messages, 8_192 + 3, options={"num_ctx": 16_384})
+    [record] = _warnings(caplog)
+    assert "truncation signature" in record.getMessage() and "num_ctx=16384" in record.getMessage()
