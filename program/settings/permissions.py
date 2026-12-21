@@ -5,24 +5,25 @@ Design of record: ``docs/ROLE_GATING_DESIGN.md`` (revision 2), cited as R1–R8.
 This is **authorization, not authentication** (R6)
 --------------------------------------------------
 Authentication proves you are Jodie. Authorization decides what Jodie may do.
-Only the second is built. ``users.password_hash`` exists as a column, is written
-by nothing, and is read by nothing.
+This module is only the second. Authentication is ``program/auth.py``
+(``docs/AUTH_DESIGN.md``): ``users.password_hash`` is written by
+``scripts.create_user`` and ``scripts.set_password`` and read by ``auth.login``.
 
-So an :class:`Actor` is whatever the caller says it is, and **role gating is
-only as strong as the caller's honesty**. For a single-process backend with no
-HTTP write surface, run by its operator, that is genuinely fine. It is not
-security, must not be described as security, and stops being adequate the moment
-an untrusted caller can construct an ``Actor`` — which is task 2.2.
+**Over HTTP an :class:`Actor` comes only from a verified session token**:
+``auth.actor_for_header`` checks the token's signature and expiry, then loads the
+actor from the database (``db.get_actor``), so its role is always the stored one.
+In-process code still constructs an ``Actor`` directly, for example
+:meth:`Actor.operator` for a person at a shell, and there **role gating is only as
+strong as that code**: the check trusts the ``Actor`` it is handed.
 
 Capabilities are data, not conditionals (R3)
 --------------------------------------------
 A frozen registry, the same shape ``program/settings/store.py`` uses for setting
-keys. Two capabilities are registered because two are enforceable: settings
-reads and settings writes. Everything else in decision #17's list for Jodie —
-chat, creative writing, image generation, research triggering, Moltbook posting
-— has **no built capability to gate**. Each phase registers its own capability
-when it builds the thing, so this registry stays a description of what exists
-rather than of what is planned.
+keys. Three capabilities are registered because three are enforceable: settings
+reads, settings writes, and the Moltbook tools (decision #58). Anything else in
+decision #17's list for Jodie is gated only once its phase registers a capability
+for it, when it builds the thing, so this registry stays a description of what
+exists rather than of what is planned.
 
 Asking about an unregistered capability raises rather than defaulting, so a
 future task cannot silently check a capability nobody defined and be quietly
