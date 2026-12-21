@@ -16,11 +16,12 @@ checkbox view of every phase, which only ticks boxes against this file and `BUIL
 
 Code exists: the test count is whatever `pytest --collect-only -q` reports. Phase status is in `BUILD_PLAN.md` ("Status:" under
 each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the current invariants).
-- **Built:** Phases 0 to 4. One Phase 1 item is owed: the loopback check (deferred to Phase 9). The Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; the boot check `python -m scripts.restore_check` is built (`a53ca04`) and tested on synthetic stores only. The tested restore is open (go-live checklist below).
+- **Built:** Phases 0 to 4. One Phase 1 item is owed: the loopback check (deferred to Phase 9). The Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; the boot check `python -m scripts.restore_check` is built (`a53ca04`) and tested on synthetic stores only. The tested restore is ticked on Lyle's report of 2026-12-19 (go-live checklist below).
 - **B22, the archive half, is built:** `archive.db` refuses UPDATE, DELETE and REPLACE through triggers, and startup refuses an archive whose guards differ (`a2036f9`, decision #51). `working.db`'s messages copy is still unguarded (`docs/BACKLOG.md`). A reply that fails to save is logged as a fact, never as text (`e4fcbb0`, #56). `working.db` is not rebuildable from the archive (`1ca09b2`, #54).
-- **Nightly backup:** `python -m scripts.backup --prune` keeps the newest `backup.keep` (7), and the launchd template is in `ops/launchd/` (`634545a`, #55). **Reported by Lyle, 2026-12-18:** the job is installed on the Mac mini and was test-run; the repo holds only the template, so this is not verified here. The manifest's labels say uploads and the workspace are not rebuildable (`2eecfe2`).
+- **Nightly backup:** `python -m scripts.backup --prune` keeps the newest `backup.keep` (7), and the launchd template is in `ops/launchd/` (`634545a`, #55). **Reported by Lyle:** the job is installed on the Mac mini and has run; it runs at 03:30 (the template's `Hour` 3, `Minute` 30). The repo holds only the template, so this is not verified here. The manifest's labels say uploads and the workspace are not rebuildable (`2eecfe2`).
 - **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2, merged (`054ae7c`), with passes v2.1 to v2.3 and `scripts.note review`'s revise diff (`0a68db9`); web search with the Brave fallback (`df7c1a0`); timing capture and `chat_keep_alive` (`89f092c`); corrections after the response (`f6fc9e0`). Not built: bounded research
-  execution, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
+  execution, the self-flag tool, periodic mining; their design, `docs/RESEARCH_DESIGN.md`, is proposed and
+  not approved (waiting on Lyle). **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
   (the chat page). **Not started:** Phases 6, 7 and 10.
@@ -32,7 +33,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 2,919 passed, 26 skipped, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-18, at `a53ca04` (`changelog/2026-12-18-restore-check.md`).
+- **Last full suite on record:** 3,330 passed, 44 skipped, 3 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, on code identical to main `85a0e63` (`changelog/2026-12-21-docs-sync-2.md`). The 3 xfails are review findings 4 (two cases) and 27, held for Lyle.
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -61,6 +62,12 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 | Corrections after the response: the chat route runs a turn's correction calls on one worker (decision #40); close-out bounds `correction_jobs.drain()` | `f6fc9e0`, `0db0df1`, `a377fd0` | `changelog/2026-11-27-corrections-background.md`, `changelog/2026-11-27-corrections-closeout.md` |
 | `scripts.note review` shows what a REVISE changes, by sentence | `0a68db9` | `changelog/2026-11-29-note-review-diff.md` |
 | `retrieval.top_k` 5 by default, provisional | `41d4800` | `changelog/2026-12-01-retrieval-top-k-5.md` |
+| Job V1: review findings 1 and 5 | `f13ec57` | `changelog/2026-12-20-fix-tier1.md` |
+| Job V2: review findings 3, 7, 8, 23 to 26 | `13a560d` | `changelog/2026-12-21-fix-tier2.md` |
+| Job V3: finding 15 (token, config secrets), the `_post` follow-up, decision #64 | `8974cb9` | `changelog/2026-12-21-fix-tier3.md` |
+| Job V4: finding 2, `scripts.create_user` | `abd0a8c` | `changelog/2026-12-21-create-user.md` |
+| Job V5: finding 9 (one chat call in flight), the prompt-size warning | `726f995` | `changelog/2026-12-21-fix-lock.md` |
+| Job V6: finding 10, the five switches, `seed_dataset`'s scratch default, the truncation signature | `bf9ce07` | `changelog/2026-12-21-fix-small.md` |
 
 **Run 3** (2026-10-06, code `8890489`; descriptive, nothing here is a frozen finding; raw data outside the
 repo, rule 3). Compared with run 2:
@@ -252,7 +259,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 
 ## Go-live checklist
 
-Every line is from `BUILD_PLAN.md` Phase 10 or from an open item in `docs/BACKLOG.md`. Only the Docker memory cap is ticked; nothing else here is done.
+Every line is from `BUILD_PLAN.md` Phase 10 or from an open item in `docs/BACKLOG.md`. Two lines are ticked: the Docker memory cap, and the tested restore on Lyle's report; nothing else here is done.
 
 - [ ] Go-live starts on fresh databases (decision #46; no reset or wipe tooling). Phase 10's checkpoint says to confirm with Lyle before go-live starts.
 - [ ] Create both accounts on the fresh store, with the server stopped: `python -m scripts.create_user Lyle --role admin`, then `python -m scripts.create_user Jodie --role user` (review finding 2; each row is permanent, so the command asks for the name to be retyped).
@@ -264,7 +271,8 @@ Every line is from `BUILD_PLAN.md` Phase 10 or from an open item in `docs/BACKLO
 - [ ] Rotate the Moltbook API key before Phase 8; it was pasted unredacted into chat once. *(Lyle, 2026-10-04.)* **Reported done by Lyle, 2026-12-18;** not verifiable from the repo, so not ticked.
 - [x] Cap Docker memory for the SearXNG container. *(Lyle, 2026-10-04.)* Done 2026-10-16: `mem_limit` 512m on core, 128m on valkey, confirmed with `docker inspect`.
 - [ ] B22 closed before go-live. *(Lyle, 2026-10-04.)* The archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s messages copy is open (`docs/BACKLOG.md`).
-- [ ] A tested restore: Lyle restores a real backup into a new folder (`python -m scripts.restore BACKUP NEW_FOLDER`), then
-  checks that it boots (`python -m scripts.restore_check NEW_FOLDER`, `a53ca04`). **Reported by Lyle, 2026-12-18:** a real
-  restore passed its integrity and count checks. That is not a boot test; this stays unticked until he runs restore_check.
+- [x] A tested restore: Lyle restores a real backup into a new folder (`python -m scripts.restore BACKUP NEW_FOLDER`), then
+  checks that it boots (`python -m scripts.restore_check NEW_FOLDER`, `a53ca04`). **Reported by Lyle, 2026-12-19:**
+  `restore_check` passed 8 of 8 on his restored copy. Ticked on his report, at his instruction (2026-12-21); the run is
+  on his machine and not verifiable here.
 - [ ] An off-drive copy of the backups (a go-live task; nothing in the repo).
