@@ -199,6 +199,9 @@ def issue_token(user_id: str, *, now: float | None = None) -> str:
         # The separator is structural. A user id containing one would produce a
         # token that reparses into different fields than it was signed with.
         raise ValueError("user id must not contain '.'")
+    if not user_id.isascii():
+        # verify_token refuses a non-ASCII token (finding 15); every id is a uuid4 today.
+        raise ValueError("user id must be ASCII")
 
     seconds = config.auth_session_lifetime_days() * 86400
     expires_at = int((time.time() if now is None else now) + seconds)
@@ -213,6 +216,12 @@ def verify_token(token: str | None, *, now: float | None = None) -> str | None:
     expired — because A8 requires them to be indistinguishable to the caller.
     """
     if not token:
+        return None
+    if not token.isascii():
+        # Review finding 15. A token this module issues is ASCII throughout, so this one is
+        # not ours. Refused here, before hmac.compare_digest, which raises TypeError on a str
+        # holding non-ASCII text: that escaped as a 500 instead of the one 401 (A8). Whether
+        # a token is ASCII says nothing about the secret, so the early return leaks nothing.
         return None
 
     parts = token.split(".")

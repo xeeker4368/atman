@@ -187,7 +187,7 @@ def test_every_served_route_has_an_entry_and_every_entry_is_served():
 
 
 def _malformed_tokens(user_id: str) -> list[str]:
-    """Header values that must each give the one 401. All ASCII: see the non-ASCII xfail."""
+    """Header values that must each give the one 401. All ASCII: the odd ones are below."""
     good = auth.issue_token(user_id)
     version, uid, expires, signature = good.split(".")
     flipped = signature[:-1] + ("A" if signature[-1] != "A" else "B")
@@ -312,17 +312,43 @@ def test_health_tells_an_anonymous_caller_nothing_about_the_store_or_the_people(
         assert word not in response.text
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "review finding 15: a non-ASCII token reaches hmac.compare_digest as a str and raises "
-    "TypeError, so the server answers 500 instead of the one 401 (AUTH_DESIGN A8)"))
-def test_a_non_ascii_token_gets_the_same_401(client, world):
+def _odd_tokens(user_id: str) -> dict[str, bytes]:
+    """Review finding 15: tokens that once escaped as a 500, or might. Header bytes as sent."""
+    version, uid, expires, signature = auth.issue_token(user_id).split(".")
+    return {
+        "non-ascii signature": f"Bearer {version}.{uid}.{expires}.été".encode("latin-1"),
+        "non-ascii user id": f"Bearer {version}.{uid}é.{expires}.{signature}".encode("latin-1"),
+        "non-ascii only": "Bearer ÿÿÿÿ".encode("latin-1"),
+        "utf-8 bytes": f"Bearer {version}.{uid}.{expires}.{signature}✓".encode("utf-8"),
+        "empty": b"Bearer ",
+        "very long": f"Bearer {version}.{uid}.{expires}.{'A' * 100_000}".encode("ascii"),
+        "very long non-ascii": ("Bearer " + "é" * 50_000).encode("latin-1"),
+        "very long one field": ("Bearer " + "v1" * 50_000).encode("ascii"),
+    }
+
+
+def test_a_non_ascii_empty_or_very_long_token_gets_the_same_401(client, world):
+    """A8: one failure shape. Every odd token gets the 401 a plainly bad one gets, byte for byte,
+    headers included (review finding 15: a non-ASCII token used to give a 500)."""
     user_id = world_user(world, client, "jodie")
-    version, uid, expires, _ = auth.issue_token(user_id).split(".")
-    # Starlette decodes headers as latin-1; the test client sends bytes as they are.
-    header = f"Bearer {version}.{uid}.{expires}.été".encode("latin-1")
-    response = client.get("/api/me", headers={"Authorization": header})
-    assert response.status_code == 401
-    assert response.json() == {"detail": "authentication failed"}
+    reference = client.get("/api/me", headers={"Authorization": "Bearer not-a-token"})
+    assert reference.status_code == 401
+    for case, header in _odd_tokens(user_id).items():
+        response = client.get("/api/me", headers={"Authorization": header})
+        assert response.status_code == 401, (case, response.status_code, response.text[:200])
+        assert response.content == reference.content, case
+        assert response.headers.get("www-authenticate") == reference.headers.get(
+            "www-authenticate"), case
+
+
+@pytest.mark.parametrize("token", ["v1.é.1.x", "é", "v1.u.1." + "é" * 10, "\ud800"])
+def test_verify_token_refuses_a_non_ascii_token_without_raising(token):
+    assert auth.verify_token(token) is None
+
+
+def test_a_non_ascii_user_id_is_never_issued_a_token():
+    with pytest.raises(ValueError, match="ASCII"):
+        auth.issue_token("lyle-é")
 
 
 # --- tools -------------------------------------------------------------------------------------
