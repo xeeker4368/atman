@@ -625,3 +625,42 @@ def test_live_a_truncated_tool_call_has_the_shape_the_handler_assumes():
     tool_calls = data["message"].get("tool_calls")
     assert tool_calls, f"expected a (truncated) tool call, got {data['message']!r}"
     assert isinstance(tool_calls[0]["function"]["arguments"], dict)
+
+
+# --- review finding 4: an uploaded file's text in the turn, as markers -------------------------
+
+
+def _chunk(source_type, siblings=()):
+    from program.memory.retrieval import RetrievedChunk
+    return RetrievedChunk(chunk_id=f"c-{source_type}", text="t", source_type=source_type,
+                          siblings=list(siblings))
+
+
+def _retrieved(*chunks):
+    from program.memory.retrieval import RetrievalResult
+    return RetrievalResult(query="q", results=list(chunks))
+
+
+def test_uploads_in_turn_names_an_attachment_however_it_came():
+    from program.tools import registry
+    attached = frozenset({registry.ATTACHED_UPLOAD})
+    assert loop.uploads_in_turn(None, [_chunk("file")], None, None) == attached
+    assert loop.uploads_in_turn(None, (), object(), None) == attached, "the uploaded line alone"
+    assert loop.uploads_in_turn(None, (), None, "aW1hZ2U=") == attached, "an image alone"
+    assert loop.uploads_in_turn(None, (), None, None) == frozenset()
+
+
+@pytest.mark.parametrize("source_type", ["file", "image_description"])
+def test_uploads_in_turn_names_a_retrieved_upload_siblings_included(source_type):
+    from program.tools import registry
+    retrieved = frozenset({registry.RETRIEVED_UPLOAD})
+    assert loop.uploads_in_turn(_retrieved(_chunk(source_type)), (), None, None) == retrieved
+    hidden = _chunk("conversation", siblings=[_chunk(source_type)])
+    assert loop.uploads_in_turn(_retrieved(hidden), (), None, None) == retrieved
+
+
+@pytest.mark.parametrize("source_type", ["conversation", "creative_writing", "generated_image",
+                                         "reflection_journal", None])
+def test_uploads_in_turn_ignores_records_that_are_not_uploads(source_type):
+    assert loop.uploads_in_turn(_retrieved(_chunk(source_type)), (), None, None) == frozenset()
+    assert loop.uploads_in_turn(_retrieved(), (), None, None) == frozenset()

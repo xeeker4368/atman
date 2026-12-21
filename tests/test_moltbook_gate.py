@@ -19,6 +19,7 @@ NOT_TAKEN = [
     texts.QUEUED.format(draft_id="d1"),
     texts.PENDING_FULL.format(pending=3),
     texts.REFUSED_AFTER_UNTRUSTED,
+    texts.REFUSED_AFTER_UPLOAD,
     texts.CEILING_REACHED.format(limit=1),
     texts.MOLTBOOK_REFUSED.format(status=400, message="no"),
     texts.NOT_SENT.format(reason="could not reach www.moltbook.com"),

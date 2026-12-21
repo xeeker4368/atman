@@ -724,13 +724,11 @@ def posting_without_approval(store, monkeypatch):
     monkeypatch.setattr(moltbook.requests, "Session", _PostTransport)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "review finding 4: the refusal after untrusted text keys on tool names, so an uploaded "
-    "file's text in the turn (attached, or another person's upload retrieved) does not stop an "
-    "immediate post with approval off"))
 @pytest.mark.parametrize("route", ["attached", "retrieved"])
 def test_an_uploaded_files_text_in_the_turn_stops_an_immediate_post(
         client, model, store, posting_without_approval, route):
+    """Review finding 4 (a strict xfail until Job V10): an uploaded file's text in the turn,
+    attached or another person's upload retrieved, refuses the post like untrusted text."""
     owner = "lyle" if route == "attached" else "jodie"
     artifact = ingest.ingest(FILE_TEXT.encode(), FILE_NAME, store[owner].user_id).artifact_id
     token = login(client, "Lyle")
@@ -743,3 +741,24 @@ def test_an_uploaded_files_text_in_the_turn_stops_an_immediate_post(
     assert FILE_TEXT in json.dumps(model.main[0]), "precondition: the file's text is in the turn"
     assert "moltbook_post" in model.offered[0], "precondition: the tool was offered"
     assert _PostTransport.sent == [], "the post was sent"
+    told = [m["content"] for m in model.main[1] if m.get("role") == "tool"]
+    assert told == [texts.REFUSED_AFTER_UPLOAD], told
+    marker = registry.ATTACHED_UPLOAD if route == "attached" else registry.RETRIEVED_UPLOAD
+    with db.connection() as conn:
+        [row] = conn.execute("SELECT decision, detail FROM approval_log "
+                             "WHERE capability = 'moltbook.post'").fetchall()
+        assert conn.execute("SELECT count(*) FROM moltbook_drafts").fetchone()[0] == 0
+    assert row["decision"] == "refused_after_untrusted_read"
+    assert marker in json.loads(row["detail"])["tools_read"]
+
+
+def test_without_an_upload_in_the_turn_the_same_post_is_sent(
+        client, model, store, posting_without_approval):
+    """The control for finding 4's test: the same turn with no upload anywhere posts."""
+    token = login(client, "Lyle")
+    model.tool_calls = [{"function": {"name": "moltbook_post", "arguments": dict(POST)}}]
+    response = client.post("/api/chat", json={"message": "What colour is the shed going to be?"},
+                           headers=bearer(token))
+    assert response.status_code == 200, response.text
+    assert FILE_TEXT not in json.dumps(model.main[0]), "precondition: no upload in the turn"
+    assert len(_PostTransport.sent) == 1, "the post was not sent"

@@ -58,6 +58,12 @@ REFUSED_AFTER_UNTRUSTED = (
     "web), and a post cannot follow it in the same turn. Nothing went to Moltbook. It can be "
     "tried again in a later turn."
 )
+#: Refused: an uploaded file's text is in this turn, attached or retrieved, and no untrusted
+#: tool ran (review finding 4). ONE sentence, for Lyle's approval (Job V10).
+REFUSED_AFTER_UPLOAD = (
+    "Not posted: this turn includes text from an uploaded file, so a post cannot follow it in "
+    "the same turn; nothing went to Moltbook, and it can be tried again in a later turn."
+)
 #: Answering verification challenges is stopped ({failures} failed in a row, until Lyle runs
 #: reset-verify), so nothing is sent: a post now would be held hidden with a challenge that expires
 #: unanswered, counting toward Moltbook's suspension (Job N). Approved 2026-12-18.

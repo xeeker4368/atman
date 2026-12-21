@@ -142,6 +142,14 @@ ACTOR_ARGUMENT = "actor"
 #: message (P11 step 0, decisions #59 and #61). Reserved, like the two above.
 TOOLS_THIS_TURN_ARGUMENT = "tools_this_turn"
 
+#: Not tool names (a tool's name has no space). The loop adds these to ``tools_this_turn`` when an
+#: uploaded file's text is in the turn's model input: attached to the turn's message, or a record
+#: from one retrieved for it (review finding 4). A tool declaring ``refused_after_untrusted``
+#: counts either as untrusted text read this turn (P11 step 0).
+ATTACHED_UPLOAD = "attached upload"
+RETRIEVED_UPLOAD = "retrieved upload"
+UPLOAD_MARKERS = frozenset({ATTACHED_UPLOAD, RETRIEVED_UPLOAD})
+
 _RESERVED_ARGUMENTS = (ATTRIBUTION_ARGUMENT, ACTOR_ARGUMENT, TOOLS_THIS_TURN_ARGUMENT)
 
 # MODEL-FACING TEXT (Moltbook build, piece 1). Awaiting Lyle's approval; listed in

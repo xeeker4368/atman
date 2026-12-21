@@ -442,6 +442,11 @@ closed.
    - **Calls in one model message:** a read and a post requested together count as read first,
      whatever their dispatch order.
    - **Needs nothing from Lyle:** there is no setting and no queue.
+   - **An uploaded file's text counts too** (review finding 4, Job V10; Lyle approved fixing it on
+     2026-12-21, and the new result text awaits his approval):
+     a file attached to the turn's message, or a record from an uploaded file that retrieval brought
+     into the turn. The loop adds a marker for each to the tools-run set (`registry.UPLOAD_MARKERS`).
+     When only an upload caused the refusal, the result names the upload (`REFUSED_AFTER_UPLOAD`).
 1. **Reserve under the ceiling first.** This is P3's conditional statement, done as one `INSERT … SELECT
    … WHERE (SELECT count(*) … WHERE local_day = ? AND send_state IS NOT NULL) < ?`. The new row has
    `status = 'immediate'`, `send_state = 'sending'` and today's `local_day`. If the ceiling is reached,

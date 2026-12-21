@@ -98,6 +98,7 @@ from typing import Any, Iterable, Mapping, Sequence
 import requests
 
 from program import config
+from program.artifacts import kinds
 from program.attribution import AttributionContext
 from program.engine import ollama, prompt
 from program.memory.retrieval import RetrievalResult
@@ -248,6 +249,27 @@ def render_tool_result(result: ToolResult, max_chars: int | None = None) -> str:
     return body
 
 
+#: The source types of a file a person uploaded: a document, or an image's description.
+_UPLOAD_SOURCE_TYPES = frozenset(
+    kinds.kind(artifact_type).source_type for artifact_type in ("upload", "uploaded_image"))
+
+
+def uploads_in_turn(retrieval: RetrievalResult | None, attached_records: Sequence[Any],
+                    uploaded: Any, image: str | None) -> frozenset[str]:
+    """The upload markers for this turn (review finding 4): ``ATTACHED_UPLOAD`` when a file came
+    with the turn's message (its text, its image or its line), ``RETRIEVED_UPLOAD`` when retrieval
+    returned a record from an uploaded file, siblings included. Counted from what the turn was
+    given, not from what fit in the prompt, so a record a cap later dropped still counts."""
+    found = set()
+    if attached_records or uploaded is not None or image is not None:
+        found.add(tools.ATTACHED_UPLOAD)
+    if retrieval is not None and any(
+            chunk.source_type in _UPLOAD_SOURCE_TYPES
+            for item in retrieval.results for chunk in (item, *item.siblings)):
+        found.add(tools.RETRIEVED_UPLOAD)
+    return frozenset(found)
+
+
 def _dispatch_call(
     registry: ToolRegistry,
     call: Mapping[str, Any],
@@ -362,6 +384,7 @@ def run_turn(
     assembled: prompt.AssembledPrompt | None = None
 
     current_turn_start = len(messages) - 1 if messages else None
+    uploads = uploads_in_turn(retrieval, attached_records, uploaded, image)
     # One count of paid Brave searches per turn (decision #39; brave.turn_scope).
     with brave.turn_scope():
         for iteration in range(1, limit + 1):
@@ -469,9 +492,11 @@ def run_turn(
             extras.append({"role": "assistant", "content": content, "tool_calls": calls})
 
             # Every tool named so far this turn, this message's calls included, so a read and a
-            # post in one message count as read first whatever their order (P11 step 0).
+            # post in one message count as read first whatever their order (P11 step 0); and an
+            # uploaded file's text in the turn, as a marker (review finding 4).
             named = {str(e.get("tool")) for e in trace if e.get("tool")}
             named |= {_call_name(c) for c in calls}
+            named |= uploads
             for call in calls:
                 result = _dispatch_call(
                     registry, call, budget - spent, attribution=attribution, actor=actor,

@@ -22,7 +22,7 @@ from program.engine import ollama
 from program.memory import db
 from program.memory import moltbook_drafts as drafts
 from program.settings.permissions import Actor, Role
-from program.tools import moltbook, moltbook_post, registry
+from program.tools import catalog, moltbook, moltbook_post, registry
 from program.tools import moltbook_texts as texts
 from program.tools.registry import AttributionContext, ToolOutcome
 from scripts import moltbook as command
@@ -315,6 +315,33 @@ def test_a_post_after_untrusted_text_this_turn_is_refused_not_queued(stub, lyle,
     [entry] = _log()
     assert entry["decision"] == "refused_after_untrusted_read"
     assert json.loads(entry["detail"])["tools_read"] == [read]
+
+
+@pytest.mark.parametrize("marker", [registry.ATTACHED_UPLOAD, registry.RETRIEVED_UPLOAD])
+def test_a_post_with_an_upload_in_the_turn_is_refused_in_its_own_words(stub, lyle, approval_off,
+                                                                        marker):
+    """Review finding 4: an upload's text counts as untrusted text; the reply names the upload,
+    not "Moltbook or the web", which would be a false account of the turn."""
+    result = _call(lyle, tools_this_turn=frozenset({marker, "moltbook_post"}))
+    assert result.value == texts.REFUSED_AFTER_UPLOAD and result.records == ()
+    assert stub.requests == [], "something was sent"
+    [entry] = _log()
+    assert entry["decision"] == "refused_after_untrusted_read"
+    assert json.loads(entry["detail"])["tools_read"] == [marker]
+
+
+def test_an_upload_and_a_web_read_in_one_turn_get_the_untrusted_text(stub, lyle, approval_off):
+    result = _call(lyle, tools_this_turn=frozenset(
+        {registry.RETRIEVED_UPLOAD, "web_fetch", "moltbook_post"}))
+    assert result.value == texts.REFUSED_AFTER_UNTRUSTED and stub.requests == []
+    assert json.loads(_log()[0]["detail"])["tools_read"] == [registry.RETRIEVED_UPLOAD,
+                                                            "web_fetch"]
+
+
+def test_the_upload_markers_cannot_be_tool_names():
+    for marker in registry.UPLOAD_MARKERS:
+        assert " " in marker
+        assert marker not in {tool.name for tool in catalog.TOOLS}
 
 
 def test_a_post_with_no_record_of_this_turns_tools_is_refused(stub, lyle, approval_off):
