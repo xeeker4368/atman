@@ -50,9 +50,6 @@ NOT_YET_MIGRATED = {
     # Needs a store holding the seed corpus, not the real one; read-only, but Chroma can
     # write on open.
     "checkpoint_queries.py",
-    # Needs a target store, not the real one; calls db.init_databases(), so it migrates
-    # whatever store it opens.
-    "seed_dataset.py",
 }
 
 

@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Seed a small, varied corpus for the Phase 1 retrieval checkpoint.
 
-    python -m scripts.seed_dataset [--allow-existing] [--dry-run]
+    python -m scripts.seed_dataset [--allow-existing] [--dry-run] [--real-store]
+
+**A scratch store by default** (``~/anam-measurements/seed-dataset/``, through
+``scripts._scratch.scratch_env``, before anything under ``program`` is imported). Writing into
+the configured store (``data/``, or wherever ``ANAM_DATA_DIR`` points) takes ``--real-store``,
+said on purpose: ``db.init_databases()`` creates or migrates whatever store it opens, and the
+seed corpus is development data.
 
 Everything is written through the real pipeline — ``db.save_message()`` then
 ``chunking.finalise_conversation()`` — so the chunks carry genuine provenance
@@ -20,11 +26,10 @@ from __future__ import annotations
 import argparse
 import sys
 
-from program.memory import db
-from program.ops import seed, store_lock
+SCRATCH_NAME = "seed-dataset"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Seed a development corpus")
     parser.add_argument(
         "--allow-existing",
@@ -36,7 +41,24 @@ def main() -> int:
         action="store_true",
         help="Describe what would be written, touching nothing",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--real-store",
+        action="store_true",
+        help="Write into the configured store (data/ unless ANAM_DATA_DIR says otherwise) "
+             "instead of the scratch store",
+    )
+    args = parser.parse_args(argv)
+
+    if not args.real_store:
+        from scripts._scratch import scratch_env
+
+        scratch_env(SCRATCH_NAME)  # before anything under program is imported
+    from program import config
+    from program.memory import db
+    from program.ops import seed, store_lock
+
+    print(f"store         : {config.data_dir()}"
+          f"{'' if args.real_store else ' (scratch; --real-store writes the configured one)'}")
 
     # Seeding chunks and embeds, so it writes vectors; a second process doing that
     # breaks a running server's vector search until it restarts (B23). Taken before

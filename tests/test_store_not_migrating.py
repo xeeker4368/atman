@@ -97,7 +97,8 @@ def test_seed_dataset_prints_one_refused_line_and_exits_non_zero(monkeypatch, ca
     _store_at(6, monkeypatch)
     monkeypatch.setattr(sys, "argv", ["seed_dataset"])
 
-    assert seed_dataset.main() == 2
+    # --real-store: the configured store, which in a test is the isolated one at version 6.
+    assert seed_dataset.main(["--real-store"]) == 2
     err = capsys.readouterr().err.strip().splitlines()
     assert len(err) == 1 and err[0].startswith("refused: ") and "never migrates" in err[0]
     assert _version_read_only() == 6
