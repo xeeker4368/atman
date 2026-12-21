@@ -811,3 +811,11 @@ it rather than deciding silently.
     twice. That is accepted as is: there is no third reading, no different phrasing and no
     sampling. **Lyle reads the first live challenge's outcome before trusting the solver.** The
     design is `docs/MOLTBOOK_POST_DESIGN.md` P12.
+64. **`web_search` and `web_fetch` are open to every speaker, with no capability gate** (decided
+    2026-12-21, on Lyle's instruction to follow the recommendation of Job U1's permission report).
+    Both tools are offered to and run for an admin, a user and an unattended turn alike, as
+    `memory_search` is; neither declares a capability, so no `enabled` or `approval_required`
+    switch decides who may use them. This records what the code already did and no earlier
+    decision said. #61 still governs their one effect elsewhere: after either has run in a turn,
+    a Moltbook post with approval off is refused, not queued. Pinned by
+    `tests/test_permission_matrix.py` (the `TOOLS` rows for `web_search` and `web_fetch`).

@@ -379,9 +379,9 @@ TOOLS: dict[str, ToolRow] = {
     "memory_search": dataclasses.replace(
         EVERYONE, decisions="#20 (retrieval is not filtered by who is speaking), #26"),
     "web_search": dataclasses.replace(
-        EVERYONE, decisions="none restricts it; #61 governs only its effect on posting"),
+        EVERYONE, decisions="#64 (every speaker); #61 governs only its effect on posting"),
     "web_fetch": dataclasses.replace(
-        EVERYONE, decisions="none restricts it; #61 governs only its effect on posting"),
+        EVERYONE, decisions="#64 (every speaker); #61 governs only its effect on posting"),
     "image_generate": dataclasses.replace(EVERYONE, decisions="#17 (Jodie: yes)"),
     "creative_write": dataclasses.replace(EVERYONE, decisions="#17, #10 (Jodie: yes)"),
     "note_search": dataclasses.replace(EVERYONE, decisions="#27, #36 (notes for every speaker)"),

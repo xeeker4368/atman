@@ -248,6 +248,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 61. The refusal after a read covers any untrusted text, web search and web fetch included
 62. The entity answers Moltbook's verification challenge, under fixed safety rules (amended: sends stop while answering is stopped)
 63. Two agreeing temperature-0 readings are accepted as weak evidence; Lyle reads the first live challenge first
+64. `web_search` and `web_fetch` are open to every speaker, with no capability gate
 
 ## Go-live checklist
 
