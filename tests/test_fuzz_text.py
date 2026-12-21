@@ -552,10 +552,6 @@ def test_an_environment_value_gives_exactly_the_type_or_a_config_error(local, mo
         assert (error is None and type(value) is expected) or (error and value is None), what
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "finding 24: an ANAM_MOLTBOOK_* value that does not parse is "
-    "refused by config._coerce/_parse_bool with the raw value in the message ('got ...'), "
-    "unlike typed_setting, which never shows the value"))
 def test_an_environment_value_that_is_refused_is_never_echoed(local, monkeypatch):
     rng = random.Random(SEED + 52)
     for case in range(100):
@@ -565,3 +561,15 @@ def test_an_environment_value_that_is_refused_is_never_echoed(local, monkeypatch
         _, error = _env_call(local, monkeypatch, key, raw, what)
         assert error is not None, what
         assert MARK not in error, f"the message carries the value: {error!r}; {what}"
+
+
+@pytest.mark.parametrize("kind", ["int", "float", "bool"])
+def test_a_refused_environment_value_is_not_in_a_chained_traceback(kind):
+    """Finding 24: int()'s own ValueError repeats the value, so the ConfigError is raised
+    without it as its cause or context; a printed traceback cannot show it either."""
+    with pytest.raises(config.ConfigError) as refused:
+        config._coerce(MARK + "-not-a-value", kind, "ANAM_MOLTBOOK_POSTS_PER_DAY")
+    assert MARK not in str(refused.value)
+    assert "ANAM_MOLTBOOK_POSTS_PER_DAY" in str(refused.value)
+    assert refused.value.__cause__ is None
+    assert refused.value.__suppress_context__ or refused.value.__context__ is None

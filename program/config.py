@@ -329,26 +329,35 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
     return result
 
 
+def _refused(source: str, wanted: str) -> ConfigError:
+    """An ``ANAM_*`` value that does not parse. Names the variable and the type wanted, **never
+    the value** (review finding 24): a value in the wrong variable may be a key, and this message
+    reaches the terminal and the log. ``typed_setting`` keeps the same rule."""
+    return ConfigError(
+        f"{source} must be {wanted}, but its value is not (the value is not shown). "
+        f"Fix the variable and restart.")
+
+
 def _parse_bool(raw: str, source: str) -> bool:
     normalized = raw.strip().lower()
     if normalized in _TRUE:
         return True
     if normalized in _FALSE:
         return False
-    raise ConfigError(f"{source}: expected a boolean, got {raw!r}")
+    raise _refused(source, "a boolean")
 
 
 def _coerce(raw: str, kind: str, source: str) -> Any:
     if kind == "int":
         try:
             return int(raw)
-        except ValueError as exc:
-            raise ConfigError(f"{source}: expected an integer, got {raw!r}") from exc
+        except ValueError:
+            raise _refused(source, "an integer") from None
     if kind == "float":
         try:
             return float(raw)
-        except ValueError as exc:
-            raise ConfigError(f"{source}: expected a number, got {raw!r}") from exc
+        except ValueError:
+            raise _refused(source, "a number") from None
     if kind == "bool":
         return _parse_bool(raw, source)
     return raw
