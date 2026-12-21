@@ -125,6 +125,11 @@ def _post(path: str, payload: dict[str, Any], *, timeout: int, stream: bool = Fa
             f"Cannot reach Ollama at {config.ollama_host()}. Is it running? "
             f"Check with `ollama ps`."
         ) from exc
+    except requests.exceptions.RequestException as exc:
+        # Any other requests failure (a broken chunked body, too many redirects, a bad URL) is
+        # the same event for every caller: the call failed. Before this it escaped as a bare
+        # RequestException, which callers that catch OllamaError did not (finding 25 follow-up).
+        raise OllamaError(f"The call to Ollama at {path} failed: {exc}") from exc
 
     if response.status_code == 404:
         # Ollama returns 404 both for an unknown route and an unpulled model;

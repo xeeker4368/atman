@@ -145,6 +145,52 @@ def test_caller_options_override_config(clean_config):
     assert think is True
 
 
+@pytest.fixture
+def redirect_loop(monkeypatch, clean_config):
+    """A real local server that answers every POST with a 307 to the same path, so
+    ``requests.post`` itself raises ``TooManyRedirects``: a bare ``RequestException``, neither a
+    timeout nor a connection error."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Loop(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802 - the http.server name
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            self.send_response(307)
+            self.send_header("Location", self.path)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Loop)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setenv("ANAM_OLLAMA_HOST", f"http://127.0.0.1:{server.server_address[1]}")
+    config.reload()
+    try:
+        yield
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize("caller", ["chat", "chat_stream", "embed"])
+def test_a_bare_request_exception_is_an_ollama_error_for_every_caller(redirect_loop, caller):
+    """Finding 25's follow-up: nothing from requests escapes _post except as an OllamaError."""
+    import requests
+
+    calls = {
+        "chat": lambda: ollama.chat([{"role": "user", "content": "hello"}], timeout=5),
+        "chat_stream": lambda: list(ollama.chat_stream(
+            [{"role": "user", "content": "hello"}], timeout=5)),
+        "embed": lambda: ollama.embed("anything", timeout=5),
+    }
+    with pytest.raises(ollama.OllamaError) as raised:
+        calls[caller]()
+    assert isinstance(raised.value.__cause__, requests.exceptions.TooManyRedirects)
+
+
 # ---------------------------------------------------------------------------
 # Live calls
 # ---------------------------------------------------------------------------
