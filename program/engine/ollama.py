@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import logging
 import threading
 from collections import deque
 from collections.abc import Iterator
@@ -45,6 +46,8 @@ import requests
 
 from program import config
 from program.engine import call_timing
+
+logger = logging.getLogger(__name__)
 
 
 class OllamaError(RuntimeError):
@@ -161,6 +164,50 @@ def background() -> Iterator[None]:
         _background.reset(token)
 
 
+#: (B) What counts as a prompt Ollama may have cut. Ollama drops the oldest messages, or keeps
+#: the first few tokens and the last half of the window, and still answers 200 (probe of
+#: 2026-12-20, "Context overflow"); the only trace the program gets is ``prompt_eval_count``.
+NEAR_WINDOW_FRACTION = 0.95
+BELOW_ESTIMATE_FRACTION = 0.10
+
+
+def _estimated_prompt_tokens(messages: list[dict[str, Any]],
+                             tools: list[dict[str, Any]] | None) -> int:
+    from program.engine import history  # imports only config; kept local all the same
+
+    total = sum(history.estimate_message_tokens(m) for m in messages)
+    if tools:
+        total += history.estimate_tokens(json.dumps(tools))
+    return total
+
+
+def _check_prompt_size(model: str, opts: dict[str, Any], messages: list[dict[str, Any]],
+                       tools: list[dict[str, Any]] | None, data: Any) -> None:
+    """Log one WARNING, counts only, when a reply's prompt count suggests Ollama cut the prompt.
+
+    Never raises and never changes the call: a check that could fail a turn would be worse
+    than the silence it reports. Nothing is truncated, retried or resent here.
+    """
+    try:
+        counted = data.get("prompt_eval_count") if isinstance(data, dict) else None
+        if not isinstance(counted, int) or counted <= 0:
+            return
+        num_ctx = opts.get("num_ctx")
+        estimated = _estimated_prompt_tokens(messages, tools)
+        reasons = []
+        if isinstance(num_ctx, int) and num_ctx > 0 and counted >= NEAR_WINDOW_FRACTION * num_ctx:
+            reasons.append(f"at least {NEAR_WINDOW_FRACTION:.0%} of num_ctx")
+        if estimated > 0 and counted < (1 - BELOW_ESTIMATE_FRACTION) * estimated:
+            reasons.append(f"more than {BELOW_ESTIMATE_FRACTION:.0%} below the estimate")
+        if reasons:
+            logger.warning(
+                "chat prompt may have been cut by Ollama (%s): prompt_eval_count=%d "
+                "num_ctx=%s estimated=%d messages=%d model=%s",
+                " and ".join(reasons), counted, num_ctx, estimated, len(messages), model)
+    except Exception:  # noqa: BLE001 - a diagnostic must never fail the call it watches
+        logger.debug("prompt size check failed", exc_info=True)
+
+
 def _url(path: str) -> str:
     return f"{config.ollama_host().rstrip('/')}{path}"
 
@@ -249,7 +296,8 @@ def chat(
 
     Returns the parsed response dict, which carries ``message`` plus Ollama's
     own counters, ``prompt_eval_count`` and ``eval_count``. **Nothing in
-    ``program/`` decides anything on ``prompt_eval_count``**: the history window's token
+    ``program/`` decides anything on ``prompt_eval_count``**; it is only compared with the
+    window and the estimate, to log a WARNING (``_check_prompt_size``). The history window's token
     estimate is a fixed characters-per-token ratio (``history.py``) and is not calibrated
     against these counters at run time. Within ``program/``, ``eval_count`` is read
     only to word the error for a truncated reply (``loop.py``, ``journal.py``). Inside a
@@ -286,6 +334,7 @@ def chat(
         ) from exc
 
     call_timing.record("chat", model, data)
+    _check_prompt_size(model, opts, messages, tools, data)
     if "message" not in data:
         raise OllamaResponseError(
             f"Ollama response had no 'message' field. Keys: {sorted(data)}"
@@ -345,6 +394,8 @@ def chat_stream(
                     raise OllamaResponseError(
                         f"Ollama streamed an undecodable line: {line[:200]!r}"
                     ) from exc
+                if isinstance(chunk, dict) and chunk.get("done"):
+                    _check_prompt_size(model, opts, messages, tools, chunk)
                 yield chunk
         except requests.exceptions.ReadTimeout as exc:
             raise OllamaTimeout("Ollama stopped sending mid-stream.") from exc
