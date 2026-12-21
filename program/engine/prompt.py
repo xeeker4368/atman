@@ -627,6 +627,11 @@ def _chunk_when(chunk: RetrievedChunk) -> str:
 #: is held too, at the cost of two spaces. A URL ("https://") and a time ("12:30") are not.
 _SPEAKER_LIKE = re.compile(r"^[^\s:][^:\n]{0,40}:(?:\s|$)")
 
+#: A line that reads like a record's own frame: ``[record N · ...]``, ``[attached record N
+#: · ...]`` or ``[end of (attached) record N]`` (``_render_chunk``). Held like a speaker line,
+#: so stored text cannot end its record early and open a forged one (review finding 7).
+_FRAME_LIKE = re.compile(r"^\[(end of )?(attached )?record\b", re.IGNORECASE)
+
 #: How a held line is indented.
 _HOLD = "  "
 
@@ -640,12 +645,24 @@ HEADER_NAME_MAX_CHARS = 40
 
 
 def _hold(text: str, keep_first: bool = False) -> str:
-    """Indent every speaker-like line, so none can pass as a speaker label."""
-    lines = text.split("\n")
-    return "\n".join(
-        line if (keep_first and i == 0) or not _SPEAKER_LIKE.match(line) else _HOLD + line
+    """Indent every speaker-like or frame-like line, so none can pass as a speaker label or
+    as a record's frame.
+
+    Lines are split as ``str.splitlines`` splits them (review finding 23): ``\\r``, ``\\r\\n``,
+    U+2028 and the other separators it honours start a line as ``\\n`` does. Each line keeps
+    its own separator, so the only change to the text is the indentation.
+    """
+    lines = text.splitlines(keepends=True)
+    return "".join(
+        line if (keep_first and i == 0) or not _held(line) else _HOLD + line
         for i, line in enumerate(lines)
     )
+
+
+def _held(line: str) -> bool:
+    """Whether ``line``, one piece of ``splitlines(keepends=True)``, must be held."""
+    body = line.splitlines()[0]  # never empty: a piece holds at least its separator
+    return bool(_SPEAKER_LIKE.match(body) or _FRAME_LIKE.match(body))
 
 
 def _name(speaker: str | None) -> str | None:
