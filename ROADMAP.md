@@ -20,7 +20,7 @@ How to read it:
 
 ## At a glance
 
-Verified against `bf9ce07`, 2026-12-21.
+Verified against `85a0e63`, 2026-12-21.
 
 | | lines |
 |---|---|
@@ -39,9 +39,9 @@ on that version of the file. Since then: the tested restore is checked (open bef
 17; done, 36 to 37), and the research design line is new (undecided, 8 to 9). The uploads line is one
 open line.
 
-Review findings, from the table below (counted per finding, not per checkbox): 13 fixed, 3 held for
-Lyle (4, 6, 27), 4 open with no job yet (12, 14, 18, 22), 7 whose status is not recorded in the repo
-or the reports (11, 13, 16, 17, 19, 20, 21).
+Review findings, from the table below (counted per finding, one status each, not per checkbox): 13
+fixed, 3 held for Lyle (4, 6, 27), 9 open with no job yet (11, 12, 13, 14, 16, 18, 19, 20, 22), 1
+partly fixed (21), 1 a description and not a defect (17). 13 + 3 + 9 + 1 + 1 = 27.
 
 **Next item:** none ordered. The items waiting on Lyle are listed in "Review findings" below and in
 `docs/BACKLOG.md`.
@@ -59,9 +59,8 @@ Merged jobs, each an ancestor of main (checked with `git merge-base --is-ancesto
 | V5 | finding 9 (one chat call in flight), the prompt-size warning | `726f995` |
 | V6 | finding 10, the five switches, C4's test, `seed_dataset`'s scratch default, the truncation signature | `bf9ce07` |
 
-Status of each finding, from the changelogs, the tests and the job reports (outside the repo). The
-review's own list is not in the repository; where neither the repo nor a report describes a
-finding, the line says so rather than guess.
+What each finding is comes from the review report of 2026-12-20 (outside the repository); its
+status, from the code, tests and xfail markers on main and the job reports (outside the repo).
 
 | finding | what | status |
 |---|---|---|
@@ -75,17 +74,17 @@ finding, the line says so rather than guess.
 | 8 | a failed backup left its folder behind | fixed, V2 |
 | 9 | overlapping turns timed out the gate and correction calls | fixed, V5 |
 | 10 | an unclosed `<head>` dropped a fetched page's text | fixed, V6 |
-| 11 | not described in the repo or the reports | status not recorded here |
+| 11 | the gate eval leaves "no usable verdict" runs out of both rates; the correction eval catches bare `Exception` and keeps no message | open; no job has taken it. Unchanged on main (`gate_eval.py` `scored`, `correction_eval.py:331`); a harness change, so Tier 3 |
 | 12 | conversation text in the log | open; no job has taken it (no fix in the repo) |
-| 13 | not described in the repo or the reports | status not recorded here |
+| 13 | operator commands report success when the outcome is not known: `moltbook approve` exits 0 on a timeout; `restore_check` prints PASS when a check was skipped | open; no job has taken it. Unchanged on main (`scripts/moltbook.py:181`; `restore_check`'s result line says PASS with a skipped count). The Moltbook half touches posting, so it waits on Lyle |
 | 14 | `scratch_env` repoints directories only; `config/local.toml` is still read | open; no job has taken it |
 | 15 | a non-ASCII token gave a 500; `as_dict()` and `section()` returned secrets | fixed, V3. A password change ending sessions is its own Tier 3 job (`docs/BACKLOG.md`) |
-| 16 | not described in the repo or the reports | status not recorded here |
-| 17 | not described in the repo or the reports | status not recorded here |
+| 16 | frontend races: two quick conversation clicks are not sequenced; resending after a 503 stores the message twice | open; no job has taken it. Unchanged on main (`app.js` `openConversation`, the send error path) |
+| 17 | where a turn spends time (one embedding, one chat and one classifier call in the wait) | a description, not a defect; nothing to fix. Since V5 the calls queue in the client (finding 9) |
 | 18 | per-turn blocks ahead of the history defeat prompt-prefix reuse | open: a reorder to measure, prompt-facing (probe report of 2026-12-20) |
-| 19 | not described in the repo or the reports | status not recorded here |
-| 20 | not described in the repo or the reports | status not recorded here |
-| 21 | not described in the repo or the reports | status not recorded here |
+| 19 | retrieval does not know which conversation it is serving, so a sealed chunk can repeat turns still resent as history | open; no job has taken it; the effect is unverified (the review's own label). `retrieval.search` still takes no conversation id |
+| 20 | per-turn work that grows with the store or the conversation | open; no job has taken it (low today). Checked unchanged on main: the sweep's `GROUP BY` over every message, no `(user_id, role, timestamp)` index, the uncapped FTS terms; the other three parts not checked |
+| 21 | dead or stale code and docstrings | partly fixed: `idle.py`'s docstring (V6, `7d8e807`) and `scripts/README.md` (V7, `db3d74f`). Open: four functions with no callers, two duplicated helpers, `program/settings/permissions.py`'s docstring (still says `password_hash` is read by nothing), and the `scripts/measurement/` move |
 | 22 | a kill during a vector write can leave the Chroma store corrupt | open, slow strict xfail; the operator recovery is in `docs/BACKLOG.md` |
 | 23 | the `_hold` line split (with 7) | fixed, V2 |
 | 24 | an `ANAM_*` refusal showed the value | fixed, V2 |
