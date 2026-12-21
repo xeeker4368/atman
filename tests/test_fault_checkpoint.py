@@ -7,7 +7,8 @@ after its row is in. Then a healthy second pass. Every group must end with exact
 one vector; for an embedding failure, each group's text is embedded once. The same two through
 ``idle.close_idle_conversations``, where the conversation must not be marked chunked until both
 exist. And the upload path: an upload whose embedding fails, then the same bytes uploaded again
-(review finding 5, a strict xfail: the second upload indexes nothing).
+(review finding 5, fixed: the second upload indexes the stored row, and a healthy duplicate
+indexes nothing new).
 """
 
 from __future__ import annotations
@@ -201,9 +202,6 @@ UPLOADS = {
 }
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "review finding 5: an upload whose indexing fails is stored; the same bytes uploaded again "
-    "hit the duplicate check and come back with chunks_indexed 0, so it is never indexed"))
 @pytest.mark.parametrize("kind", list(UPLOADS))
 def test_an_upload_whose_embedding_failed_is_indexed_when_uploaded_again(client, embedder,
                                                                          kind):
@@ -222,3 +220,26 @@ def test_an_upload_whose_embedding_failed_is_indexed_when_uploaded_again(client,
         artifacts = conn.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0]
     assert artifacts == 1, "the second upload is not a second row"
     assert chunks >= 1, f"still {chunks} chunks; the second upload said {second.json()}"
+    assert second.json()["chunks_indexed"] == chunks
+    assert vectors.get_vector_store().count() == chunks, "each chunk has its vector"
+
+
+@pytest.mark.parametrize("kind", list(UPLOADS))
+def test_a_healthy_duplicate_upload_indexes_nothing_new(client, embedder, kind):
+    first = client.post("/api/upload", files={"file": UPLOADS[kind]})
+    assert first.status_code == 200, first.text
+    with db.connection() as conn:
+        chunks = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+    assert chunks >= 1
+    calls = embedder.calls
+
+    second = client.post("/api/upload", files={"file": UPLOADS[kind]})
+
+    assert second.status_code == 200, second.text
+    assert second.json()["duplicate_of"] == first.json()["artifact_id"]
+    assert second.json()["chunks_indexed"] == chunks, "reports the existing chunks"
+    assert embedder.calls == calls, "nothing was embedded again"
+    with db.connection() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == chunks
+        assert conn.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0] == 1
+    assert vectors.get_vector_store().count() == chunks

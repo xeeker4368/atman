@@ -126,8 +126,8 @@ async def upload(
         ) from None
     except ollama.OllamaError as exc:
         # The file is stored and its row is written; only indexing failed. Said
-        # plainly rather than reported as a failed upload, because re-uploading
-        # would produce a duplicate rather than fix anything.
+        # plainly rather than reported as a failed upload. Uploading the same bytes
+        # again indexes the stored row (review finding 5) and makes no second row.
         logger.error("ingestion stored %r but could not index it: %s",
                      file.filename, exc)
         raise HTTPException(

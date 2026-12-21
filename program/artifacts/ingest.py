@@ -282,6 +282,33 @@ def _ingest_image(
     )
 
 
+def _index_unindexed_duplicate(result: IngestResult) -> IngestResult:
+    """Index a re-uploaded file whose first indexing failed (review finding 5).
+
+    The row is written before indexing, so an embedding failure left a stored file with
+    extracted text and no chunks, and the duplicate check then returned that row for every
+    later upload of the same bytes: nothing could repair it. Here, a duplicate whose row is
+    ``extracted`` with text and **no chunk rows** is indexed now. ``only_if_unindexed``
+    re-checks inside the insert's transaction, so two overlapping re-uploads index it once
+    (the loser's ``ArtifactAlreadyIndexed`` is reported as the existing count). A row that
+    has chunks is left alone. An embedding failure raises, as a first upload's does.
+    """
+    row = db.get_artifact(result.duplicate_of)
+    text = (row["extracted_text"] or "") if row is not None else ""
+    if (row is None or row["extraction_status"] != ExtractionStatus.EXTRACTED.value
+            or not text.strip() or db.get_artifact_chunks(row["id"])):
+        return result
+    try:
+        written, chunk_ids = indexing.index_text(
+            row["id"], row["user_id"], text, row["artifact_type"], only_if_unindexed=True)
+    except db.ArtifactAlreadyIndexed:
+        return dataclasses.replace(
+            result, chunks_written=len(db.get_artifact_chunks(row["id"])))
+    logger.info("artifact %s re-uploaded with no chunks; indexed %d chunk(s)",
+                row["id"][:8], written)
+    return dataclasses.replace(result, chunks_written=written, chunk_ids=chunk_ids)
+
+
 def ingest(
     data: bytes,
     filename: str,
@@ -293,7 +320,25 @@ def ingest(
 
     ``filename`` is recorded and never used as a path. The content type is
     detected from ``data``; any type the caller was told is ignored.
+
+    A byte-identical re-upload returns the existing row; if that row was never indexed
+    (its first indexing failed) it is indexed now, after the upload lock is released
+    (:func:`_index_unindexed_duplicate`).
     """
+    result = _store(data, filename, user_id, artifact_type=artifact_type)
+    if result.duplicate_of is not None:
+        result = _index_unindexed_duplicate(result)
+    return result
+
+
+def _store(
+    data: bytes,
+    filename: str,
+    user_id: str,
+    *,
+    artifact_type: str = ARTIFACT_TYPE,
+) -> IngestResult:
+    """:func:`ingest`'s body: store, extract and index one file, or return its duplicate."""
     limit = config.ingestion_max_upload_bytes()
     if len(data) > limit:
         raise FileTooLargeError(
@@ -332,7 +377,7 @@ def ingest(
         if existing is not None:
             # Byte-identical re-upload. Recorded rather than re-indexed: embedding
             # the same text twice would put two copies in competition for the same
-            # retrieval slots.
+            # retrieval slots. One with no chunks is indexed by ingest(), after this lock.
             return _duplicate(existing)
 
         artifact_id = uuid.uuid4().hex
