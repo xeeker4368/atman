@@ -193,7 +193,7 @@ text in memory is the injection channel of R4, and Lyle reading the note first i
 that does not depend on a model. **Tradeoff:** a note is not recallable until Lyle runs `index`, and
 "not yet read" looks like "read and declined" (the journal's known gap, J7).
 
-**Render label** (prompt-facing, PLACEHOLDER, R11 S8) in `prompt._SOURCE_LABELS`, rendered at
+**Render label** (prompt-facing, R11 S9) in `prompt._SOURCE_LABELS`, rendered at
 presentation and never in chunk text (task 1.3's rule): it says the text is a research note from
 web pages and not checked as true, so a retrieved chunk is never read as something somebody said.
 
@@ -324,7 +324,7 @@ command next, the self-flag and mining after, the scheduler tick last.
 
 | # | piece | tier | needs the scheduler? |
 |---|---|---|---|
-| 1 | The `research_note` kind, its provenance pair, the render label (approved text), the code-written header (S7, S11, S12) and source list | 2 | no |
+| 1 | The `research_note` kind, its provenance pair, the render label (approved text), the code-written header (S7, S11, S12) and source list. **Done** (`6afdc13`, branch `cc/research-1`) | 2 | no |
 | 2 | **The executor**: `run(topic, bounds, origin) -> ResearchResult` and `store(result)`, plus migration: `research_runs` (every run gets a row, failed runs included, R1). Plan, search, select, fetch, write, check, the bounds, every R5 stop. No printing, no lock, no flag check (the caller's job, R13 b). All tests on stubs | **3** (external effect; a migration) | no |
 | 3 | **The report**: `render_report(night)` and `scripts.research report [DATE]`, read-only, from `research_runs` (R14). A night with no runs says so. It covers manual runs too, labelled by origin | 2 (operator-facing text only) | no |
 | 4 | **The manual command** (`run "TOPIC"`, `--dry-run`, `show`, `list-unindexed`), which refuses while a server holds the store (R5) and runs regardless of the switch | **3** | no |

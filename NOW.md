@@ -19,9 +19,10 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Built:** Phases 0 to 4. One Phase 1 item is owed: the loopback check (deferred to Phase 9). The Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; the boot check `python -m scripts.restore_check` is built (`a53ca04`) and tested on synthetic stores only. The tested restore is ticked on Lyle's report of 2026-12-19 (go-live checklist below).
 - **B22, the archive half, is built:** `archive.db` refuses UPDATE, DELETE and REPLACE through triggers, and startup refuses an archive whose guards differ (`a2036f9`, decision #51). `working.db`'s messages copy is still unguarded (`docs/BACKLOG.md`). A reply that fails to save is logged as a fact, never as text (`e4fcbb0`, #56). `working.db` is not rebuildable from the archive (`1ca09b2`, #54).
 - **Nightly backup:** `python -m scripts.backup --prune` keeps the newest `backup.keep` (7), and the launchd template is in `ops/launchd/` (`634545a`, #55). **Reported by Lyle:** the job is installed on the Mac mini and has run; it runs at 03:30 (the template's `Hour` 3, `Minute` 30). The repo holds only the template, so this is not verified here. The manifest's labels say uploads and the workspace are not rebuildable (`2eecfe2`).
-- **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2, merged (`054ae7c`), with passes v2.1 to v2.3 and `scripts.note review`'s revise diff (`0a68db9`); web search with the Brave fallback (`df7c1a0`); timing capture and `chat_keep_alive` (`89f092c`); corrections after the response (`f6fc9e0`). Not built: bounded research
-  execution, the self-flag tool, periodic mining; their design, `docs/RESEARCH_DESIGN.md`, is proposed and
-  not approved (waiting on Lyle). **Also in progress:** Phase 8, Moltbook posting
+- **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2, merged (`054ae7c`), with passes v2.1 to v2.3 and `scripts.note review`'s revise diff (`0a68db9`); web search with the Brave fallback (`df7c1a0`); timing capture and `chat_keep_alive` (`89f092c`); corrections after the response (`f6fc9e0`). Bounded research
+  execution: Lyle chose go-live option A and approved the strings S1 to S15 on 2026-12-21
+  (`docs/RESEARCH_DESIGN.md`'s status line; the rest of the design is proposed). Piece 1 of 6 is
+  built on `cc/research-1`. Not built: research pieces 2 to 6, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
   (the chat page). **Not started:** Phases 6, 7 and 10.
@@ -33,7 +34,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,356 passed, 44 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, at `061088b` on `cc/fix-moltbook-4-27` (`changelog/2026-12-21-fix-moltbook-4-27.md`). Review findings 4 and 27's strict xfails pass and are removed.
+- **Last full suite on record:** 3,382 passed, 44 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, at `6afdc13` on `cc/research-1` (`changelog/2026-12-21-research-1.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -183,7 +184,8 @@ go-live starts with fresh databases, with no reset tooling.
 - **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
   The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
   decision and no code yet.
-- **Phase 5's research pieces**: bounded research execution, the self-flag tool, the mining job,
+- **Phase 5's research pieces**: bounded research execution (option A: pieces 1 to 6 of
+  `docs/RESEARCH_DESIGN.md` R9 before go-live; piece 1 built on `cc/research-1`), the self-flag tool, the mining job,
   propose-vs-execute authorization, source trace collection, then the phase gate.
 
 Not placed in this order: 3.4b's re-check of run 1's reply `7cf73d40` (F57), not done in batch 1.

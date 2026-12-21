@@ -239,17 +239,20 @@ Open:
   over every measurement store (162 candidate claims) and hand labels. Not done: a decision and any
   code (`docs/BACKLOG.md`, "Stage 2 action-claim design").
   - If it is not fixed by go-live, it is recorded as a known limitation Lyle accepts.
-- [ ] **Open, waiting on Lyle:** the research design, `docs/RESEARCH_DESIGN.md`, is PROPOSED and not
-  approved (its status line; `48b11e4`, `b27d036`, `70fb3f7`, 2026-12-19). It is Tier 3 (external
-  effect), and every constant and model-facing string in it is a placeholder until Lyle approves it.
+- [ ] **Open, waiting on Lyle:** the research design, `docs/RESEARCH_DESIGN.md` (`48b11e4`, `b27d036`,
+  `70fb3f7`, 2026-12-19; Tier 3, external effect). Lyle chose go-live option A and approved the strings S1
+  to S15 as written on 2026-12-21 (its status line, `9031830`); its other picks and its constants are
+  still proposed.
 - [ ] **[before go-live]** Bounded research execution: the entity runs it when asked, and each run records only
   the sources it used (full trace collection stays after go-live; see the source trace line below).
-  There is no research code in `program/`, and
-  `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates`
-  table. The intended path is a run Lyle starts, `python -m scripts.research run "TOPIC"`,
-  as the proposed design names it (`docs/RESEARCH_DESIGN.md`); no `scripts/research.py` exists.
+  Option A builds pieces 1 to 6 of the design's R9 before go-live. **Piece 1 is built** on
+  `cc/research-1` (`6afdc13`): the `research_note` kind, its label, and the note's header and source
+  list (`tests/test_research_note.py`). Nothing runs research yet: there is no executor and no
+  `scripts/research.py`, and `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is
+  no `research_candidates` table. The intended path is a run Lyle starts,
+  `python -m scripts.research run "TOPIC"` (piece 4).
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
-  machinery (no research code in `program/`, as above).
+  machinery (no code for either in `program/`).
 - [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
   `config/defaults.toml` or `program/settings/permissions.py`.
 - [ ] **[after go-live]** Source trace collection, and the ingestion blocklist for trace files (no code in `program/`).
