@@ -471,14 +471,10 @@ def test_config_as_dict_drops_the_brave_key(sweep):
         [("config.as_dict()", repr(config.as_dict()))], SECRETS)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "no review finding number: new, from test plan 2026-12-20 section 3's echoed-header case. "
-    "A failed send keeps Moltbook's own error fields (moltbook._message, moltbook_post._explain), "
-    "so an answer echoing the Authorization header puts the key in moltbook_drafts.send_error "
-    "(working.db and every backup of it) and in approve()'s output"))
 def test_a_send_whose_answer_echoes_the_authorization_header_stores_and_shows_no_key(
         sweep, monkeypatch):
-    """Plan section 3's unpredicted case: a server that echoes the header back in its error."""
+    """Plan section 3's echoed-header case, review finding 27 (a strict xfail until Job V10): a
+    server that echoes the header back in its error. Rows, backups, logs, approve()'s output."""
     with TestClient(create_app()):
         lyle = Actor(user_id=db.create_user("Lyle", role="admin"), name="Lyle", role=Role.ADMIN)
         draft = _queue_draft(lyle)
@@ -494,3 +490,83 @@ def test_a_send_whose_answer_echoes_the_authorization_header_stores_and_shows_no
     backup.create_backup()
     assert [r["send_state"] for r in listing] == ["failed"]
     assert _hits(_everything(sweep), {"moltbook key": MOLTBOOK_KEY}) == set()
+
+
+def _echo(status=400):
+    """An answer repeating the request's Authorization header in every message field."""
+    def answer(request):
+        said = f"Bad request; you sent Authorization: {request['headers']['Authorization']}"
+        return StubResponse(status, {"success": False, "error": said, "message": said,
+                                     "hint": said, "detail": said, "details": [{"message": said}],
+                                     said: said})
+    return answer
+
+
+def test_a_verify_answer_echoing_the_header_stores_and_shows_no_key(sweep, monkeypatch):
+    """Finding 27 on the verify call: the detail row, the Lyle note and approve()'s output."""
+    with TestClient(create_app()):
+        lyle = Actor(user_id=db.create_user("Lyle", role="admin"), name="Lyle", role=Role.ADMIN)
+        draft = _queue_draft(lyle)
+        sweep["net"].moltbook_answers = [_created_with_challenge(), _echo(400)]
+        sweep["model"].solver = [AGREE, AGREE]
+        out = moltbook_post.approve(draft)
+        sweep["outputs"].append(out)
+    assert "NOT visible" in out and moltbook_post.KEY_REMOVED in out, out
+    assert any(r["url"].endswith("/verify") for r in sweep["net"].sent)
+    assert _hits(_everything(sweep), {"moltbook key": MOLTBOOK_KEY}) == set()
+
+
+def test_an_immediate_post_whose_answer_echoes_the_header_tells_the_model_no_key(
+        sweep, monkeypatch):
+    """Finding 27 on the immediate path: the tool result the model reads quotes Moltbook's words
+    (``MOLTBOOK_REFUSED``), and the row keeps them."""
+    monkeypatch.setenv("ANAM_MOLTBOOK_APPROVAL_REQUIRED", "false")
+    config.reload()
+    with TestClient(create_app()):
+        lyle = Actor(user_id=db.create_user("Lyle", role="admin"), name="Lyle", role=Role.ADMIN)
+        sweep["net"].moltbook_answers = [_echo(400)]
+        result = registry.dispatch("moltbook_post", dict(POST), actor=lyle,
+                                   attribution=AttributionContext(lyle.user_id),
+                                   tools_this_turn=frozenset({"moltbook_post"}))
+        sweep["outputs"].append(str(result.value))
+        listing = drafts.listing(include_decided=True)
+    assert str(result.value).startswith("Not posted: Moltbook refused it (400: ")
+    assert moltbook_post.KEY_REMOVED in str(result.value)
+    assert [r["send_state"] for r in listing] == ["failed"]
+    assert _hits(_everything(sweep), {"moltbook key": MOLTBOOK_KEY}) == set()
+
+
+def test_a_key_that_cannot_be_a_header_is_not_quoted_anywhere(sweep, monkeypatch):
+    """Finding 27's other route: ``requests`` refuses a header value with a newline in it, and its
+    error quotes the whole header. The real error is raised here (``prepare_headers``), so the
+    test holds the message ``requests`` really writes. Nothing is sent; the row says why."""
+    def invalid(request):
+        from requests.models import PreparedRequest
+        PreparedRequest().prepare_headers(
+            {"Authorization": request["headers"]["Authorization"] + "\n"})
+        raise AssertionError("requests accepted a header with a newline")
+
+    with TestClient(create_app()):
+        lyle = Actor(user_id=db.create_user("Lyle", role="admin"), name="Lyle", role=Role.ADMIN)
+        draft = _queue_draft(lyle)
+        sweep["net"].moltbook_answers = [invalid]
+        out = moltbook_post.approve(draft)
+        sweep["outputs"].append(out)
+        listing = drafts.listing(include_decided=True)
+    assert out.endswith(f"NOT posted ({moltbook_post.KEY_NOT_A_HEADER}). It counts toward "
+                        f"today's limit."), out
+    assert [r["send_state"] for r in listing] == ["failed"]
+    assert _hits(_everything(sweep), {"moltbook key": MOLTBOOK_KEY}) == set()
+
+
+def test_scrub_replaces_the_key_in_every_string_of_an_answer():
+    key = "DUMMY-KEY-1234"
+    answer = {"error": f"Bearer {key}", key: [f"x{key}y", {"message": key}, 7, None, True],
+              "n": 3}
+    clean = moltbook_post._scrub(answer, key)
+    assert key not in json.dumps(clean)
+    assert clean == {"error": f"Bearer {moltbook_post.KEY_REMOVED}",
+                     moltbook_post.KEY_REMOVED: [f"x{moltbook_post.KEY_REMOVED}y",
+                                                 {"message": moltbook_post.KEY_REMOVED},
+                                                 7, None, True],
+                     "n": 3}

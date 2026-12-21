@@ -134,6 +134,28 @@ def _explain(payload: Any, status: int) -> str:
     return "; ".join(parts)[:_EXPLAIN_MAX] or f"HTTP {status}"
 
 
+#: Put in place of the key wherever Moltbook's answer repeats it (review finding 27).
+KEY_REMOVED = "[key removed]"
+#: Why a send or verify call was not made when the key cannot be a header value (a newline in it,
+#: say). The ``requests`` error would quote the whole header, key included, so it is never used.
+KEY_NOT_A_HEADER = "the key is not a valid header value"
+
+
+def _scrub(value: Any, key: str) -> Any:
+    """``value`` (a parsed answer) with ``key`` replaced in every string, keys of objects
+    included. Run by ``send`` and ``verify`` on the answer before anything reads it, while they
+    still hold the key, so no error text, row, log line or model text built from the answer can
+    carry it: a server that echoes the ``Authorization`` header puts ``Bearer <key>`` in its
+    words (review finding 27)."""
+    if isinstance(value, str):
+        return value.replace(key, KEY_REMOVED)
+    if isinstance(value, list):
+        return [_scrub(item, key) for item in value]
+    if isinstance(value, dict):
+        return {_scrub(k, key): _scrub(v, key) for k, v in value.items()}
+    return value
+
+
 def _verification_pending(payload: Any) -> bool:
     """Whether a created post is held hidden until a verification challenge is answered:
     ``verification_required`` true, a ``verification_status`` of "pending", or a ``verification``
@@ -187,17 +209,21 @@ def send(title: str, content: str, submolt: str | None) -> SendResult:
         return SendResult("unknown", error=f"no answer within {wait:g}s")
     except requests.exceptions.ConnectionError:
         return SendResult("failed", error=f"could not reach {config.MOLTBOOK_HOST}")
+    except requests.exceptions.InvalidHeader:
+        # Raised before anything is sent; its text quotes the header, so it is not kept.
+        return SendResult("failed", error=KEY_NOT_A_HEADER)
     finally:
         session.close()
+    try:
+        payload = _scrub(response.json(), key)
+    except ValueError:
+        payload = None
+    finally:
         del key
     status = response.status_code
     if 300 <= status < 400:
         return SendResult("failed", status=status,
                           error=f"a redirect (HTTP {status}), which is not followed")
-    try:
-        payload = response.json()
-    except ValueError:
-        payload = None
     if status == 429:
         wait_note = _retry_after(response, payload or {})
         return SendResult("failed", status=status,
@@ -258,14 +284,18 @@ def verify(code: str, answer: str) -> VerifyResult:
         return VerifyResult("no_answer", explanation=f"no answer within {wait:g}s")
     except requests.exceptions.ConnectionError:
         return VerifyResult("not_sent", explanation=f"could not reach {config.MOLTBOOK_HOST}")
+    except requests.exceptions.InvalidHeader:
+        # Raised before anything is sent; its text quotes the header, so it is not kept.
+        return VerifyResult("not_sent", explanation=KEY_NOT_A_HEADER)
     finally:
         session.close()
-        del key
     status = response.status_code
     try:
-        payload = response.json()
+        payload = _scrub(response.json(), key)
     except ValueError:
         payload = None
+    finally:
+        del key
     said = f"HTTP {status}: {_explain(payload, status)}"
     if 300 <= status < 400:
         return VerifyResult("rejected", status=status,
