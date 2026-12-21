@@ -337,7 +337,11 @@ class _TextExtractor(HTMLParser):
     a minified script, which is markup noise the model would have to read past.
     """
 
-    DROP = {"script", "style", "noscript", "svg", "canvas", "head", "template",
+    #: ``head`` is deliberately not here (review finding 10): HTML makes ``</head>`` optional, so
+    #: counting it left the counter raised on a page that never closed it and every word after
+    #: was lost. Nothing in a head needs it: the title is handled below, ``meta``/``link``/``base``
+    #: hold no text, and ``script``/``style``/``noscript``/``template`` are dropped on their own.
+    DROP = {"script", "style", "noscript", "svg", "canvas", "template",
             "form", "nav", "footer", "iframe", "object"}
     BREAK = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6",
              "section", "article", "header", "blockquote", "pre"}
@@ -366,13 +370,12 @@ class _TextExtractor(HTMLParser):
             self.parts.append("\n")
 
     def handle_data(self, data: str) -> None:
-        if self._in_title and self.title is None:
+        if self._in_title:
+            # The first non-empty title is kept; a title's text is never page text.
             stripped = data.strip()
-            if stripped:
+            if stripped and self.title is None:
                 self.title = stripped
             return
-        # `title` sits inside `head`, which is dropped — so the title branch
-        # above runs first and this guard only governs body text.
         if self._dropping:
             return
         if data.strip():

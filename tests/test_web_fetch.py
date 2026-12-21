@@ -701,3 +701,29 @@ def test_layer_three_still_refuses_loopback_on_that_path(header):
     message = str(refused.value)
     assert "could not be determined" not in message
     assert "landed on" in message
+
+
+# --- an unclosed <head> (review finding 10) ---------------------------------------------------
+
+
+@pytest.mark.parametrize("html", [
+    "<html><head><title>T</title><body><p>kept words</p>",
+    "<html><head><meta charset=utf-8><p>kept words</p>",
+    "<head><title>T</title><link rel=x><div>kept words</div>",
+    "<head><title>T</title>kept words",
+    "<head><script>var hidden = 1;</script><style>p{}</style><section>kept words</section>",
+    "<head><title>T</title></head><body>kept words</body>",
+])
+def test_the_body_survives_a_head_with_or_without_its_end_tag(html):
+    text, _ = web_fetch.extract_text(html)
+    assert "kept words" in text
+    assert "hidden" not in text and "p{}" not in text
+
+
+def test_what_sits_in_the_head_is_still_not_page_text():
+    text, title = web_fetch.extract_text(
+        "<head><title>The title</title><title>A second</title>"
+        "<noscript>no script</noscript><meta name=x>"
+        "<link rel=y></head><body><p>body text</p></body>")
+    assert title == "The title"
+    assert text == "body text"

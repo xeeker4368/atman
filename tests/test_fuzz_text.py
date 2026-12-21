@@ -166,11 +166,8 @@ def test_the_canary_after_properly_closed_dropped_elements_is_kept(count):
         assert CANARY in text, f"the canary was dropped: {what}"
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "review finding 10: an unclosed dropped element (here <head>, whose end tag HTML makes "
-    "optional) leaves the drop counter above zero, so every word after it is dropped and the "
-    "page reads as empty"))
 def test_a_page_whose_head_is_never_closed_keeps_its_body():
+    """Review finding 10, fixed: HTML makes ``</head>`` optional, and the body survives."""
     rng = random.Random(SEED + 3)
     for case in range(50):
         before = "".join(nested(rng, 2) for _ in range(rng.randint(0, 3)))
