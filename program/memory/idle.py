@@ -121,13 +121,20 @@ def _window_for(last_role: str | None) -> timedelta:
 def find_idle_conversations(
     now: datetime | None = None,
     exclude_conversation_id: str | None = None,
+    user_id: str | None = None,
 ) -> list[IdleCandidate]:
-    """Open conversations past their window, each with the snapshot judged."""
+    """Open conversations past their window, each with the snapshot judged.
+
+    ``user_id``, when given, keeps only that person's conversations (the chat route's
+    pre-turn sweep, review finding 1).
+    """
     now = now or datetime.now(timezone.utc)
     idle: list[IdleCandidate] = []
 
     for row in db.get_open_conversations_with_activity():
         if exclude_conversation_id and row["id"] == exclude_conversation_id:
+            continue
+        if user_id is not None and row["user_id"] != user_id:
             continue
         window = _window_for(row["last_role"])
         quiet_for = now - _parse(row["last_message_at"])
@@ -152,6 +159,7 @@ def close_idle_conversations(
     dry_run: bool = False,
     is_busy: Callable[[str], bool] | None = None,
     wait_pending: Callable[[str], object] | None = None,
+    user_id: str | None = None,
 ) -> IdleCloseResult:
     """Close every conversation past its idle window.
 
@@ -170,6 +178,10 @@ def close_idle_conversations(
     ``corrections.pending_wait_seconds``), so a conversation is not closed while its last
     turn's correction calls are still running after the response. Injected for the same
     reason as ``is_busy``.
+
+    ``user_id``, when given, limits the sweep to that person's conversations. The chat
+    route's pre-turn sweep passes the speaker's, so the wait it adds is bounded by their own
+    idle conversations (normally one), never by everyone's (review finding 1).
 
     **The close is conditional on the snapshot** this sweep judged
     (``IdleCandidate.last_message_at``): a message that arrived since means the
@@ -192,7 +204,7 @@ def close_idle_conversations(
     now = now or datetime.now(timezone.utc)
     result = IdleCloseResult()
 
-    candidates = find_idle_conversations(now, exclude_conversation_id)
+    candidates = find_idle_conversations(now, exclude_conversation_id, user_id=user_id)
     result.examined = len(candidates)
     if exclude_conversation_id:
         result.skipped_active = 1

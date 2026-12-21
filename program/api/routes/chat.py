@@ -23,6 +23,19 @@ own limits.
 The cost is that a sweep can now overlap the next turn's writes. That is the
 write contention ``db.py``'s retry already handles and measures.
 
+Except the speaker's own idle conversations, which close before the turn
+-------------------------------------------------------------------------
+Review finding 1 (2026-12-20): with only the after-response sweep, the first
+message after a break retrieved before the previous conversation was closed, so
+that conversation's open trailing group (the whole of a short one) was in no
+chunk and could not be found. ``_sweep_own`` therefore closes and chunks **this
+person's** idle conversations, never the one being continued, before the turn
+starts. Limiting it to the speaker bounds the added wait to their own idle
+conversations, normally one: one or two embedding calls. It runs before the
+person's message is saved, so it is outside the in-flight grace window the
+paragraph above protects. Other people's idle conversations still close after
+the response, as before.
+
 Mid-conversation chunking runs there too
 ----------------------------------------
 ``chunking.checkpoint_conversation()`` is scheduled the same way, for the active
@@ -138,6 +151,32 @@ def _sweep(conversation_id: str) -> None:
         logger.warning("post-turn recovery-queue drain failed: %s", exc)
 
 
+def _sweep_own(actor: Actor, conversation_id: str | None) -> None:
+    """Close this person's idle conversations before the turn retrieves (review finding 1).
+
+    ``conversation_id`` is the one the request continues, if any; it is never closed here
+    (the turn resolves it next). Same guards as ``_sweep``: a conversation with a turn
+    running is left open, and a close waits for its pending correction calls. Failures are
+    logged, never raised: the turn still runs, and a conversation closed but not chunked
+    waits in the recovery queue that ``_sweep`` drains.
+    """
+    try:
+        result = idle.close_idle_conversations(
+            exclude_conversation_id=conversation_id,
+            is_busy=turn_locks.held,
+            wait_pending=lambda cid: correction_jobs.wait_for(cid, before="closing it"),
+            user_id=actor.user_id,
+        )
+        if result.closed:
+            logger.info(
+                "pre-turn sweep closed %d of the speaker's conversation(s), chunked %d",
+                result.closed,
+                result.chunked,
+            )
+    except Exception as exc:  # noqa: BLE001 - the turn must still run
+        logger.warning("pre-turn idle sweep failed: %s", exc)
+
+
 def _checkpoint(conversation_id: str) -> None:
     """Chunk whatever sealed during this turn, after the response has gone out.
 
@@ -168,6 +207,7 @@ def chat(
     actor: Actor = CurrentActor,
 ) -> ChatResponse:
     """One turn: the user's message in, the entity's answer out."""
+    _sweep_own(actor, payload.conversation_id)
     try:
         outcome = turn.handle_user_message(
             actor, payload.message, payload.conversation_id,
