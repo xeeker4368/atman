@@ -21,7 +21,8 @@ the user:
   fragments a conversation someone paused in the middle of.
 * **Last message from the user** — a turn may be running, or the process died
   after the user spoke. Both look identical, so both get
-  ``in_flight_grace_minutes`` (30), floored at 20.
+  ``in_flight_grace_minutes`` (41), which may not be set below
+  ``config.IN_FLIGHT_GRACE_FLOOR_MINUTES`` (35).
 
 The floor is the correctness constraint. A worst-case turn on this hardware runs
 into minutes — see ``config/defaults.toml`` for the measurements — and a window
@@ -36,9 +37,11 @@ No daemon, no timer. ``close_idle_conversations()`` is called by whoever is
 already doing work. Conversation state only changes when a message arrives, so a
 timer would mostly wake to find nothing changed.
 
-**Nothing calls this automatically today.** There is no chat endpoint yet; the
-per-request sweep arrives with task 2.2. Until then the callers are
-``scripts/close_idle_conversations.py`` and the tests.
+The callers: the chat route, which sweeps after its response (the conversation in hand
+excluded) and, before a turn, closes the speaker's own idle conversations (``user_id``);
+both pass ``is_busy=turn_locks.held``, so a conversation whose turn is running is left
+open. And ``scripts/close_idle_conversations.py``, the operator's manual path, which is
+refused while a server holds the store.
 """
 
 from __future__ import annotations
