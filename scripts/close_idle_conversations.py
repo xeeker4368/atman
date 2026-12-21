@@ -6,8 +6,14 @@
 Closing runs final chunking, which is what makes a conversation's trailing turns
 retrievable from outside it — chunking never indexes the open trailing group.
 
-**This is the only way an idle conversation closes today.** The per-request
-sweep arrives with task 2.2's chat route; until then nothing runs automatically.
+**The server closes idle conversations itself**, lazily, with no timer: the chat
+route closes the speaker's own idle conversations before a turn retrieves, and
+sweeps the rest after each response, then drains one conversation from the
+recovery queue (``program/api/routes/chat.py``; ``program/memory/idle.py``). Both
+leave a conversation whose turn is running open. So nothing closes while no one
+is chatting. This script is the operator's manual path for that case, and for
+``--drain`` and ``--passes``. It takes the store lock and refuses while a server
+holds the store.
 """
 
 from __future__ import annotations
