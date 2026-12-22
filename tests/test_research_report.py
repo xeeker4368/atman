@@ -208,7 +208,8 @@ def test_held_notes_from_earlier_nights_are_listed(store):
     text = render()
     assert f"Still held from earlier nights:\n  {old} (night of Saturday 19 December 2026)" in text
     assert done not in text
-    assert text.count(tonight) == 1   # tonight's note is in its run, not in the earlier list
+    earlier = text.split("Still held from earlier nights:\n", 1)[1]
+    assert f"stored: {tonight}," in text and tonight not in earlier   # in its run, not the list
 
 
 # --- Read-only, and never a prompt -----------------------------------------------------------
