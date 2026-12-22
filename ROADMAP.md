@@ -249,8 +249,8 @@ Open:
   the `research_note` kind, its label, and the note's header and source list
   (`tests/test_research_note.py`). **Piece 2 is merged** (`7d56d02`): the executor
   `run(topic, bounds, origin)` and `store(result)`, and the `research_runs` table, migration 16
-  (`tests/test_research_executor.py`, `tests/test_research_runs.py`). **Piece 3 is built** on
-  `cc/research-3` (`a455161`): `scripts.research report [DATE]`, read-only (`tests/test_research_report.py`).
+  (`tests/test_research_executor.py`, `tests/test_research_runs.py`). **Piece 3 is merged**
+  (`55d1cde`): `scripts.research report [DATE]`, read-only (`tests/test_research_report.py`).
   Nothing calls the executor yet: `scripts/research.py` has only `report`, and
   `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates` table. The intended path is a run Lyle starts,
   `python -m scripts.research run "TOPIC"` (piece 4).

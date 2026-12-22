@@ -23,7 +23,9 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   execution: Lyle chose go-live option A and approved the strings S1 to S15 on 2026-12-21
   (`docs/RESEARCH_DESIGN.md`'s status line; the rest of the design is proposed). Piece 1 of 6 is
   merged (`aad7f5a`); piece 2, the executor and `research_runs` (migration 16), is merged
-  (`7d56d02`); piece 3, the read-only report (`scripts.research report`), is built on `cc/research-3`.
+  (`7d56d02`); piece 3, the read-only report (`scripts.research report`), is merged (`55d1cde`). A fix
+  built on `cc/research-page-limit`: the executor renders each page at its own 15,000-character limit
+  (`Bounds.page_chars`), not chat's `web_fetch` cap.
   Not built: research pieces 4 to 6, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
@@ -36,7 +38,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,508 passed, 44 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, at `f61ba09` on `cc/research-3` (`changelog/2026-12-21-research-3.md`).
+- **Last full suite on record:** 3,530 passed, 44 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, at `d427dfa` on `cc/research-page-limit` (`changelog/2026-12-21-research-page-limit.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -187,7 +189,7 @@ go-live starts with fresh databases, with no reset tooling.
   The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
   decision and no code yet.
 - **Phase 5's research pieces**: bounded research execution (option A: pieces 1 to 6 of
-  `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 and 2 merged, piece 3 built on `cc/research-3`), the self-flag tool,
+  `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 to 3 merged; the page-limit fix built on `cc/research-page-limit`), the self-flag tool,
   the mining job, propose-vs-execute authorization, source trace collection, then the phase gate. Research
   branches go ahead while `cc/fix-memory-notice` stays parked and unmerged (Lyle, 2026-12-21; the design's
   status lines).
