@@ -6,6 +6,8 @@
     python -m scripts.research show RUN_OR_ARTIFACT_ID  # one run and its note (read-only)
     python -m scripts.research list-unindexed           # notes held for review (read-only)
     python -m scripts.research report [DATE]            # the night that began on DATE (read-only)
+    python -m scripts.research index ARTIFACT_ID        # a note Lyle has read, into memory
+    python -m scripts.research index --night DATE       # that night's held notes, date retyped
 
 Design of record: ``docs/RESEARCH_DESIGN.md`` R0, R1, R3, R5, R6, R13 b, R14; pieces 3 and 4.
 
@@ -19,7 +21,14 @@ A human is driving, so no ``allow_*`` flag is consulted (decision #4) and the fu
 ``mode=ro`` and no lock is taken, so they run beside a server.
 
 Everything printed here is for Lyle's terminal; none of it reaches the model. The run's model
-calls are the executor's own, unchanged. ``index`` is piece 5.
+calls are the executor's own, unchanged.
+
+**``index`` takes the store lock** too: it writes vectors, and a second process writing vectors
+breaks a running server's vector search (B23). It indexes a note only after Lyle has read it (R3),
+through ``indexing.index_existing`` (every chunk embedded first, the rows in one transaction, the
+vectors after). It refuses a note whose file or stored text no longer matches its record, so what
+enters memory is what was read. ``--night DATE`` lists the night's held notes with their verdicts
+and indexes them only after the date is typed again; it stops at the first failure.
 """
 
 from __future__ import annotations
@@ -37,7 +46,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from program import config  # noqa: E402
-from program.artifacts import kinds, research_note  # noqa: E402
+from program.artifacts import indexing, kinds, research_note  # noqa: E402
 from program.memory import db  # noqa: E402
 from program.ops import store_lock  # noqa: E402
 from program.research import executor, report  # noqa: E402
@@ -45,6 +54,9 @@ from program.research.executor import Bounds  # noqa: E402
 
 SERVER_LINE = ("A research run makes model calls that would queue ahead of chat turns. "
                "Stop the server, run this, then start it again.")
+INDEX_SERVER_LINE = ("Indexing writes vectors, and a running server's vector search cannot see "
+                     "vectors another process wrote. Stop the server, run this, then start it "
+                     "again.")
 
 #: One plain line per R5 stop code. ``{step}`` is the model call that stopped it.
 STOP_WORDS = {
@@ -68,7 +80,8 @@ What you can do with this note, from here:
   - Read it (above). The verdict is an aid to reading and is wrong in both directions;
     your reading is the control. It does not judge whether the web pages are right.
   - Check a claim against its page: each [Sn] is listed under the sources with its URL.
-  - It is stored and is not in memory. The command to index it is not built yet.
+  - Index it once you have read it:  python -m scripts.research index {artifact_id}
+    Until then it is stored and is not in memory.
   - Show it again:  python -m scripts.research show {run_id}
   - You cannot edit, delete or re-run it from this command."""
 
@@ -141,16 +154,21 @@ def _prepare(topic: str) -> int | None:
     except ValueError as exc:
         _err(f"refused: {exc}")
         return 2
+    return _take_store("run research", SERVER_LINE)
+
+
+def _take_store(action: str, server_line: str) -> int | None:
+    """A store that exists, held for this process, at the code's schema. Or an exit code."""
     working = db.working_path()
     if not working.exists():
         _err(f"no store at {working}; this command never creates one. "
              f"Start the server once to create it.")
         return 2
     try:
-        store_lock.hold_or_refuse("run research")
+        store_lock.hold_or_refuse(action)
     except store_lock.StoreInUse as exc:
         _err(str(exc))
-        _err(SERVER_LINE)
+        _err(server_line)
         return 1
     try:
         db.require_store_not_migrating()   # migrations run only at server startup
@@ -235,7 +253,7 @@ def cmd_run(topic: str) -> int:
     print(f"stored at: {stored.absolute_path}")
     print(f"artifact id: {stored.artifact_id}  (stored, NOT indexed)")
     print()
-    print(WHAT_YOU_CAN_DO.format(run_id=run_id))
+    print(WHAT_YOU_CAN_DO.format(run_id=run_id, artifact_id=stored.artifact_id))
     return 0
 
 
@@ -288,6 +306,127 @@ def cmd_show(ident: str) -> int:
         conn.close()
 
 
+# --- index: one note, or a night's notes -----------------------------------------------------
+
+def _note_refusal(conn, artifact_id: str) -> str | None:
+    """Why this id cannot be indexed, or ``None``. Read-only."""
+    row = conn.execute("SELECT * FROM artifacts WHERE id = ?", (artifact_id,)).fetchone()
+    if row is None:
+        return f"no research note has id {artifact_id}"
+    if row["artifact_type"] != research_note.ARTIFACT_TYPE:
+        return (f"{artifact_id} is a {row['artifact_type']!r}, not a research note; this "
+                f"command indexes research notes only")
+    run = conn.execute("SELECT status FROM research_runs WHERE artifact_id = ?",
+                       (artifact_id,)).fetchone()
+    if run is None or run["status"] != "stored":
+        return (f"the run of {artifact_id} is "
+                f"{run['status'] if run is not None else 'not recorded'}, not stored")
+    text = row["extracted_text"] or ""
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != row["sha256"]:
+        return (f"the stored text of {artifact_id} does not match its record (sha256 differs), "
+                f"so it is not what was stored")
+    path = kinds.root_for(research_note.ARTIFACT_TYPE) / row["storage_path"]
+    try:
+        on_disk = hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError as exc:
+        return f"the file of {artifact_id} cannot be read: {path} ({type(exc).__name__})"
+    if on_disk != row["sha256"]:
+        return (f"the file of {artifact_id} does not match its record (sha256 differs), so what "
+                f"`show` printed is not what would be indexed")
+    return None
+
+
+def _index_one(artifact_id: str) -> int:
+    """Index one note: 0 indexed or already indexed, 1 refused or failed, 130 interrupted."""
+    with db.connection() as conn:
+        refusal = _note_refusal(conn, artifact_id)
+        row = conn.execute("SELECT integrity_check FROM artifacts WHERE id = ?",
+                           (artifact_id,)).fetchone()
+    if refusal is not None:
+        _err(f"refused: {refusal}. Nothing was indexed.")
+        return 1
+    if db.get_artifact_chunks(artifact_id):
+        print(f"already indexed: {artifact_id}")
+        return 0
+    print(f"note {artifact_id}")
+    _print_verdict(json.loads(row["integrity_check"]) if row["integrity_check"] else None)
+    try:
+        count, _ = indexing.index_existing(artifact_id)
+    except KeyboardInterrupt:
+        state = ("its rows were committed; if vectors are missing, run "
+                 "python -m scripts.reconcile_vectors" if db.get_artifact_chunks(artifact_id)
+                 else "nothing was written for it")
+        _err(f"interrupted while indexing {artifact_id}: {state}.")
+        return 130
+    except indexing.AlreadyIndexed:
+        print(f"already indexed: {artifact_id}")
+        return 0
+    except indexing.IndexRefused as exc:
+        _err(f"refused: {exc}. Nothing was indexed.")
+        return 1
+    except Exception as exc:  # noqa: BLE001 - which half failed decides what to say
+        if db.get_artifact_chunks(artifact_id):
+            _err(f"indexed {artifact_id} in the database, but its vectors were not all written "
+                 f"({type(exc).__name__}). It can be found by keyword but not yet by meaning: "
+                 f"run python -m scripts.reconcile_vectors")
+        else:
+            _err(f"not indexed (no chunks were written; a retry is safe): "
+                 f"{type(exc).__name__}: {exc}")
+        return 1
+    print(f"indexed {artifact_id}: {count} chunk(s). It can now come up in memory, in anyone's "
+          f"conversation, labelled as a research note from web pages, not checked as true.")
+    return 0
+
+
+def cmd_index(artifact_id: str | None, night_text: str | None) -> int:
+    night = None
+    if night_text is not None:
+        try:
+            night = date.fromisoformat(night_text)
+        except ValueError:
+            _err(f"refused: {night_text!r} is not a date (YYYY-MM-DD)")
+            return 2
+    refused = _take_store("index a research note", INDEX_SERVER_LINE)
+    if refused is not None:
+        return refused
+    if night is None:
+        return _index_one(artifact_id)
+    tz = ZoneInfo(config.timezone())
+    with db.connection() as conn:
+        rows = [r for r in report.held_notes(conn)
+                if report.night_of(r["started_at"], tz) == night]
+    if not rows:
+        print(f"No held research notes from the night of {night.isoformat()}.")
+        return 0
+    print(f"Held research notes from the night of {night.isoformat()} (not in memory yet):")
+    for row in rows:
+        verdict = json.loads(row["integrity_check"]) if row["integrity_check"] else None
+        print(f"  {row['artifact_id']}  verdict {verdict['status'] if verdict else 'none recorded'}"
+              f"  {row['topic'][:60]}")
+    print(f"Indexing puts them into memory, where they can come up in anyone's conversation. "
+          f"Type the date again ({night.isoformat()}) to index these {len(rows)} note(s), or "
+          f"anything else to stop:")
+    try:
+        typed = input().strip()
+    except EOFError:
+        typed = ""
+    if typed != night.isoformat():
+        print("Nothing was indexed.")
+        return 1
+    done: list[str] = []
+    for position, row in enumerate(rows):
+        code = _index_one(row["artifact_id"])
+        if code != 0:
+            untried = [r["artifact_id"] for r in rows[position + 1:]]
+            _err(f"stopped at {row['artifact_id']}. Indexed before it: "
+                 f"{', '.join(done) if done else 'none'}. Not tried: "
+                 f"{', '.join(untried) if untried else 'none'}. A rerun skips what is indexed.")
+            return code
+        done.append(row["artifact_id"])
+    print(f"indexed {len(done)} of {len(rows)} note(s) from the night of {night.isoformat()}.")
+    return 0
+
+
 def cmd_list_unindexed() -> int:
     conn, refused = _open()
     if refused is not None:
@@ -310,6 +449,8 @@ def cmd_list_unindexed() -> int:
               f"night of {report.night_of(row['started_at'], tz).isoformat()}  "
               f"verdict {verdict['status'] if verdict else 'none recorded'}  "
               f"age {age.days}d {age.seconds // 3600}h  {row['topic'][:60]}")
+    print("Index one you have read:  python -m scripts.research index ARTIFACT_ID  "
+          "(a whole night: index --night DATE)")
     return 0
 
 
@@ -340,6 +481,11 @@ def main(argv: list[str] | None = None) -> int:
     show = commands.add_parser("show", help="one run and its note (read-only)")
     show.add_argument("id", help="a run id or a research note's artifact id")
     commands.add_parser("list-unindexed", help="research notes held for review (read-only)")
+    idx = commands.add_parser("index", help="index research notes you have read into memory")
+    which = idx.add_mutually_exclusive_group(required=True)
+    which.add_argument("artifact_id", nargs="?", help="one research note's artifact id")
+    which.add_argument("--night", metavar="DATE",
+                       help="every held note from the night that began on DATE (YYYY-MM-DD)")
     rep = commands.add_parser("report", help="print the research report for one night")
     rep.add_argument("date", nargs="?", help="the local date the night began, YYYY-MM-DD "
                                              "(default: last night)")
@@ -350,6 +496,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_show(args.id)
     if args.command == "list-unindexed":
         return cmd_list_unindexed()
+    if args.command == "index":
+        return cmd_index(args.artifact_id, args.night)
     if args.command == "report":
         return cmd_report(args.date)
     return 2   # unreachable: argparse requires a known command

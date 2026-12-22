@@ -173,13 +173,15 @@ def index_text(
 
 
 # ---------------------------------------------------------------------------
-# Indexing an artifact that is already stored (reflection journal, J7)
+# Indexing an artifact that is already stored (reflection journal J7, research note R3)
 # ---------------------------------------------------------------------------
 
-#: The only kind held back from memory until a person has read it. No other kind is
-#: indexed late, so none may be indexed through this path: a second use of it would be
-#: a new decision, not a reuse (`docs/REFLECTION_JOURNAL_DESIGN.md` J7).
-HELD_KINDS = frozenset({"reflection_journal"})
+#: The kinds held back from memory until a person has read them. No other kind is indexed
+#: late, so none may be indexed through this path. The journal was the first
+#: (`docs/REFLECTION_JOURNAL_DESIGN.md` J7); the research note is the second, by its own
+#: decision (`docs/RESEARCH_DESIGN.md` R3, piece 5): web-derived text enters memory only after
+#: Lyle has read it.
+HELD_KINDS = frozenset({"reflection_journal", "research_note"})
 
 
 class IndexRefused(Exception):
@@ -191,7 +193,8 @@ class AlreadyIndexed(IndexRefused):
 
 
 def index_existing(artifact_id: str) -> tuple[int, list[str]]:
-    """Index a stored journal entry into memory, after the operator has read it.
+    """Index a stored journal entry or research note into memory, after the operator has read
+    it.
 
     Reads the row and indexes its ``extracted_text`` under its kind's provenance, with
     :func:`index_text`'s atomicity (every chunk embedded first, all rows in one

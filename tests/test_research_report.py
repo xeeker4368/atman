@@ -116,7 +116,8 @@ def test_a_stored_run_shows_r14s_items(store):
     assert ("   the entity's summary: Summary: finer grinds extract faster [S1], though "
             "channeling matters too [S2].\n") in text
     assert "More detail" not in text
-    assert f"   stored: {artifact}, workspace/research/" in text and "(held for review)" in text
+    assert f"   stored: {artifact}, workspace/research/" in text
+    assert f"(held for review; index: python -m scripts.research index {artifact})\n" in text
     assert ("   bounds: searches 2 of 3, fetches 3 of 4, 360 s of 900 s, model calls 4 of 4; "
             "stopped by: none\n") in text
     assert "   refusals and failures:\n     fetch no_text: https://c.example/3\n" in text
@@ -126,7 +127,7 @@ def test_an_indexed_note_says_indexed(store):
     artifact = add_run("r1", at(21, 22), at(21, 22, 5))
     index(artifact)
     text = render()
-    assert "(indexed)" in text and "(held for review)" not in text
+    assert "(indexed)" in text and "held for review;" not in text and "index:" not in text
 
 
 def test_totals_are_r14s_list(store):
@@ -206,7 +207,8 @@ def test_held_notes_from_earlier_nights_are_listed(store):
     index(done)
     tonight = add_run("tonight", at(21, 23))
     text = render()
-    assert f"Still held from earlier nights:\n  {old} (night of Saturday 19 December 2026)" in text
+    assert (f"Still held from earlier nights:\n  {old} (night of Saturday 19 December 2026; "
+            f"index: python -m scripts.research index {old})") in text
     assert done not in text
     earlier = text.split("Still held from earlier nights:\n", 1)[1]
     assert f"stored: {tonight}," in text and tonight not in earlier   # in its run, not the list
@@ -293,4 +295,4 @@ def test_an_executor_run_appears_in_its_nights_report(world, monkeypatch):  # no
     assert f"1. {TOPIC}" in text and "status stored" in text
     assert "[S1] Result 1 — https://site1.example/page" in text
     assert "the entity's summary: Summary: the sources agree" in text
-    assert "model calls 4 of 4" in text and "(held for review)" in text
+    assert "model calls 4 of 4" in text and "(held for review; index: " in text

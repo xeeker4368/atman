@@ -43,8 +43,9 @@ def test_a_run_from_the_shell_is_started_by_the_operator_sentinel():
     assert OPERATOR["started_by"] == permissions.OPERATOR_ID
 
 
-def test_a_note_cannot_be_indexed_until_piece_5_holds_it_for_reading():
-    assert "research_note" not in indexing.HELD_KINDS
+def test_a_note_is_held_for_reading_and_indexed_late():
+    """Piece 5: a note is indexed only by ``index_existing``, after Lyle has read it (R3)."""
+    assert indexing.HELD_KINDS == {"reflection_journal", "research_note"}
 
 
 # --- the render label (S9) ----------------------------------------------------------------------

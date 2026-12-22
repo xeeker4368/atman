@@ -65,7 +65,8 @@ def test_a_run_prints_its_id_first_then_the_stored_note_unindexed(world, capsys)
     assert "bounds: searches 3 of 3, fetches 3 of 4" in out and "; stopped by: none" in out
     assert f"artifact id: {art['id']}  (stored, NOT indexed)" in out
     assert f"python -m scripts.research show {run_id}" in out
-    assert "scripts.research index" not in out   # no command that does not exist yet
+    assert (f"  - Index it once you have read it:  python -m scripts.research index {art['id']}\n"
+            f"    Until then it is stored and is not in memory.") in out
     with db.connection() as conn:
         assert conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == 0
 

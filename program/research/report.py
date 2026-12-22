@@ -18,7 +18,8 @@ named as R14 names them; the line at the top is R15's; the bounds read as R14's 
 (``searches 2 of 3, fetches 4 of 4, 412 s of 900 s, model calls 4 of 4``). Codes (a stop reason, a
 fetch outcome, a status) are printed as stored, not reworded. What R14 lists but cannot exist yet
 is left out rather than imitated: the candidate's reason and its approval (the queue, piece 6),
-the command to index (piece 5), the nightly limit (piece 9) and the stored report file (piece 10).
+the nightly limit (piece 9) and the stored report file (piece 10). The command to index a held
+note is given beside it (piece 5).
 
 **Shared with ``show`` and ``list-unindexed``** (piece 4): :func:`find_run`, :func:`render_run`,
 :func:`held_notes` and :func:`night_of` render one run, or the held notes, in the report's words.
@@ -39,6 +40,9 @@ from program.memory import db, research_runs
 
 #: A night runs from local noon on the date it began to local noon the next day.
 NIGHT_STARTS_AT = time(12, 0)
+
+#: The command R14 asks a held note's line to give (piece 5).
+INDEX_COMMAND = "python -m scripts.research index {id}"
 
 #: R15's line, said once at the top of every report.
 REASON_CAVEAT = "A stated reason is the model's explanation at the time, not a verified cause."
@@ -211,7 +215,8 @@ def render_run(run: Run, tz: ZoneInfo, label: str) -> list[str]:
     if run.artifact is not None:
         summary = _summary(run.artifact["extracted_text"])
         lines.append(f"   the entity's summary: {summary if summary else 'none'}")
-        state = "indexed" if run.chunks else "held for review"
+        state = ("indexed" if run.chunks else
+                 f"held for review; index: {INDEX_COMMAND.format(id=run.artifact['id'])}")
         lines.append(f"   stored: {run.artifact['id']}, workspace/research/"
                      f"{run.artifact['storage_path']} ({state})")
     lines.append(f"   bounds: {bounds_text(run)}")
@@ -263,7 +268,8 @@ def _held_from_earlier(conn: sqlite3.Connection, start: datetime, tz: ZoneInfo) 
         return []
     lines = ["Still held from earlier nights:"]
     for row in rows:
-        lines.append(f"  {row['artifact_id']} (night of {_day(night_of(row['started_at'], tz))})")
+        lines.append(f"  {row['artifact_id']} (night of {_day(night_of(row['started_at'], tz))}; "
+                     f"index: {INDEX_COMMAND.format(id=row['artifact_id'])})")
     return lines
 
 

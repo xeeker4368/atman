@@ -35,6 +35,7 @@ SCRIPTS = ROOT / "scripts"
 VECTOR_WRITING_SCRIPTS = {
     "close_idle_conversations.py": "final chunking embeds and upserts",
     "reconcile_vectors.py": "its whole job is writing vectors",
+    "research.py": "index embeds a research note (and run makes model calls)",
     "seed_dataset.py": "seeding chunks and embeds",
     "write_journal.py": "--index embeds the entry",
 }
