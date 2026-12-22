@@ -28,6 +28,7 @@ OPERATOR = {
     "moltbook.py": "Lyle's command for Moltbook drafts, the human control on posting",
     "note.py": "the operator's notes command, the only human control on notes",
     "reconcile_vectors.py": "repairs the real vector store",
+    "research.py": "Lyle's research command; `report` opens working.db read-only (mode=ro)",
     "set_password.py": "sets a real user's password",
     "write_journal.py": "the operator's journal command",
 }

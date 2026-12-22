@@ -25,6 +25,7 @@ unless the line says otherwise.
 | `moltbook.py` | Review Moltbook drafts, and approve or reject them. `approve` posts to Moltbook at once, which is an external effect. **REAL STORE.** |
 | `note.py` | The human control on notes: add, revise, retire, review and decide proposals, and run the note pass. **REAL STORE**; its `pass` command is **SERVER STOPPED**. |
 | `reconcile_vectors.py` | Re-embed chunks that have no vector, after a crash or a corrupt vector store (finding 22). Needs Ollama. **REAL STORE, SERVER STOPPED.** |
+| `research.py` | Lyle's research command. `report [DATE]` prints the research report for the night that began on DATE (default: last night), from the rows. **REAL STORE**, opened read-only (`mode=ro`), so it runs beside the server; no model or network call. `run`, `show` and `list-unindexed` come with piece 4, `index` with piece 5. |
 | `restore.py` | Restore a backup into a new, empty folder, `BACKUP_DIR TARGET_DIR`. It never opens the live store. |
 | `restore_check.py` | Check that a restored folder boots, on a temporary copy. Read-only toward the folder, and it refuses the configured live store. |
 | `seed_dataset.py` | Seed the small development corpus, into a scratch store (`~/anam-measurements/seed-dataset/`) by default. Needs Ollama. With `--real-store` it is **REAL STORE, SERVER STOPPED**. |
