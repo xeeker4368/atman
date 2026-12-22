@@ -180,6 +180,9 @@ def refusals_and_failures(run: Run) -> list[str]:
     for search in record.get("searches", []):
         if search.get("outcome") == "failed":
             found.append(f"search failed: {search['query']}")
+        if search.get("unusable"):
+            found.append(f"{search['unusable']} search result(s) dropped, no usable address "
+                         f"(from {', '.join(search['unusable_from'])}): {search['query']}")
     for fetch in record.get("fetches", []):
         if fetch.get("outcome") not in (None, "ok"):
             found.append(f"fetch {fetch['outcome']}: {fetch['url']}")

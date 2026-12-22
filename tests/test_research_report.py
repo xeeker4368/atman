@@ -159,6 +159,17 @@ def test_stops_failures_and_an_unavailable_gate_are_listed(store):
     assert "   sources used: none\n" in text
 
 
+def test_dropped_search_results_are_listed_with_the_engine_that_sent_them(store):
+    add_run("r1", at(21, 22), at(21, 22, 6), rec=record(searches=[
+        {"query": "q1", "source": "searxng", "results": 6, "outcome": "ok", "unusable": 2,
+         "unusable_from": ["startpage", "bing"]},
+        {"query": "q2", "source": "searxng", "results": 6, "outcome": "ok"}]))
+    text = render()
+    assert ("     2 search result(s) dropped, no usable address (from startpage, bing): q1\n"
+            in text)
+    assert text.count("no usable address") == 1
+
+
 def test_a_run_still_running_is_shown_with_its_status_only(store):
     add_run("r1", at(21, 22), status="running")
     text = render()

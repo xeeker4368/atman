@@ -417,17 +417,55 @@ def test_a_page_with_no_text_is_not_shown_and_is_recorded_as_no_text(world):
     assert "[Source S2: https://site3.example/page]" in write[1]["content"]
 
 
-def test_refused_is_only_a_url_rejected_before_any_request(world):
-    payload = {"results": results(2) + [{"title": "F", "url": "ftp://x.example/f", "score": 0}],
-               "unresponsive_engines": []}
-    world.web.payload = payload
-    world.model.replies["select"] = "3, 1"
-    world.web.pages = {"https://site1.example/page": web_fetch.UnsafeURLError("private")}
-    world.model.replies["write"] = "x [S1]"
+UNUSABLE = ["http:///go/v1/Aa-token", "https://a.example:99999/x", "https://a.example:abc/x",
+            "http://[bad/x", "ftp://x.example/f", "javascript:alert(1)", "//x.example/f", "", None]
+
+
+@pytest.mark.parametrize("url", UNUSABLE)
+def test_a_result_with_no_usable_address_never_reaches_the_model(world, url):
+    bad = {"title": "BAD-RESULT", "url": url, "content": "BAD-SNIPPET", "score": 99,
+           "engines": ["startpage"]}
+    world.web.payload = {"results": [bad, *results(3)], "unresponsive_engines": []}
+    world.model.replies["select"] = "1, 2, 3, 4"
     result = executor.run(TOPIC)
-    assert [f["outcome"] for f in result.record["fetches"]] == ["refused", "failed"]
-    assert world.web.fetched == ["https://site1.example/page"]
-    assert result.stop_reason == "no_page_fetched"
+    _, select, _ = world.model.of("select")[0]
+    listing = select[1]["content"]
+    assert "BAD-RESULT" not in listing and "BAD-SNIPPET" not in listing
+    assert "\n1. Result 1\n" in listing   # the good results are numbered from 1
+    assert world.web.fetched == [f"https://site{i}.example/page" for i in (1, 2, 3)]
+    assert result.status == "written" and result.record["selection"]["results_listed"] == 3
+    # Counted per search, with the engine that sent it; the URL itself is not kept.
+    assert [(s["results"], s["unusable"], s["unusable_from"]) for s in result.record["searches"]
+            ] == [(4, 1, ["startpage"])] * 3
+    assert "Aa-token" not in runs()[0]["record"]
+
+
+def test_every_result_unusable_stops_the_run_as_nothing_found(world):
+    world.web.payload = {"results": [{"title": "x", "url": "http:///go/v1/x", "score": 1}],
+                         "unresponsive_engines": []}
+    result = executor.run(TOPIC)
+    assert (result.status, result.stop_reason) == ("stopped", "nothing_found")
+    assert world.model.of("select") == [] and world.web.fetched == []
+    assert result.record["searches"][0]["unusable_from"] == ["searxng"]   # no engine named
+
+
+def test_a_good_search_records_nothing_about_dropped_results(world):
+    assert all("unusable" not in s for s in executor.run(TOPIC).record["searches"])
+
+
+def test_the_filter_asks_no_resolver_and_a_private_address_is_refused_at_the_fetch(
+        world, monkeypatch):
+    def no_resolver(*a, **k):
+        raise AssertionError("the filter resolved a host")
+    monkeypatch.setattr(web_fetch.socket, "getaddrinfo", no_resolver)
+    local = "http://127.0.0.1:8080/x"
+    world.web.payload = {"results": [{"title": "L", "url": local, "score": 99}, *results(1)],
+                         "unresponsive_engines": []}
+    world.web.pages = {local: web_fetch.UnsafeURLError("a loopback address")}
+    world.model.replies["select"] = "1, 2"
+    world.model.replies["write"] = "Summary: x [S1]"
+    result = executor.run(TOPIC)
+    assert [f["outcome"] for f in result.record["fetches"]] == ["failed", "ok"]
 
 
 # --- The gate cannot judge (decision 10) -----------------------------------------------------

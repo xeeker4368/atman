@@ -9,7 +9,8 @@ call passes ``tools=``:
 1. **plan** (model): the topic only, so no web text can choose a query (S1, S2);
 2. **search** (no model): at most ``max_queries`` queries through :func:`web_search.find`, the
    function chat's ``web_search`` renders, so the fallback rule is the one rule (decisions #38,
-   #39). Inside ``brave.turn_scope()``: the run takes Brave's per-turn cap on purpose;
+   #39). Inside ``brave.turn_scope()``: the run takes Brave's per-turn cap on purpose. A result
+   whose URL cannot be fetched (:func:`_fetchable`) is dropped before the model sees the list;
 3. **select** (model): the topic and the numbered results. **Only a number naming a listed
    result is fetched**, so a URL written inside a snippet can never be;
 4. **fetch** (no model): at most ``max_fetches`` pages through ``web_fetch.fetch`` (its SSRF
@@ -407,6 +408,18 @@ def _plan(state: _Run) -> list[str]:
     return queries
 
 
+def _fetchable(url: str) -> bool:
+    """Whether a result's URL is one ``web_fetch`` could ask for: http or https, a host, a usable
+    port. Shape only: no resolver and no request, so a private address is still refused at the
+    fetch. ``validate_url`` raises a bare ``ValueError`` for a bad port or a bad IPv6 host. It is
+    caught here and not changed there, because chat's model reads that error's type and text."""
+    try:
+        web_fetch.validate_url(url)
+    except (web_fetch.UnsafeURLError, ValueError):
+        return False
+    return True
+
+
 def _search(state: _Run, queries: list[str]) -> list[dict[str, Any]]:
     listed: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -422,11 +435,17 @@ def _search(state: _Run, queries: list[str]) -> list[dict[str, Any]]:
                 ran += 1
                 entry.update(source=found.source, results=len(found.results),
                              outcome="ok" if found.results else "empty")
+                unusable = []
                 for item in found.results:
                     url = (item.get("url") or "").strip()
-                    if url and url not in seen:
+                    if not _fetchable(url):
+                        unusable.append(item)
+                    elif url not in seen:
                         seen.add(url)
                         listed.append(item)
+                if unusable:   # which engine sent them, never the URL itself
+                    entry.update(unusable=len(unusable),
+                                 unusable_from=web_search._answered(unusable) or [found.source])
             else:
                 entry["outcome"] = "failed"
             state.record["searches"].append(entry)
@@ -474,12 +493,6 @@ def _fetch(state: _Run, chosen: list[dict[str, Any]]) -> list[tuple[dict[str, An
         state.check_clock()
         url = (item.get("url") or "").strip()
         entry: dict[str, Any] = {"url": url, "chars": 0}
-        try:
-            web_fetch.validate_url(url)
-        except web_fetch.UnsafeURLError:
-            entry["outcome"] = "refused"
-            state.record["fetches"].append(entry)
-            continue
         result = _REGISTRY.dispatch("research_fetch", {"url": url})
         state.used["fetches"] += 1
         if result.outcome is ToolOutcome.OK:
