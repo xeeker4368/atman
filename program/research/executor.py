@@ -14,7 +14,9 @@ call passes ``tools=``:
 3. **select** (model): the topic and the numbered results. **Only a number naming a listed
    result is fetched**, so a URL written inside a snippet can never be;
 4. **fetch** (no model): at most ``max_fetches`` pages through ``web_fetch.fetch`` (its SSRF
-   guard, caps and timeouts unchanged);
+   guard and time budget unchanged). A PDF's text is read with ``extract.extract_pdf``, uploads'
+   own extractor, under research's own download cap (``Bounds.pdf_bytes``); chat's ``web_fetch``
+   still only describes a PDF;
 5. **write** (model): soul.md and operational.md through ``prompt.build_system_prompt`` with the
    S10 and S6 block; the pages framed (S4, S5). Pages are dropped, last first, until the prompt
    fits the window; the drop is recorded;
@@ -47,7 +49,7 @@ from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
 from program import config
-from program.artifacts import research_note
+from program.artifacts import extract, research_note
 from program.engine import history, loop, ollama, prompt
 from program.integrity import gate
 from program.memory import db, research_runs
@@ -91,6 +93,10 @@ class Bounds:
     #: ``changelog/2026-12-21-research-page-limit.md``); a page past it carries
     #: ``render_page``'s own truncation line.
     page_chars: int = 15_000
+    #: The largest PDF downloaded, the ceiling an upload has (``ingestion.max_upload_bytes``). A
+    #: PDF's index is at its end, so one cut short gives no text: past this it is recorded as
+    #: ``too_large``, never read in part. Other pages keep ``web_fetch.max_download_bytes``.
+    pdf_bytes: int = 10_000_000
 
     def __post_init__(self) -> None:
         if self.max_queries < 1 or self.max_fetches < 1:
@@ -101,12 +107,14 @@ class Bounds:
             raise ValueError("a run needs a positive wall clock")
         if self.page_chars < 1:
             raise ValueError("a run needs a positive page limit")
+        if self.pdf_bytes < 1:
+            raise ValueError("a run needs a positive PDF size limit")
 
     def to_dict(self) -> dict[str, Any]:
         return {"max_queries": self.max_queries, "max_fetches": self.max_fetches,
                 "max_model_calls": self.max_model_calls,
                 "wall_clock_seconds": self.wall_clock_seconds,
-                "page_chars": self.page_chars,
+                "page_chars": self.page_chars, "pdf_bytes": self.pdf_bytes,
                 "max_brave_calls": config.brave_max_per_turn()}
 
 
@@ -175,8 +183,13 @@ def _search_handler(query: str) -> web_search.Found:
 @dataclass(frozen=True)
 class _Fetched:
     page: web_fetch.FetchedPage
-    #: Characters of readable text extracted (0 for a PDF, an image, an empty page).
+    #: Characters of readable text extracted (0 for an image, an empty page, an unread PDF). For
+    #: a PDF, the characters of the pages read, which stop once ``page_chars`` is passed.
     text_chars: int
+    #: A PDF's text; ``None`` for any other page.
+    pdf_text: str | None = None
+    #: Why a PDF gave no text: ``too_large`` or ``extract.Extraction.reason``.
+    pdf_reason: str | None = None
 
 
 def _text_chars(page: web_fetch.FetchedPage) -> int:
@@ -188,22 +201,41 @@ def _text_chars(page: web_fetch.FetchedPage) -> int:
     return 0
 
 
-def _fetch_handler(url: str) -> _Fetched:
-    page = web_fetch.fetch(url)
-    return _Fetched(page, _text_chars(page))
+def _is_pdf(page: web_fetch.FetchedPage) -> bool:
+    """By its bytes, as an upload is judged, or by its declared type (a cut or damaged one)."""
+    return page.body.startswith(b"%PDF-") or web_fetch._is_pdf_type(page.content_type)
+
+
+def _fetch_handler(url: str, page_chars: int, pdf_bytes: int) -> _Fetched:
+    page = web_fetch.fetch(url, pdf_max_bytes=pdf_bytes)
+    if not _is_pdf(page):
+        return _Fetched(page, _text_chars(page))
+    if page.truncated_download:
+        return _Fetched(page, 0, "", "too_large")
+    found = extract.extract_pdf(page.body, max_chars=page_chars)
+    text = found.text.strip()
+    return _Fetched(page, len(text), text, found.reason)
 
 
 _INTERNAL = "Internal to the research executor. Never offered to a model."
 _QUERY_SCHEMA = {"type": "object", "properties": {"query": {"type": "string"}},
                  "required": ["query"]}
-_URL_SCHEMA = {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}
+_FETCH_SCHEMA = {"type": "object",
+                 "properties": {"url": {"type": "string"}, "page_chars": {"type": "integer"},
+                                "pdf_bytes": {"type": "integer"}},
+                 "required": ["url", "page_chars", "pdf_bytes"]}
+#: Reading a PDF happens after the download, inside the same dispatch. DERIVED: 20 s for the
+#: download (``web_fetch.total_timeout_seconds``) and 15 s for pypdf on 10 MB (0.66 MB/s, the
+#: measurement beside ``ingestion.max_upload_bytes``) is 35 s; chat's tool allows 25.
+PDF_EXTRACTION_SECONDS = 10.0
 
 RESEARCH_SEARCH = Tool(name="research_search", description=_INTERNAL, parameters=_QUERY_SCHEMA,
                        handler=_search_handler,
                        timeout_seconds=web_search.WEB_SEARCH.timeout_seconds)
-RESEARCH_FETCH = Tool(name="research_fetch", description=_INTERNAL, parameters=_URL_SCHEMA,
+RESEARCH_FETCH = Tool(name="research_fetch", description=_INTERNAL, parameters=_FETCH_SCHEMA,
                       handler=_fetch_handler,
-                      timeout_seconds=web_fetch.WEB_FETCH.timeout_seconds)
+                      timeout_seconds=(web_fetch.WEB_FETCH.timeout_seconds
+                                       + PDF_EXTRACTION_SECONDS))
 _REGISTRY = ToolRegistry([RESEARCH_SEARCH, RESEARCH_FETCH])
 
 
@@ -493,15 +525,22 @@ def _fetch(state: _Run, chosen: list[dict[str, Any]]) -> list[tuple[dict[str, An
         state.check_clock()
         url = (item.get("url") or "").strip()
         entry: dict[str, Any] = {"url": url, "chars": 0}
-        result = _REGISTRY.dispatch("research_fetch", {"url": url})
+        result = _REGISTRY.dispatch("research_fetch", {
+            "url": url, "page_chars": state.bounds.page_chars,
+            "pdf_bytes": state.bounds.pdf_bytes})
         state.used["fetches"] += 1
         if result.outcome is ToolOutcome.OK:
             fetched: _Fetched = result.value
             entry.update(final_url=fetched.page.final_url, chars=fetched.text_chars,
                          outcome="ok" if fetched.text_chars else "no_text")
+            if fetched.pdf_text is not None:
+                entry["kind"] = "pdf"
+                if fetched.pdf_reason:
+                    entry["reason"] = fetched.pdf_reason
             if fetched.text_chars:
                 pages.append((item, web_fetch.render_page(fetched.page,
-                                                          limit=state.bounds.page_chars)))
+                                                          limit=state.bounds.page_chars,
+                                                          extracted=fetched.pdf_text)))
         elif result.outcome is ToolOutcome.TIMEOUT:
             entry["outcome"] = "timeout"
         else:

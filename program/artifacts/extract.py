@@ -67,6 +67,8 @@ class Extraction:
     text: str = ""
     note: str | None = None
     truncated: bool = False
+    #: Why a PDF gave no text, as a code: ``encrypted``, ``no_text_layer`` or ``unreadable``.
+    reason: str | None = None
 
 
 def detect_content_type(data: bytes, filename: str) -> str:
@@ -126,8 +128,26 @@ def _clip(text: str) -> tuple[str, bool]:
     return text[:limit], True
 
 
-def extract_pdf(data: bytes) -> Extraction:
-    """Text out of a PDF, or an honest account of why there is none."""
+def _page_texts(reader, max_chars: int | None) -> str:
+    """The pages' text, joined; with ``max_chars``, no page after the one that passes it."""
+    texts, length = [], 0
+    for page in reader.pages:
+        text = page.extract_text() or ""
+        texts.append(text)
+        length += len(text.strip())
+        if max_chars is not None and length > max_chars:
+            break
+    return "\n\n".join(texts)
+
+
+def extract_pdf(data: bytes, max_chars: int | None = None) -> Extraction:
+    """Text out of a PDF, or an honest account of why there is none.
+
+    ``max_chars`` stops reading at the first page that takes the text **past** it, for a caller
+    that will show only that much (the research fetch); the text is not cut here, so the caller
+    can tell there was more. Omitted, as uploads do, every page is read.
+    """
+    encrypted = False
     try:
         from pypdf import PdfReader
     except ImportError as exc:  # pragma: no cover - dependency is declared
@@ -138,7 +158,8 @@ def extract_pdf(data: bytes) -> Extraction:
 
     try:
         reader = PdfReader(io.BytesIO(data))
-        if reader.is_encrypted:
+        encrypted = reader.is_encrypted
+        if encrypted:
             # An empty-password decrypt covers the common "protected but not
             # really" case; anything else stays unread rather than guessed at.
             try:
@@ -147,14 +168,17 @@ def extract_pdf(data: bytes) -> Extraction:
                 return Extraction(
                     status=ExtractionStatus.METADATA_ONLY,
                     note="the PDF is encrypted and could not be opened.",
+                    reason="encrypted",
                 )
         pages = len(reader.pages)
-        text = "\n\n".join((page.extract_text() or "") for page in reader.pages)
+        text = _page_texts(reader, max_chars)
     except Exception as exc:  # noqa: BLE001 - a broken file is not a crash
-        logger.warning("PDF extraction failed: %s: %s", type(exc).__name__, exc)
+        # The type only: pypdf's message can quote the file, and research logs no page text.
+        logger.warning("PDF extraction failed: %s", type(exc).__name__)
         return Extraction(
             status=ExtractionStatus.FAILED,
             note=f"the PDF could not be read: {type(exc).__name__}: {exc}",
+            reason="encrypted" if encrypted else "unreadable",
         )
 
     if not text.strip():
@@ -165,6 +189,7 @@ def extract_pdf(data: bytes) -> Extraction:
                 f"likely a scan. Reading it would need OCR, which this build "
                 f"does not do."
             ),
+            reason="no_text_layer",
         )
 
     clipped, truncated = _clip(text)

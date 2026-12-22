@@ -433,7 +433,8 @@ class FetchedPage:
     peer: str | None = None
 
 
-def render_page(page: FetchedPage, limit: int | None = None) -> str:
+def render_page(page: FetchedPage, limit: int | None = None,
+                extracted: str | None = None) -> str:
     """A fetched page as the text the model reads.
 
     Content type decides the treatment, and the unhandled types say what they
@@ -444,7 +445,9 @@ def render_page(page: FetchedPage, limit: int | None = None) -> str:
     * PDF — **metadata only.** Extracting PDF text is decision #11's, and it
       belongs to the file-ingestion task, which owns that dependency. Claiming
       to have read a PDF here and returning nothing would be worse than saying
-      plainly that this tool does not read them.
+      plainly that this tool does not read them. The research executor reads
+      a PDF itself and passes the text as ``extracted``, which is then the
+      body, under the same header and truncation line. Chat never passes it.
     * images, audio, video, anything else — metadata only.
 
     **The body's budget is what is left after the header, measured — not a fixed
@@ -467,7 +470,10 @@ def render_page(page: FetchedPage, limit: int | None = None) -> str:
         header.append(f"(redirected from {page.url} via {len(page.hops)} hop(s))")
 
     title: str | None = None
-    if mime in _HTML_TYPES:
+    if extracted is not None:
+        body = extracted.strip()
+        kind = None
+    elif mime in _HTML_TYPES:
         body, title = extract_text(page.body.decode("utf-8", errors="replace"))
         kind = None
     elif mime.startswith("text/") or mime in _PLAIN_TYPES:
@@ -532,6 +538,10 @@ def render_page(page: FetchedPage, limit: int | None = None) -> str:
 # ---------------------------------------------------------------------------
 # The fetch
 # ---------------------------------------------------------------------------
+
+def _is_pdf_type(content_type: str) -> bool:
+    return (content_type or "").split(";")[0].strip().lower() == "application/pdf"
+
 
 
 def _live_socket(response: requests.Response) -> Any:
@@ -618,8 +628,13 @@ def _read_capped(
     return b"".join(chunks), False
 
 
-def fetch(url: str) -> FetchedPage:
-    """Fetch one URL, validating every hop. Raises on anything unsafe."""
+def fetch(url: str, pdf_max_bytes: int | None = None) -> FetchedPage:
+    """Fetch one URL, validating every hop. Raises on anything unsafe.
+
+    ``pdf_max_bytes`` replaces ``web_fetch.max_download_bytes`` for a response declared
+    ``application/pdf``: a PDF cut short cannot be read at all. Research passes it; chat never
+    does. The time budget and every check are the same either way.
+    """
     total_timeout = config.web_fetch_total_timeout_seconds()
     max_redirects = config.web_fetch_max_redirects()
     max_bytes = config.web_fetch_max_download_bytes()
@@ -693,14 +708,18 @@ def fetch(url: str) -> FetchedPage:
                         f"{target.url} returned HTTP {response.status_code}."
                     )
 
+                declared = response.headers.get("Content-Type", "")
+                cap = max_bytes
+                if pdf_max_bytes is not None and _is_pdf_type(declared):
+                    cap = pdf_max_bytes
                 body, truncated = _read_capped(
-                    response, max_bytes, deadline - time.monotonic()
+                    response, cap, deadline - time.monotonic()
                 )
                 return FetchedPage(
                     url=url,
                     final_url=target.url,
                     status_code=response.status_code,
-                    content_type=response.headers.get("Content-Type", ""),
+                    content_type=declared,
                     body=body,
                     hops=hops,
                     truncated_download=truncated,

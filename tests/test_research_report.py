@@ -170,6 +170,13 @@ def test_dropped_search_results_are_listed_with_the_engine_that_sent_them(store)
     assert text.count("no usable address") == 1
 
 
+def test_an_unread_pdf_is_listed_with_its_reason(store):
+    add_run("r1", at(21, 22), at(21, 22, 6), rec=record(fetches=[
+        {"url": "https://a.example/x.pdf", "outcome": "no_text", "chars": 0, "kind": "pdf",
+         "reason": "too_large"}]))
+    assert "     fetch no_text (PDF: too_large): https://a.example/x.pdf\n" in render()
+
+
 def test_a_run_still_running_is_shown_with_its_status_only(store):
     add_run("r1", at(21, 22), status="running")
     text = render()

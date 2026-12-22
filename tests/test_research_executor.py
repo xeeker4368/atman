@@ -106,6 +106,7 @@ class Web:
         self.payload = {"results": results(), "unresponsive_engines": []}
         self.searched: list[str] = []
         self.fetched: list[str] = []
+        self.pdf_caps: list[int | None] = []
         self.pages: dict[str, object] = {}
         self.search_error: Exception | None = None
 
@@ -115,8 +116,9 @@ class Web:
             raise self.search_error
         return json.loads(json.dumps(self.payload))
 
-    def fetch(self, url):
+    def fetch(self, url, pdf_max_bytes=None):
         self.fetched.append(url)
+        self.pdf_caps.append(pdf_max_bytes)
         answer = self.pages.get(url)
         if isinstance(answer, BaseException):
             raise answer
@@ -589,7 +591,8 @@ def test_the_internal_tools_are_never_offered_to_a_model():
     for name in ("research_search", "research_fetch"):
         assert not offered.has(name)
     assert executor.RESEARCH_SEARCH.timeout_seconds == web_search.WEB_SEARCH.timeout_seconds
-    assert executor.RESEARCH_FETCH.timeout_seconds == web_fetch.WEB_FETCH.timeout_seconds
+    assert executor.RESEARCH_FETCH.timeout_seconds == (
+        web_fetch.WEB_FETCH.timeout_seconds + executor.PDF_EXTRACTION_SECONDS)
 
 
 def test_store_bytes_inserts_the_same_columns_as_db_insert_artifact():

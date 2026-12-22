@@ -185,7 +185,8 @@ def refusals_and_failures(run: Run) -> list[str]:
                          f"(from {', '.join(search['unusable_from'])}): {search['query']}")
     for fetch in record.get("fetches", []):
         if fetch.get("outcome") not in (None, "ok"):
-            found.append(f"fetch {fetch['outcome']}: {fetch['url']}")
+            why = f" (PDF: {fetch['reason']})" if fetch.get("reason") else ""
+            found.append(f"fetch {fetch['outcome']}{why}: {fetch['url']}")
     check = record.get("check") or {}
     if check.get("status") == "unavailable":
         found.append(f"gate verdict: unavailable ({check.get('error_type')})")
