@@ -383,6 +383,25 @@ def test_a_memory_search_returning_a_note_counts_for_the_calls_after_it(monkeypa
     assert [marker in s for s in seen] == [False, True, True]
 
 
+def test_a_memory_search_returning_an_upload_counts_for_the_calls_after_it(monkeypatch):
+    """The search half of finding 4: an upload returned by memory_search marks the turn, as a
+    research note does, for the calls after the search."""
+    from program.engine import prompt
+    from program.memory.retrieval import RetrievalResult, RetrievedChunk
+    seen = []
+    rendered = prompt.render_retrieved(RetrievalResult(query="q", results=[RetrievedChunk(
+        chunk_id="u1", text="The shed is violet.", source_type="file", uploader_name="Jodie",
+        filename="shed-plan.txt", created_at="2026-12-21T10:00:00+00:00")]))
+    search = Tool(name="memory_search", description="TEST-ONLY.", handler=lambda: rendered,
+                  parameters={"type": "object", "properties": {}})
+    _script(monkeypatch, [["poster", "memory_search", "poster"], ["poster"]])
+    loop.run_turn([{"role": "user", "content": "go"}],
+                  registry=ToolRegistry([search, _poster(seen)]), soul_text="TEST SOUL")
+    marker = registry.RETRIEVED_UPLOAD
+    assert [marker in s for s in seen] == [False, True, True]
+    assert all(registry.RETRIEVED_RESEARCH_NOTE not in s for s in seen)
+
+
 def test_no_note_in_the_turn_means_no_marker(monkeypatch):
     seen = []
     _script(monkeypatch, [["poster"]])

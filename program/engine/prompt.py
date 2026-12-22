@@ -572,19 +572,6 @@ _SOURCE_LABELS = {
 }
 
 
-def record_opening_pattern(source_types: Iterable[str]) -> re.Pattern[str]:
-    """The opening line :func:`_render_chunk` gives a record whose origin is one of these kinds'
-    labels (``[record N · <label>, <when>]``), matched at the start of a line.
-
-    For code that reads rendered records back: the trace view hides the entity's own writing by
-    it, and the loop counts a retrieved research note by it (decision #61 widened). Built from
-    :data:`_SOURCE_LABELS` itself, so a label and its pattern cannot drift. A line of stored text
-    shaped like an opening line is indented by :func:`_hold` (the frame-like rule), so it does
-    not match: the anchor is the start of the line."""
-    labels = "|".join(re.escape(_SOURCE_LABELS[t]) for t in source_types)
-    return re.compile(r"^\[[^\]\n]* · (?:" + labels + r"), ", re.MULTILINE)
-
-
 def _local(stamp: str | None) -> datetime | None:
     """A stored timestamp (UTC ISO-8601) in the household's timezone, or None."""
     if not stamp:
@@ -724,6 +711,34 @@ _UPLOAD_ORIGINS = {
         "the model's description of an image uploaded by {person} as \"{filename}\""
     ),
 }
+
+
+#: The markers :func:`_render_chunk` is given: ``record N``, ``record N, continued M`` and
+#: ``attached record N`` (:data:`ATTACHED_MARKER`). A line of stored text that begins with any
+#: of them is held by :data:`_FRAME_LIKE`, so stored text cannot produce one at a line's start.
+_MARKER_PATTERN = r"(?:attached )?record \d+(?:, continued \d+)?"
+
+
+def record_opening_pattern(source_types: Iterable[str]) -> re.Pattern[str]:
+    """The opening line :func:`_render_chunk` gives a record whose origin is one of these kinds
+    (``[<marker> · <origin>, <when>]``), matched at the start of a line.
+
+    The origin is the kind's label (:data:`_SOURCE_LABELS`) or, for an upload, its full form
+    (:data:`_UPLOAD_ORIGINS`, the person and filename matched as any text on the line); built
+    from those tables, so a label and its pattern cannot drift. For code that reads rendered
+    records back: the trace view hides the entity's own writing by it, and the loop counts a
+    research note or an upload returned by ``memory_search`` by it (decision #61 widened). The
+    pattern names the markers exactly, and every line beginning with one in stored text is
+    indented by :func:`_hold`, so a forged opening line does not match."""
+    origins = []
+    for source_type in source_types:
+        origins.append(re.escape(_SOURCE_LABELS[source_type]))
+        template = _UPLOAD_ORIGINS.get(source_type)
+        if template:
+            origins.append(re.escape(template).replace(r"\{person\}", r"[^\n]*")
+                           .replace(r"\{filename\}", r"[^\n]*"))
+    return re.compile(r"^\[" + _MARKER_PATTERN + r" · (?:" + "|".join(origins) + r"), ",
+                      re.MULTILINE)
 
 
 def _origin(chunk: RetrievedChunk) -> str:

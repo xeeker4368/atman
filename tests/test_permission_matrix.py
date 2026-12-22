@@ -752,6 +752,52 @@ def test_an_uploaded_files_text_in_the_turn_stops_an_immediate_post(
     assert marker in json.loads(row["detail"])["tools_read"]
 
 
+@pytest.mark.parametrize("name, data, kind, query", [
+    (FILE_NAME, FILE_TEXT.encode(), "text/plain", "shed painted colour"),
+    (IMAGE_NAME, None, "image/png", "red rectangle"),
+])
+def test_an_upload_returned_by_memory_search_stops_a_later_post(
+        client, model, store, posting_without_approval, monkeypatch, name, data, kind, query):
+    """The search half of finding 4: the turn's own retrieval holds nothing, the real
+    memory_search returns Jodie's upload, and the post after it in the same message is refused
+    in the upload's words. Only the turn's retrieval is stubbed (to nothing)."""
+    from program.engine import turn
+    from tests.test_upload_images import png_bytes as _png
+    upload = client.post("/api/upload", files={"file": (name, data or _png(), kind)},
+                         headers=bearer(login(client, "Jodie")))
+    assert upload.status_code == 200, upload.text
+    monkeypatch.setattr(turn, "_retrieve", lambda _query: None)
+    model.tool_calls = [
+        {"function": {"name": "memory_search", "arguments": {"query": query}}},
+        {"function": {"name": "moltbook_post", "arguments": dict(POST)}}]
+    response = client.post("/api/chat", json={"message": "Anything to share today?"},
+                           headers=bearer(login(client, "Lyle")))
+    assert response.status_code == 200, response.text
+    told = [m["content"] for m in model.main[1] if m.get("role") == "tool"]
+    assert f'uploaded by Jodie as "{name}"' in told[0], "precondition: the search found it"
+    assert told[1] == texts.REFUSED_AFTER_UPLOAD, told
+    assert _PostTransport.sent == [], "the post was sent"
+    with db.connection() as conn:
+        [row] = conn.execute("SELECT decision, detail FROM approval_log "
+                             "WHERE capability = 'moltbook.post'").fetchall()
+    assert row["decision"] == "refused_after_untrusted_read"
+    assert json.loads(row["detail"])["tools_read"] == [registry.RETRIEVED_UPLOAD]
+
+
+def test_a_memory_search_that_finds_no_upload_leaves_the_post_alone(
+        client, model, store, posting_without_approval, monkeypatch):
+    """The control: the same turn, the search finds nothing, and the post is sent."""
+    from program.engine import turn
+    monkeypatch.setattr(turn, "_retrieve", lambda _query: None)
+    model.tool_calls = [
+        {"function": {"name": "memory_search", "arguments": {"query": "shed painted colour"}}},
+        {"function": {"name": "moltbook_post", "arguments": dict(POST)}}]
+    response = client.post("/api/chat", json={"message": "Anything to share today?"},
+                           headers=bearer(login(client, "Lyle")))
+    assert response.status_code == 200, response.text
+    assert len(_PostTransport.sent) == 1, "the post was not sent"
+
+
 def test_without_an_upload_in_the_turn_the_same_post_is_sent(
         client, model, store, posting_without_approval):
     """The control for finding 4's test: the same turn with no upload anywhere posts."""
