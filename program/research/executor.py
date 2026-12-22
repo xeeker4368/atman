@@ -1,0 +1,525 @@
+"""The research executor: ``run(topic, bounds, origin)`` and ``store(result)``. Research piece 2.
+
+Design of record: ``docs/RESEARCH_DESIGN.md`` R1, R2, R4, R5, R6, R13 b; the plan and its
+decisions, reviewed 2026-12-21. Tier 3: it reads the web.
+
+**A fixed pipeline in code, not the agent loop** (R2). The model never holds a tool, and no model
+call passes ``tools=``:
+
+1. **plan** (model): the topic only, so no web text can choose a query (S1, S2);
+2. **search** (no model): at most ``max_queries`` queries through :func:`web_search.find`, the
+   function chat's ``web_search`` renders, so the fallback rule is the one rule (decisions #38,
+   #39). Inside ``brave.turn_scope()``: the run takes Brave's per-turn cap on purpose;
+3. **select** (model): the topic and the numbered results. **Only a number naming a listed
+   result is fetched**, so a URL written inside a snippet can never be;
+4. **fetch** (no model): at most ``max_fetches`` pages through ``web_fetch.fetch`` (its SSRF
+   guard, caps and timeouts unchanged);
+5. **write** (model): soul.md and operational.md through ``prompt.build_system_prompt`` with the
+   S10 and S6 block; the pages framed (S4, S5). Pages are dropped, last first, until the prompt
+   fits the window; the drop is recorded;
+6. **check** (model): ``gate.check_identity``, flag-only, as the journal does (J8).
+
+**Search and fetch are dispatched** through a module-private ``ToolRegistry`` that is never
+offered to a model, so dispatch's thread timeout and its never-raises contract hold (R2).
+
+**What it does not do** (R13 b): print, take the store lock, check a flag, or index. Those belong
+to the caller. **What it stores**: a ``research_runs`` row for every run, from before the first
+external call (``begin``) to its one outcome (``finish``). Never page text, never a snippet, never
+the note's text: the note is stored only by :func:`store`, in its ``artifacts`` row.
+
+**When the gate cannot judge** (decision 10, the journal's way): ``check_identity`` never raises
+for a classifier failure. It returns a verdict whose status is ``unavailable``. The note is still
+written and stored unchanged; ``artifacts.integrity_check`` holds that verdict's JSON (unchecked,
+never clean); the run record's ``check`` says ``unavailable`` with the error's type name only.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import time
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable
+from zoneinfo import ZoneInfo
+
+from program import config
+from program.artifacts import research_note
+from program.engine import history, loop, ollama, prompt
+from program.integrity import gate
+from program.memory import db, research_runs
+from program.research import texts
+from program.settings import permissions
+from program.tools import brave, web_fetch, web_search
+from program.tools.registry import Tool, ToolOutcome, ToolRegistry
+
+logger = logging.getLogger(__name__)
+
+#: The prompt texts' revision, stored in the run record as the journal stores its own.
+PROMPT_REVISION = "research-v1"
+
+#: A plan line longer than this is not a search query; it is dropped and counted.
+QUERY_MAX_CHARS = 200
+
+_LIST_MARKER = re.compile(r"^(?:[-*•]+|\d+[.)])\s*")
+_CITATION = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
+
+
+# --- What a caller passes ----------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Bounds:
+    """The run's bounds (R2). Every default is a PLACEHOLDER until piece 11 measures it.
+
+    ``PAGE_CHARS`` is ``web_fetch``'s own cap, unchanged; the write budget is
+    ``history.plan_budget``; Brave's cap is ``search.brave_max_per_turn`` through
+    ``brave.turn_scope()`` (decision 9). None of those is a field.
+    """
+
+    max_queries: int = 3
+    max_fetches: int = 4
+    #: plan, select, write, check: the pipeline makes exactly four, with no retries.
+    max_model_calls: int = 4
+    wall_clock_seconds: float = 900.0
+
+    def __post_init__(self) -> None:
+        if self.max_queries < 1 or self.max_fetches < 1:
+            raise ValueError("a run needs at least one query and one fetch")
+        if self.max_model_calls < 4:
+            raise ValueError("the pipeline makes four model calls (plan, select, write, check)")
+        if self.wall_clock_seconds <= 0:
+            raise ValueError("a run needs a positive wall clock")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"max_queries": self.max_queries, "max_fetches": self.max_fetches,
+                "max_model_calls": self.max_model_calls,
+                "wall_clock_seconds": self.wall_clock_seconds,
+                "max_brave_calls": config.brave_max_per_turn()}
+
+
+@dataclass(frozen=True)
+class Origin:
+    """Who or what asked (R13 b). Piece 2 accepts ``operator`` only."""
+
+    kind: str
+    started_by: str
+
+    def to_json(self) -> dict[str, str]:
+        return {"kind": self.kind, "started_by": self.started_by}
+
+
+OPERATOR = Origin("operator", permissions.OPERATOR_ID)
+
+
+@dataclass(frozen=True)
+class ResearchResult:
+    run_id: str
+    #: ``written``, ``stopped`` or ``failed`` (an unexpected error raises after recording).
+    status: str
+    stop_reason: str | None
+    bound_hit: str | None
+    topic: str
+    origin: Origin
+    #: The model's text exactly as written; the header and source list are added by :func:`store`.
+    note_body: str | None
+    #: The cited sources only, by their number in the note.
+    sources: tuple[research_note.Source, ...]
+    verdict: gate.GateVerdict | None
+    record: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class StoredNote:
+    artifact_id: str
+    run_id: str
+    filename: str
+    storage_path: str
+    absolute_path: Path
+    characters: int
+    sha256: str
+
+
+class _Stop(Exception):
+    def __init__(self, reason: str, bound: str | None = None) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.bound = bound
+
+
+# --- The private registry: search and fetch, never offered to a model -------------------------
+
+class _SearchFailed(Exception):
+    """A search that did not run. Carries ``web_search``'s short reason, never a response body."""
+
+
+def _search_handler(query: str) -> web_search.Found:
+    try:
+        return web_search.find(query)
+    except web_search.WebSearchError as exc:
+        raise _SearchFailed(exc.reason) from None
+
+
+@dataclass(frozen=True)
+class _Fetched:
+    page: web_fetch.FetchedPage
+    #: What chat's ``web_fetch`` returns for this page: the text the write call frames.
+    rendered: str
+    #: Characters of readable text extracted (0 for a PDF, an image, an empty page).
+    text_chars: int
+
+
+def _text_chars(page: web_fetch.FetchedPage) -> int:
+    mime = (page.content_type or "").split(";")[0].strip().lower()
+    if mime in web_fetch._HTML_TYPES:
+        return len(web_fetch.extract_text(page.body.decode("utf-8", errors="replace"))[0])
+    if mime.startswith("text/") or mime in web_fetch._PLAIN_TYPES:
+        return len(page.body.decode("utf-8", errors="replace").strip())
+    return 0
+
+
+def _fetch_handler(url: str) -> _Fetched:
+    page = web_fetch.fetch(url)
+    return _Fetched(page, web_fetch.render_page(page), _text_chars(page))
+
+
+_INTERNAL = "Internal to the research executor. Never offered to a model."
+_QUERY_SCHEMA = {"type": "object", "properties": {"query": {"type": "string"}},
+                 "required": ["query"]}
+_URL_SCHEMA = {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}
+
+RESEARCH_SEARCH = Tool(name="research_search", description=_INTERNAL, parameters=_QUERY_SCHEMA,
+                       handler=_search_handler,
+                       timeout_seconds=web_search.WEB_SEARCH.timeout_seconds)
+RESEARCH_FETCH = Tool(name="research_fetch", description=_INTERNAL, parameters=_URL_SCHEMA,
+                      handler=_fetch_handler,
+                      timeout_seconds=web_fetch.WEB_FETCH.timeout_seconds)
+_REGISTRY = ToolRegistry([RESEARCH_SEARCH, RESEARCH_FETCH])
+
+
+# --- The run ---------------------------------------------------------------------------------
+
+@dataclass
+class _Run:
+    run_id: str
+    topic: str
+    origin: Origin
+    bounds: Bounds
+    clock: Callable[[], float]
+    deadline: float
+    record: dict[str, Any]
+    model_calls: int = 0
+    used: dict[str, Any] = field(default_factory=lambda: {"queries": 0, "fetches": 0})
+
+    def check_clock(self) -> None:
+        if self.clock() >= self.deadline:
+            raise _Stop("wall_clock", "wall_clock")
+
+
+def _validate(topic: str, origin: Origin) -> str:
+    if not isinstance(topic, str) or not topic.strip():
+        raise ValueError("a research run needs a topic")
+    if len(topic) > research_note.TOPIC_MAX_CHARS:
+        raise ValueError(f"a topic is at most {research_note.TOPIC_MAX_CHARS} characters; "
+                         f"this one is {len(topic)}")
+    if "\n" in topic or "\r" in topic:
+        raise ValueError("a topic is one line")
+    if origin.kind != "operator" or origin.started_by != permissions.OPERATOR_ID:
+        raise ValueError(f"piece 2 runs only for the operator; origin {origin.kind!r} is not "
+                         f"accepted yet")
+    return topic
+
+
+def run(topic: str, bounds: Bounds | None = None, origin: Origin = OPERATOR, *,
+        clock: Callable[[], float] = time.monotonic) -> ResearchResult:
+    """One run: one topic, at most one note. Records a ``research_runs`` row whatever happens.
+
+    Raises ``ValueError`` before anything is recorded for a topic or origin it will not run.
+    An unexpected error is recorded as ``failed`` / ``unexpected`` (its type name only) and raised.
+    """
+    bounds = bounds or Bounds()
+    topic = _validate(topic, origin)
+    run_id = uuid.uuid4().hex
+    started_at = db.now_iso()
+    research_runs.begin(run_id, topic, origin.to_json(), started_at)
+    record: dict[str, Any] = {
+        "run_id": run_id, "topic": topic, "origin": origin.to_json(), "started_at": started_at,
+        "finished_at": None, "model": config.chat_model(), "prompt_revision": PROMPT_REVISION,
+        "plan": None, "searches": [], "selection": None, "fetches": [], "sources_used": [],
+        "citations": None, "check": None, "model_calls": [],
+        "bounds": {"values": bounds.to_dict(), "used": {}, "stopped_by": None,
+                   "pages_dropped_to_fit": 0},
+    }
+    state = _Run(run_id, topic, origin, bounds, clock, clock() + bounds.wall_clock_seconds,
+                 record)
+    logger.info("research run %s: started", run_id[:8])
+
+    try:
+        body, sources, verdict = _pipeline(state)
+    except _Stop as stop:
+        return _finish(state, "stopped", stop_reason=stop.reason, bound_hit=stop.bound)
+    except Exception as exc:
+        record["error_type"] = type(exc).__name__
+        _finish(state, "failed", stop_reason="unexpected")
+        raise
+    return _finish(state, "written", body=body, sources=sources, verdict=verdict)
+
+
+def _finish(state: _Run, status: str, *, stop_reason: str | None = None,
+            bound_hit: str | None = None, body: str | None = None,
+            sources: tuple[research_note.Source, ...] = (),
+            verdict: gate.GateVerdict | None = None) -> ResearchResult:
+    record = state.record
+    record["finished_at"] = db.now_iso()
+    record["bounds"]["used"] = {**state.used, "model_calls": state.model_calls}
+    # The bound that stopped the run, or else the one that cut something short on the way.
+    bound_hit = bound_hit or record["bounds"]["stopped_by"]
+    record["bounds"]["stopped_by"] = bound_hit
+    research_runs.finish(state.run_id, status, record, stop_reason=stop_reason,
+                         bound_hit=bound_hit, finished_at=record["finished_at"])
+    logger.info("research run %s: %s%s", state.run_id[:8], status,
+                f" ({stop_reason})" if stop_reason else "")
+    return ResearchResult(state.run_id, status, stop_reason, bound_hit, state.topic, state.origin,
+                          body, sources, verdict, record)
+
+
+def _pipeline(state: _Run):
+    if not ollama.is_available():
+        raise _Stop("ollama_unavailable")
+    queries = _plan(state)
+    results = _search(state, queries)
+    chosen = _select(state, results)
+    pages = _fetch(state, chosen)
+    body, block, shown = _write(state, pages)
+    sources = _cited(state, body, shown)
+    verdict = _check(state, body, block)
+    return body, sources, verdict
+
+
+def _chat(state: _Run, purpose: str, system: str, user: str) -> str:
+    """One model call, no tools, no retry. Stops the run on a failure or a truncated reply."""
+    state.model_calls += 1
+    if state.model_calls > state.bounds.max_model_calls:  # unreachable with a 4-step pipeline
+        raise _Stop("model_failed")
+    started = time.monotonic()
+    try:
+        with ollama.background():
+            response = ollama.chat(
+                [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                options={"num_predict": loop.output_cap()},
+            )
+    except ollama.OllamaError as exc:
+        state.record["model_calls"].append(
+            {"purpose": purpose, "seconds": round(time.monotonic() - started, 3),
+             "prompt_eval_count": None, "eval_count": None, "error_type": type(exc).__name__})
+        raise _Stop("model_failed") from None
+    state.record["model_calls"].append(
+        {"purpose": purpose, "seconds": round(time.monotonic() - started, 3),
+         "prompt_eval_count": response.get("prompt_eval_count"),
+         "eval_count": response.get("eval_count")})
+    if response.get("done_reason") == "length":
+        raise _Stop("output_truncated")
+    return ((response.get("message") or {}).get("content") or "").strip()
+
+
+def _plan(state: _Run) -> list[str]:
+    state.check_clock()
+    reply = _chat(state, "plan", texts.plan_system(state.bounds.max_queries),
+                  texts.topic_line(state.topic))
+    lines = [line.strip() for line in reply.splitlines() if line.strip()]
+    usable: list[str] = []
+    too_long = 0
+    for line in lines:
+        query = _LIST_MARKER.sub("", line).strip().strip('"').strip()
+        if not query:
+            continue
+        if len(query) > QUERY_MAX_CHARS:
+            too_long += 1
+            continue
+        if query.lower() not in {q.lower() for q in usable}:
+            usable.append(query)
+    queries = usable[:state.bounds.max_queries]
+    state.record["plan"] = {"lines_returned": len(lines), "usable": len(usable),
+                            "too_long": too_long, "queries_run": len(queries)}
+    if not queries:
+        raise _Stop("no_queries")
+    if len(usable) > len(queries):
+        state.record["bounds"]["stopped_by"] = "max_queries"
+    logger.info("research run %s: plan gave %d usable queries, running %d", state.run_id[:8],
+                len(usable), len(queries))
+    return queries
+
+
+def _search(state: _Run, queries: list[str]) -> list[dict[str, Any]]:
+    listed: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    ran = 0
+    with brave.turn_scope():
+        for query in queries:
+            state.check_clock()
+            result = _REGISTRY.dispatch("research_search", {"query": query})
+            state.used["queries"] += 1
+            entry: dict[str, Any] = {"query": query, "source": None, "results": 0}
+            if result.outcome is ToolOutcome.OK:
+                found: web_search.Found = result.value
+                ran += 1
+                entry.update(source=found.source, results=len(found.results),
+                             outcome="ok" if found.results else "empty")
+                for item in found.results:
+                    url = (item.get("url") or "").strip()
+                    if url and url not in seen:
+                        seen.add(url)
+                        listed.append(item)
+            else:
+                entry["outcome"] = "failed"
+            state.record["searches"].append(entry)
+    logger.info("research run %s: %d of %d searches ran, %d results listed", state.run_id[:8],
+                ran, len(queries), len(listed))
+    if not ran:
+        raise _Stop("no_search_ran")
+    if not listed:
+        raise _Stop("nothing_found")
+    return listed
+
+
+def _listing(results: list[dict[str, Any]]) -> str:
+    """The numbered results, in ``web_search``'s own result shape (title, URL, snippet)."""
+    return "\n\n".join(web_search._render_result(r, i) for i, r in enumerate(results, start=1))
+
+
+def _select(state: _Run, results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    state.check_clock()
+    user = "\n\n".join([texts.topic_line(state.topic), texts.S4_OUTSIDE_TEXT, _listing(results)])
+    reply = _chat(state, "select", texts.select_system(state.bounds.max_fetches), user)
+    numbers = [int(n) for n in re.findall(r"\d+", reply)]
+    accepted: list[int] = []
+    for n in numbers:
+        if 1 <= n <= len(results) and n not in accepted:
+            accepted.append(n)
+    chosen = accepted[:state.bounds.max_fetches]
+    # accepted: distinct numbers naming a listed result; ignored: the rest (out of range or
+    # repeated); chosen: the accepted ones within max_fetches.
+    state.record["selection"] = {"results_listed": len(results),
+                                 "numbers_returned": len(numbers), "accepted": len(accepted),
+                                 "ignored": len(numbers) - len(accepted), "chosen": len(chosen)}
+    if not chosen:
+        raise _Stop("nothing_selected")
+    if len(accepted) > len(chosen):
+        state.record["bounds"]["stopped_by"] = "max_fetches"
+    return [results[n - 1] for n in chosen]
+
+
+def _fetch(state: _Run, chosen: list[dict[str, Any]]) -> list[tuple[dict[str, Any], _Fetched]]:
+    pages: list[tuple[dict[str, Any], _Fetched]] = []
+    for item in chosen:
+        state.check_clock()
+        url = (item.get("url") or "").strip()
+        entry: dict[str, Any] = {"url": url, "chars": 0}
+        try:
+            web_fetch.validate_url(url)
+        except web_fetch.UnsafeURLError:
+            entry["outcome"] = "refused"
+            state.record["fetches"].append(entry)
+            continue
+        result = _REGISTRY.dispatch("research_fetch", {"url": url})
+        state.used["fetches"] += 1
+        if result.outcome is ToolOutcome.OK:
+            fetched: _Fetched = result.value
+            entry.update(final_url=fetched.page.final_url, chars=fetched.text_chars,
+                         outcome="ok" if fetched.text_chars else "no_text")
+            if fetched.text_chars:
+                pages.append((item, fetched))
+        elif result.outcome is ToolOutcome.TIMEOUT:
+            entry["outcome"] = "timeout"
+        else:
+            entry["outcome"] = "failed"
+        state.record["fetches"].append(entry)
+    logger.info("research run %s: %d of %d pages fetched with text", state.run_id[:8],
+                len(pages), len(chosen))
+    if not pages:
+        raise _Stop("no_page_fetched")
+    return pages
+
+
+def _frame_pages(pages: list[tuple[dict[str, Any], _Fetched]]) -> str:
+    framed = [texts.page_frame(n, _one_line_url(item), fetched.rendered)
+              for n, (item, fetched) in enumerate(pages, start=1)]
+    return "\n\n".join([texts.S4_OUTSIDE_TEXT, *framed])
+
+
+def _one_line_url(item: dict[str, Any]) -> str:
+    return prompt.clean_filename(item.get("url"), research_note.URL_MAX_CHARS) or ""
+
+
+def _write(state: _Run, pages):
+    state.check_clock()
+    block = texts.write_block(state.topic)
+    system = prompt.build_system_prompt(block)
+    shown = list(pages)
+    while shown and history.plan_budget(
+            system_prompt_chars=len(system) + len(_frame_pages(shown))).over_committed:
+        shown.pop()
+    dropped = len(pages) - len(shown)
+    state.record["bounds"]["pages_dropped_to_fit"] = dropped
+    if not shown:
+        raise _Stop("write_budget", "write_budget")
+    if dropped:
+        state.record["bounds"]["stopped_by"] = "write_budget"
+    body = _chat(state, "write", system, _frame_pages(shown))
+    if not body:
+        raise _Stop("empty_note")
+    return body, block, shown
+
+
+def _cited(state: _Run, body: str, shown) -> tuple[research_note.Source, ...]:
+    """The sources the note cites by number. A citation naming no shown page is counted and
+    left in the text: the entity's words are not edited."""
+    numbers: list[int] = []
+    for group in _CITATION.findall(body):
+        numbers.extend(int(part.strip()[1:]) for part in group.split(","))
+    known = sorted({n for n in numbers if 1 <= n <= len(shown)})
+    state.record["citations"] = {"cited": len(known),
+                                 "unknown": len({n for n in numbers if n not in known})}
+    if not known:
+        raise _Stop("no_citations")
+    sources = tuple(
+        research_note.Source(n, (shown[n - 1][0].get("url") or "").strip(),
+                             shown[n - 1][0].get("title"))
+        for n in known)
+    state.record["sources_used"] = [{"n": s.n, "url": s.url, "title": s.title} for s in sources]
+    return sources
+
+
+def _check(state: _Run, body: str, block: str) -> gate.GateVerdict:
+    """The identity gate on the note, as the journal runs it. Runs once the note exists, even
+    past the wall clock (decision 10); the classifier keeps its own timeout."""
+    state.model_calls += 1
+    started = time.monotonic()
+    verdict = gate.check_identity(body, situation=block)
+    seconds = round(time.monotonic() - started, 3)
+    status = verdict.status.value
+    error_type = (verdict.semantic_error or "").split(":", 1)[0] or None
+    state.record["check"] = {"status": status, "error_type": error_type, "seconds": seconds}
+    state.record["model_calls"].append({"purpose": "check", "seconds": seconds,
+                                        "prompt_eval_count": None, "eval_count": None})
+    return verdict
+
+
+# --- Storing ---------------------------------------------------------------------------------
+
+def store(result: ResearchResult) -> StoredNote:
+    """The one path from a result to an ``artifacts`` row: the header (S7), the model's text, the
+    source list (S8); the bytes, then the row and the run's ``stored`` link in one transaction.
+    Indexes nothing (R3: Lyle reads the note first)."""
+    if result.status != "written" or not result.note_body:
+        raise ValueError(f"only a written run is stored; run {result.run_id} is {result.status}")
+    tz = ZoneInfo(config.timezone())
+    local_date = datetime.fromisoformat(result.record["started_at"]).astimezone(tz).date()
+    note_header = research_note.header(result.origin.to_json(), local_date, result.topic)
+    text = research_note.compose(note_header, result.note_body, result.sources)
+    verdict_json = result.verdict.to_json() if result.verdict is not None else None
+    stored = research_note.store_bytes(text, result.run_id, local_date, result.record,
+                                       verdict_json)
+    return StoredNote(stored.artifact_id, result.run_id, stored.filename, stored.storage_path,
+                      stored.absolute_path, stored.characters, stored.sha256)

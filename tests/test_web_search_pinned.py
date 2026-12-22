@@ -80,7 +80,8 @@ def _run(monkeypatch, searxng, fallback, brave_answer, snippets) -> dict:
 
     def fake_fetch(query):
         if searxng == "error":
-            raise WebSearchError("SearXNG is down (operator text)", reason="it could not be reached")
+            raise WebSearchError("SearXNG is down (operator text)",
+                                 reason="it could not be reached")
         return _payload(searxng)
 
     def fake_brave(query, count):

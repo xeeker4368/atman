@@ -62,6 +62,7 @@ does. It is recorded as a known exposure rather than left unsaid.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 import requests
@@ -325,8 +326,30 @@ def timeout_terms() -> dict[str, float]:
     }
 
 
-def search_web(query: str) -> str:
-    """Handler for ``web_search``."""
+@dataclass(frozen=True)
+class Found:
+    """One search's answer as data: which source answered, and the results shown, best first.
+
+    ``search_web`` renders it for a chat turn (:func:`render_found`); the research executor
+    (``program/research/executor.py``) reads the results themselves, so it can number them and
+    fetch only a listed URL. The fallback decision is made once, in :func:`find`, for both.
+    """
+
+    #: ``searxng`` or ``brave``: whose results these are.
+    source: str
+    #: The results shown, best first, at most ``searxng.max_results``.
+    results: tuple[dict[str, Any], ...]
+    #: SearXNG's payload, when its answer stands (rendered as before, with its notes).
+    payload: dict[str, Any] | None = None
+    #: Completes "The primary search (SearXNG) ..." when Brave was asked.
+    brave_why: str | None = None
+    #: Brave's reason, when it was asked after an empty SearXNG answer and could not answer.
+    brave_unavailable: str | None = None
+
+
+def find(query: str) -> Found:
+    """Search, with the fallback rule of decisions #38 and #39. Raises :class:`WebSearchError`
+    when no search ran (SearXNG failed and the fallback is off or failed too)."""
     text = (query or "").strip()
     if not text:
         # SearXNG answers an empty query with HTTP 400 and no `results` key.
@@ -338,7 +361,7 @@ def search_web(query: str) -> str:
 
     try:
         payload = fetch(text)
-        rendered = render_search_payload(payload)
+        shown = _shown(payload)
     except WebSearchError as exc:
         if config.search_fallback() != "brave":
             raise
@@ -362,19 +385,28 @@ def search_web(query: str) -> str:
             text,
             f"returned nothing, and {len(down)} of its engines did not answer "
             f"({_clip(names, MAX_ENGINE_NAMES_CHARS)})",
-            searxng_empty=rendered,
+            searxng_payload=payload,
         )
-    return rendered
+    return Found("searxng", shown, payload=payload)
+
+
+def _shown(payload: dict[str, Any]) -> tuple[dict[str, Any], ...]:
+    """The results ``render_search_payload`` shows, raising as it does for a missing set."""
+    if "results" not in payload:
+        error = payload.get("error") or "no 'results' key and no error given"
+        raise WebSearchError(f"SearXNG returned no result set: {error}",
+                             reason="it returned no result set")
+    return tuple(sort_results(list(payload["results"] or []))[:config.searxng_max_results()])
 
 
 def _from_brave(query: str, why: str, *, searxng_error: WebSearchError | None = None,
-                searxng_empty: str | None = None) -> str:
+                searxng_payload: dict[str, Any] | None = None) -> Found:
     """Ask the fallback. ``why`` completes "The primary search (SearXNG) …".
 
-    Exactly one of ``searxng_error`` (SearXNG raised) and ``searxng_empty`` (its zero-result
-    text, with its note) is given. When Brave is not used or fails as well: after an error,
-    nothing was searched and :class:`WebSearchError` names both reasons; after an empty answer,
-    SearXNG's text stands, with a line saying what happened to the fallback.
+    Exactly one of ``searxng_error`` (SearXNG raised) and ``searxng_payload`` (its zero-result
+    answer) is given. When Brave is not used or fails as well: after an error, nothing was
+    searched and :class:`WebSearchError` names both reasons; after an empty answer, SearXNG's
+    answer stands, with Brave's reason kept for the line saying what happened to the fallback.
     """
     try:
         found = brave.search(query, config.searxng_max_results())
@@ -385,14 +417,29 @@ def _from_brave(query: str, why: str, *, searxng_error: WebSearchError | None = 
                 f"(Brave) {unavailable.reason}.",
                 reason=searxng_error.reason,
             ) from None
-        return f"{searxng_empty}\n\n[The fallback search (Brave) {unavailable.reason}.]"
+        return Found("searxng", (), payload=searxng_payload, brave_why=why,
+                     brave_unavailable=unavailable.reason)
+    return Found("brave", tuple(found[:config.searxng_max_results()]), brave_why=why)
 
-    because = f"It ran because the primary search (SearXNG) {why}."
-    if not found:
-        return (f"{NO_RESULTS}\n\n[Source: Brave Search, the fallback, which answered with no "
-                f"results. {because}]")
-    return _render(found[:config.searxng_max_results()],
-                   f"[Source: Brave Search, the fallback. {because}]")
+
+def render_found(found: Found) -> str:
+    """A :class:`Found` as the text a chat turn reads, byte for byte as before ``find`` existed
+    (``tests/test_web_search_pinned.py``)."""
+    if found.source == "brave":
+        because = f"It ran because the primary search (SearXNG) {found.brave_why}."
+        if not found.results:
+            return (f"{NO_RESULTS}\n\n[Source: Brave Search, the fallback, which answered with no "
+                    f"results. {because}]")
+        return _render(list(found.results), f"[Source: Brave Search, the fallback. {because}]")
+    rendered = render_search_payload(found.payload or {})
+    if found.brave_unavailable is not None:
+        return f"{rendered}\n\n[The fallback search (Brave) {found.brave_unavailable}.]"
+    return rendered
+
+
+def search_web(query: str) -> str:
+    """Handler for ``web_search``."""
+    return render_found(find(query))
 
 
 WEB_SEARCH = Tool(

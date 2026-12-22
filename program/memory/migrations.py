@@ -1056,6 +1056,77 @@ def _v15_moltbook_verifications(conn: sqlite3.Connection) -> None:
     """)
 
 
+
+def _v16_research_runs(conn: sqlite3.Connection) -> None:
+    """Version 16 — ``research_runs``: one row per research run, failed runs included.
+
+    Design of record: ``docs/RESEARCH_DESIGN.md`` R1, R9 piece 2, R13 b; the SQL was approved
+    as written by the reviewer on 2026-12-21, gate-unavailable handling included.
+
+    * **A row from the start.** ``research_runs.begin`` inserts it ``running`` before the first
+      external call, so a run killed partway stays ``running`` and the report can show it.
+    * **It finishes once:** ``running`` becomes ``written`` (a note exists, not yet stored),
+      ``stopped`` (an R5 stop; ``stop_reason`` says which) or ``failed`` (an unexpected error).
+      ``written`` becomes ``stored`` once, which sets ``artifact_id`` and nothing else. Every other
+      update is refused, and so is every delete (triggers).
+    * ``origin_kind`` already allows ``queue_item`` and ``scheduler`` (R13 b), because a CHECK
+      cannot be altered without rebuilding the table (migration 14's cost); piece 2's code
+      accepts ``operator`` only.
+    * ``record`` is the R1 run record (JSON). **No page text, no snippet and no note text**: the
+      note lives in its ``artifacts`` row, which keeps a copy of the record in
+      ``extraction_note``.
+    * No ``candidate_id`` yet: research piece 6 adds it with the queue's table.
+
+    Written through ``db.transaction()``: **no change to ``db.py``'s locking or atomicity.**
+    """
+    _execute_script(conn, """
+        CREATE TABLE research_runs (
+            id           TEXT PRIMARY KEY,
+            topic        TEXT NOT NULL CHECK (length(topic) BETWEEN 1 AND 300),
+            origin_kind  TEXT NOT NULL
+                         CHECK (origin_kind IN ('operator', 'queue_item', 'scheduler')),
+            origin       TEXT NOT NULL CHECK (json_valid(origin)),
+            status       TEXT NOT NULL
+                         CHECK (status IN ('running', 'written', 'stored', 'stopped', 'failed')),
+            stop_reason  TEXT CHECK (stop_reason IN (
+                             'ollama_unavailable', 'model_failed', 'output_truncated',
+                             'no_queries', 'no_search_ran', 'nothing_found', 'nothing_selected',
+                             'no_page_fetched', 'write_budget', 'wall_clock', 'empty_note',
+                             'no_citations', 'unexpected')),
+            bound_hit    TEXT CHECK (bound_hit IN
+                             ('max_queries', 'max_fetches', 'write_budget', 'wall_clock')),
+            record       TEXT CHECK (record IS NULL OR json_valid(record)),
+            artifact_id  TEXT REFERENCES artifacts(id),
+            started_at   TEXT NOT NULL,
+            finished_at  TEXT,
+            CHECK ((status = 'running') = (finished_at IS NULL)),
+            CHECK ((status = 'running') = (record IS NULL)),
+            CHECK ((status IN ('stopped', 'failed')) = (stop_reason IS NOT NULL)),
+            CHECK ((status = 'stored') = (artifact_id IS NOT NULL))
+        );
+        CREATE INDEX idx_research_runs_started ON research_runs(started_at);
+        CREATE UNIQUE INDEX idx_research_runs_artifact ON research_runs(artifact_id)
+            WHERE artifact_id IS NOT NULL;
+
+        CREATE TRIGGER research_runs_fixed_columns
+            BEFORE UPDATE OF id, topic, origin_kind, origin, started_at ON research_runs
+            BEGIN SELECT RAISE(ABORT, 'a research run''s topic, origin and start are fixed'); END;
+
+        CREATE TRIGGER research_runs_one_way
+            BEFORE UPDATE ON research_runs
+            WHEN NOT ((OLD.status = 'running' AND NEW.status IN ('written', 'stopped', 'failed'))
+                   OR (OLD.status = 'written' AND NEW.status = 'stored'
+                       AND NEW.record IS OLD.record AND NEW.finished_at IS OLD.finished_at
+                       AND NEW.stop_reason IS OLD.stop_reason
+                       AND NEW.bound_hit IS OLD.bound_hit))
+            BEGIN SELECT RAISE(ABORT, 'a research run finishes once, then is stored at most once');
+            END;
+
+        CREATE TRIGGER research_runs_no_delete
+            BEFORE DELETE ON research_runs
+            BEGIN SELECT RAISE(ABORT, 'research_runs keeps every run'); END;
+    """)
+
 MIGRATIONS: list[Migration] = [
     Migration(version=2, name="artifacts_and_chunk_link", apply=_v2_artifacts),
     Migration(version=3, name="message_integrity_check", apply=_v3_integrity_check),
@@ -1071,6 +1142,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=13, name="moltbook_drafts", apply=_v13_moltbook_drafts),
     Migration(version=14, name="moltbook_submitted_hidden", apply=_v14_moltbook_submitted_hidden),
     Migration(version=15, name="moltbook_verifications", apply=_v15_moltbook_verifications),
+    Migration(version=16, name="research_runs", apply=_v16_research_runs),
 ]
 
 

@@ -74,6 +74,7 @@ def test_working_has_the_expected_tables(store):
         "message_attachments",
         "moltbook_drafts",
         "moltbook_verifications",
+        "research_runs",
     }
 
 

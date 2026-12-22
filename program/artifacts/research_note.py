@@ -15,19 +15,32 @@ characters become spaces and runs collapse, so none can break its line or forge 
 source line. When retrieved, a header line that reads like a speaker label (``Topic: ...``) is
 indented by the record renderer like any such line (``prompt._hold``); its words are unchanged.
 
-Nothing here stores, indexes or runs anything: the executor is piece 2, and a note cannot be
-indexed until piece 5 adds the kind to ``indexing.HELD_KINDS``.
+:func:`store_bytes` (piece 2) writes a composed note: its bytes, then its ``artifacts`` row and
+its run's ``stored`` link in one transaction. It indexes nothing: a note cannot be indexed until
+piece 5 adds the kind to ``indexing.HELD_KINDS``. The executor that calls it is
+``program/research/executor.py``.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
+import logging
+import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal
 
+from program import config
+from program.artifacts import kinds
+from program.attribution import AttributionContext
 from program.engine import prompt
+from program.memory import db, research_runs
 from program.settings import permissions
+
+logger = logging.getLogger(__name__)
 
 ARTIFACT_TYPE = "research_note"
 CONTENT_TYPE = "text/markdown"
@@ -170,3 +183,65 @@ def compose(note_header: str, body: str, sources: Sequence[Source]) -> str:
     if not text:
         raise NoteTextError("a research note needs the model's text")
     return f"{note_header}\n\n{text}\n\n{source_list(sources)}\n"
+
+
+# --- Storing (piece 2) ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class StoredBytes:
+    artifact_id: str
+    filename: str
+    #: Relative to ``kinds.root_for("research_note")``, never absolute.
+    storage_path: str
+    absolute_path: Path
+    characters: int
+    sha256: str
+
+
+def filename_for(local_date: date, artifact_id: str) -> str:
+    """Readable (R3), and **never used to build the path**: that is the id's job."""
+    return f"research-{local_date.isoformat()}-{artifact_id[:8]}.md"
+
+
+def store_bytes(text: str, run_id: str, local_date: date, record: dict[str, Any],
+                verdict_json: str | None) -> StoredBytes:
+    """Write a composed note's bytes, then, in one transaction, its ``artifacts`` row (the
+    verdict in the same insert, J7) and its run's ``written`` → ``stored`` link.
+
+    ``user_id`` is the entity's row: the entity wrote the note (R3). ``extraction_note`` is the
+    run record, a copy of the one in ``research_runs`` (R1). ``verdict_json`` ``None`` means no
+    verdict recorded, never clean. Bytes before the row, as ``journal.store`` and ``ingest``:
+    a file with no row is a walkable orphan, a row with no file points at nothing. Indexes nothing.
+    """
+    body = (text or "").strip()
+    if not body:
+        raise NoteTextError("refusing to store an empty research note")
+    limit = config.ingestion_max_extracted_chars()
+    if len(body) > limit:
+        raise NoteTextError(f"this note is {len(body):,} characters, over the {limit:,}-character "
+                            f"ceiling on one artifact (ingestion.max_extracted_chars)")
+    artifact_id = uuid.uuid4().hex
+    filename = filename_for(local_date, artifact_id)
+    relative, absolute = kinds.storage_path(ARTIFACT_TYPE, artifact_id)
+    encoded = body.encode("utf-8")
+    digest = hashlib.sha256(encoded).hexdigest()
+
+    absolute.write_bytes(encoded)
+    with db.transaction() as conn:
+        # The column list is db.insert_artifact's; run here so the row and the run's link
+        # commit together (tests/test_research_executor.py checks the two stay alike).
+        conn.execute(
+            """INSERT INTO artifacts
+                   (id, user_id, filename, content_type, size_bytes, sha256,
+                    storage_path, artifact_type, extraction_status,
+                    extracted_text, extraction_note, integrity_check, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (artifact_id, AttributionContext.for_entity().user_id, filename, CONTENT_TYPE,
+             len(encoded), digest, relative, ARTIFACT_TYPE, EXTRACTION_STATUS, body,
+             json.dumps({**record, "run_id": run_id}, sort_keys=True), verdict_json,
+             db.now_iso()),
+        )
+        research_runs.link_artifact(conn, run_id, artifact_id)
+    logger.info("stored research note %s for run %s (%d chars)", artifact_id[:8], run_id[:8],
+                len(body))
+    return StoredBytes(artifact_id, filename, relative, absolute, len(body), digest)
