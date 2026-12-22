@@ -135,3 +135,13 @@ dummy values) failed 14 tests; 12 variables (those plus five more) failed 31 and
 measurement with other sets gave 12 and 14.
 **Closed** by `tests/conftest.py`, which removes `ANAM_CONFIG_DIR` and every name in `config._ENV_MAP`
 at import (`changelog/2026-12-07-test-isolation.md`). With the change, both sets above pass in full.
+
+**A `memory_search` returning an upload's record does not mark the turn** (moved from `docs/BACKLOG.md`
+on 2026-12-21). The item read, an implementation choice and not Lyle's: "Piece 5 adds a research note
+returned by an earlier `memory_search` to `tools_this_turn`, read from the result's record opening line
+(`loop.research_notes_in_result`). An upload record returned the same way still adds no
+`RETRIEVED_UPLOAD`, so a post after it is not refused. The same reading, for the upload labels, closes it."
+**Closed** by `a5cecb0`: `loop.markers_in_result` adds `RETRIEVED_UPLOAD` for the calls after such a
+search, and the post gets the existing `REFUSED_AFTER_UPLOAD`
+(`tests/test_permission_matrix.py::test_an_upload_returned_by_memory_search_stops_a_later_post`;
+`changelog/2026-12-21-fix-search-upload.md`).

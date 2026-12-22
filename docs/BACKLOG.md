@@ -531,8 +531,8 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   write, can wait until the admin panel writes settings.
 - **Findings 4 and 27: built in Job V10** (`cc/fix-moltbook-4-27`; `061088b`, `899eb90`). Two texts await
   Lyle's approval before merge: `REFUSED_AFTER_UPLOAD` and the reason "the key is not a valid header value".
-  Left open from 4: `memory_search` can bring an upload's text into a turn, and it returns plain text, so
-  the loop cannot see it; a post after such a search is not refused.
+  The part left open from 4, a post after a `memory_search` that returned an upload, is closed `a5cecb0`
+  (below).
 - **Finding 6, waiting on Lyle's approval of prompt text.** A rejected FTS query degrades the lexical leg
   silently; the fix needs a model-facing sentence, which he approves first.
 - **Record the client-side queue wait in `call_timing`** (V5). Since the chat slot (finding 9), time spent
@@ -555,12 +555,8 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   `changelog/2026-12-21-fix-small.md`).
 - **Creating real accounts (finding 2):** closed `6cb0770`, `python -m scripts.create_user NAME --role admin|user`
   (`changelog/2026-12-21-create-user.md`).
-- **Next, its own small piece: a `memory_search` returning an upload's record does not mark the turn**
-  (research piece 5, 2026-12-21; the gap left open from finding 4 above). Piece 5 adds a research note
-  returned by an earlier `memory_search` to `tools_this_turn`, read from the result's record opening line
-  (`loop.research_notes_in_result`). An upload record returned the same way still adds no
-  `RETRIEVED_UPLOAD`, so a post after it is not refused. The same reading, for the upload labels, closes
-  it. Implementation choice, not Lyle's.
+- **A `memory_search` returning an upload's record marks the turn:** closed `a5cecb0`; text in
+  `docs/archive/NOW-closed-backlog.md`.
 - **A retrieved held-kind record shows its indexing date** (research piece 5, 2026-12-21; a separate piece).
   A chunk's `created_at` is when it was indexed (`db.insert_chunks`), and a record's opening line shows that
   time. A research note's first chunk carries S7's header with the research date; its middle and last chunks

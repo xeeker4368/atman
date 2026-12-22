@@ -26,8 +26,9 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   (`7d56d02`); piece 3, the read-only report (`scripts.research report`), is merged (`55d1cde`), and its
   page-limit fix (15,000 characters a page, not chat's cap) is merged (`33af98c`). Piece 4, the manual
   command (`run`, `--dry-run`, `show`, `list-unindexed`), is merged (`2aae01a`). Piece 5, #61 widened
-  to a turn holding a research note and `index` (one note, or `--night DATE`), is built on
-  `cc/research-5`.
+  to a turn holding a research note and `index` (one note, or `--night DATE`), is merged (`f791f0a`).
+  The search half of review finding 4 (an upload returned by `memory_search` stops a later post) is
+  built on `cc/fix-search-upload`.
   Not built: research piece 6, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
@@ -40,7 +41,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,588 passed, 44 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, on `cc/research-5` (`changelog/2026-12-21-research-5.md`).
+- **Last full suite on record:** 3,606 passed, 44 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, on `cc/fix-search-upload` (`changelog/2026-12-21-fix-search-upload.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -191,7 +192,7 @@ go-live starts with fresh databases, with no reset tooling.
   The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
   decision and no code yet.
 - **Phase 5's research pieces**: bounded research execution (option A: pieces 1 to 6 of
-  `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 to 4 and the page-limit fix merged; piece 5 built on `cc/research-5`), the self-flag tool,
+  `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 to 5 and the page-limit fix merged), the self-flag tool,
   the mining job, propose-vs-execute authorization, source trace collection, then the phase gate. Research
   branches go ahead while `cc/fix-memory-notice` stays parked and unmerged (Lyle, 2026-12-21; the design's
   status lines).

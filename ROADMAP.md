@@ -253,7 +253,7 @@ Open:
   (`55d1cde`): `scripts.research report [DATE]`, read-only (`tests/test_research_report.py`).
   **Piece 4 is merged** (`2aae01a`): `scripts.research run "TOPIC"`, `--dry-run`,
   `show` and `list-unindexed`; `run` refuses while a server holds the store (`tests/test_research_cli.py`).
-  **Piece 5 is built** on `cc/research-5` (`a961d5f`, `02017b9`):
+  **Piece 5 is merged** (`f791f0a`):
   #61 widened to a turn holding a research note, notes hidden in the API trace, and
   `scripts.research index ID` / `index --night DATE` (`tests/test_research_index.py`).
   No real topic has been run yet: Lyle supplies the topics.
