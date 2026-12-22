@@ -126,6 +126,11 @@ a life the paragraph above does not describe: `running`, then once `written`, `s
 stop code) or `failed`, then `stored` at most once, never deleted (triggers). Fetches gain the
 outcome `no_text`.
 
+*As built (2026-12-22, `cc/research-fetch-fixes`):* a search result whose URL cannot be fetched (no host,
+a bad port, not http or https) is dropped before the select call. `searches` counts it (`unusable`,
+`unusable_from`), and the fetch outcome `refused` is no longer written. A PDF fetch carries `kind`
+and, when it gave no text, `reason` (`too_large`, `encrypted`, `no_text_layer`, `unreadable`).
+
 ## R2 — The loop and its bounds
 
 **Recommendation: a fixed pipeline in code, not the agent loop.** The model never holds a tool.
@@ -160,6 +165,7 @@ derived:**
 | `MAX_QUERIES` | 3 | searches per run |
 | `MAX_FETCHES` | 4 | pages fetched per run |
 | `PAGE_CHARS` | 15,000 characters, a research bound in `Bounds.page_chars` and recorded in the run's `bounds`, not a config key (changed 2026-12-21: it was `web_fetch`'s own cap, about 3,500, which exists to fit a chat tool result and showed only each page's opening) | text per page, passed to `web_fetch.render_page(limit=...)`; a longer page is cut and carries `render_page`'s own truncation line, the only marker. Chat's `web_fetch` is unchanged (`tests/test_web_fetch_pinned.py`). Four full pages fit `num_ctx` at 3.0 characters a token and `ollama.timeout_seconds` at the measured rates (`tests/test_research_page_limit.py`) |
+| `PDF_BYTES` | 10,000,000, `Bounds.pdf_bytes`, recorded in `bounds`, not a config key (2026-12-22) | the size of a PDF downloaded: over it, `too_large` and no text, because a PDF cut short cannot be read. Other pages keep `web_fetch.max_download_bytes` |
 | `WRITE_BUDGET` | `num_ctx` minus the output reserve, via `history.plan_budget` | the write prompt: pages are dropped, last first, until it fits; a page is never cut mid-text silently (the drop is recorded in `bounds`) |
 | `MAX_MODEL_CALLS` | 4 (plan, select, write, check) | no retries; a failed call ends the run with nothing stored |
 | `MAX_BRAVE_CALLS` | 3, by entering `brave.turn_scope()` for the run | outside a turn only Brave's monthly stop applies (`brave.py`, "Per turn"); the run takes the per-turn cap on purpose |

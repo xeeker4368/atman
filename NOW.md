@@ -28,7 +28,9 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   command (`run`, `--dry-run`, `show`, `list-unindexed`), is merged (`2aae01a`). Piece 5, #61 widened
   to a turn holding a research note and `index` (one note, or `--night DATE`), is merged (`f791f0a`).
   The search half of review finding 4 (an upload returned by `memory_search` stops a later post) is
-  built on `cc/fix-search-upload`.
+  merged (`a8aacc8`). Two research fetch fixes, results with no usable address dropped and PDF text read, are
+  built on `cc/research-fetch-fixes`. A check of each cited claim against its page is planned, not
+  built (`docs/BACKLOG.md`).
   Not built: research piece 6, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
@@ -41,7 +43,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,606 passed, 44 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-21, on `cc/fix-search-upload` (`changelog/2026-12-21-fix-search-upload.md`).
+- **Last full suite on record:** 3,651 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-22, on `cc/research-fetch-fixes` (`changelog/2026-12-22-research-fetch-fixes.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
