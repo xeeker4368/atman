@@ -159,7 +159,7 @@ derived:**
 |---|---|---|
 | `MAX_QUERIES` | 3 | searches per run |
 | `MAX_FETCHES` | 4 | pages fetched per run |
-| `PAGE_CHARS` | `web_fetch`'s own cap, unchanged | text per page (no new cap) |
+| `PAGE_CHARS` | 15,000 characters, a research bound in `Bounds.page_chars` and recorded in the run's `bounds`, not a config key (changed 2026-12-21: it was `web_fetch`'s own cap, about 3,500, which exists to fit a chat tool result and showed only each page's opening) | text per page, passed to `web_fetch.render_page(limit=...)`; a longer page is cut and carries `render_page`'s own truncation line, the only marker. Chat's `web_fetch` is unchanged (`tests/test_web_fetch_pinned.py`). Four full pages fit `num_ctx` at 3.0 characters a token and `ollama.timeout_seconds` at the measured rates (`tests/test_research_page_limit.py`) |
 | `WRITE_BUDGET` | `num_ctx` minus the output reserve, via `history.plan_budget` | the write prompt: pages are dropped, last first, until it fits; a page is never cut mid-text silently (the drop is recorded in `bounds`) |
 | `MAX_MODEL_CALLS` | 4 (plan, select, write, check) | no retries; a failed call ends the run with nothing stored |
 | `MAX_BRAVE_CALLS` | 3, by entering `brave.turn_scope()` for the run | outside a turn only Brave's monthly stop applies (`brave.py`, "Per turn"); the run takes the per-turn cap on purpose |

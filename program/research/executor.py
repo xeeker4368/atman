@@ -73,9 +73,8 @@ _CITATION = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
 class Bounds:
     """The run's bounds (R2). Every default is a PLACEHOLDER until piece 11 measures it.
 
-    ``PAGE_CHARS`` is ``web_fetch``'s own cap, unchanged; the write budget is
-    ``history.plan_budget``; Brave's cap is ``search.brave_max_per_turn`` through
-    ``brave.turn_scope()`` (decision 9). None of those is a field.
+    The write budget is ``history.plan_budget``; Brave's cap is ``search.brave_max_per_turn``
+    through ``brave.turn_scope()`` (decision 9). Neither is a field.
     """
 
     max_queries: int = 3
@@ -83,6 +82,13 @@ class Bounds:
     #: plan, select, write, check: the pipeline makes exactly four, with no retries.
     max_model_calls: int = 4
     wall_clock_seconds: float = 900.0
+    #: Text per page handed to the write call (R2 ``PAGE_CHARS``), passed to
+    #: ``web_fetch.render_page(limit=...)``. Research's own bound, not chat's: ``web_fetch``'s
+    #: cap exists to fit a chat tool result and would show only a page's opening. Four pages at
+    #: this size fit ``num_ctx`` and ``ollama.timeout_seconds`` (the arithmetic is in
+    #: ``changelog/2026-12-21-research-page-limit.md``); a page past it carries
+    #: ``render_page``'s own truncation line.
+    page_chars: int = 15_000
 
     def __post_init__(self) -> None:
         if self.max_queries < 1 or self.max_fetches < 1:
@@ -91,11 +97,14 @@ class Bounds:
             raise ValueError("the pipeline makes four model calls (plan, select, write, check)")
         if self.wall_clock_seconds <= 0:
             raise ValueError("a run needs a positive wall clock")
+        if self.page_chars < 1:
+            raise ValueError("a run needs a positive page limit")
 
     def to_dict(self) -> dict[str, Any]:
         return {"max_queries": self.max_queries, "max_fetches": self.max_fetches,
                 "max_model_calls": self.max_model_calls,
                 "wall_clock_seconds": self.wall_clock_seconds,
+                "page_chars": self.page_chars,
                 "max_brave_calls": config.brave_max_per_turn()}
 
 
@@ -164,8 +173,6 @@ def _search_handler(query: str) -> web_search.Found:
 @dataclass(frozen=True)
 class _Fetched:
     page: web_fetch.FetchedPage
-    #: What chat's ``web_fetch`` returns for this page: the text the write call frames.
-    rendered: str
     #: Characters of readable text extracted (0 for a PDF, an image, an empty page).
     text_chars: int
 
@@ -181,7 +188,7 @@ def _text_chars(page: web_fetch.FetchedPage) -> int:
 
 def _fetch_handler(url: str) -> _Fetched:
     page = web_fetch.fetch(url)
-    return _Fetched(page, web_fetch.render_page(page), _text_chars(page))
+    return _Fetched(page, _text_chars(page))
 
 
 _INTERNAL = "Internal to the research executor. Never offered to a model."
@@ -410,8 +417,10 @@ def _select(state: _Run, results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [results[n - 1] for n in chosen]
 
 
-def _fetch(state: _Run, chosen: list[dict[str, Any]]) -> list[tuple[dict[str, Any], _Fetched]]:
-    pages: list[tuple[dict[str, Any], _Fetched]] = []
+def _fetch(state: _Run, chosen: list[dict[str, Any]]) -> list[tuple[dict[str, Any], str]]:
+    """The chosen pages fetched, each paired with the text the write call frames: rendered by
+    ``web_fetch.render_page`` at the run's own ``page_chars``, not chat's cap."""
+    pages: list[tuple[dict[str, Any], str]] = []
     for item in chosen:
         state.check_clock()
         url = (item.get("url") or "").strip()
@@ -429,7 +438,8 @@ def _fetch(state: _Run, chosen: list[dict[str, Any]]) -> list[tuple[dict[str, An
             entry.update(final_url=fetched.page.final_url, chars=fetched.text_chars,
                          outcome="ok" if fetched.text_chars else "no_text")
             if fetched.text_chars:
-                pages.append((item, fetched))
+                pages.append((item, web_fetch.render_page(fetched.page,
+                                                          limit=state.bounds.page_chars)))
         elif result.outcome is ToolOutcome.TIMEOUT:
             entry["outcome"] = "timeout"
         else:
@@ -442,9 +452,9 @@ def _fetch(state: _Run, chosen: list[dict[str, Any]]) -> list[tuple[dict[str, An
     return pages
 
 
-def _frame_pages(pages: list[tuple[dict[str, Any], _Fetched]]) -> str:
-    framed = [texts.page_frame(n, _one_line_url(item), fetched.rendered)
-              for n, (item, fetched) in enumerate(pages, start=1)]
+def _frame_pages(pages: list[tuple[dict[str, Any], str]]) -> str:
+    framed = [texts.page_frame(n, _one_line_url(item), rendered)
+              for n, (item, rendered) in enumerate(pages, start=1)]
     return "\n\n".join([texts.S4_OUTSIDE_TEXT, *framed])
 
 
