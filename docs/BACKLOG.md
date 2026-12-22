@@ -555,3 +555,14 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   `changelog/2026-12-21-fix-small.md`).
 - **Creating real accounts (finding 2):** closed `6cb0770`, `python -m scripts.create_user NAME --role admin|user`
   (`changelog/2026-12-21-create-user.md`).
+- **Next, its own small piece: a `memory_search` returning an upload's record does not mark the turn**
+  (research piece 5, 2026-12-21; the gap left open from finding 4 above). Piece 5 adds a research note
+  returned by an earlier `memory_search` to `tools_this_turn`, read from the result's record opening line
+  (`loop.research_notes_in_result`). An upload record returned the same way still adds no
+  `RETRIEVED_UPLOAD`, so a post after it is not refused. The same reading, for the upload labels, closes
+  it. Implementation choice, not Lyle's.
+- **A retrieved held-kind record shows its indexing date** (research piece 5, 2026-12-21; a separate piece).
+  A chunk's `created_at` is when it was indexed (`db.insert_chunks`), and a record's opening line shows that
+  time. A research note's first chunk carries S7's header with the research date; its middle and last chunks
+  show only the indexing date, with no research date. Journal entries indexed late have the same gap.
+  Implementation choice, not Lyle's.

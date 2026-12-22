@@ -251,11 +251,13 @@ Open:
   `run(topic, bounds, origin)` and `store(result)`, and the `research_runs` table, migration 16
   (`tests/test_research_executor.py`, `tests/test_research_runs.py`). **Piece 3 is merged**
   (`55d1cde`): `scripts.research report [DATE]`, read-only (`tests/test_research_report.py`).
-  **Piece 4 is built** on `cc/research-4` (`9ad90e5`): `scripts.research run "TOPIC"`, `--dry-run`,
+  **Piece 4 is merged** (`2aae01a`): `scripts.research run "TOPIC"`, `--dry-run`,
   `show` and `list-unindexed`; `run` refuses while a server holds the store (`tests/test_research_cli.py`).
-  No real topic has been run yet: Lyle supplies the topics. There is still no `index` command
-  (piece 5), and `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no
-  `research_candidates` table.
+  **Piece 5 is built** on `cc/research-5` (`a961d5f`, `02017b9`):
+  #61 widened to a turn holding a research note, notes hidden in the API trace, and
+  `scripts.research index ID` / `index --night DATE` (`tests/test_research_index.py`).
+  No real topic has been run yet: Lyle supplies the topics.
+  `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates` table.
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
   machinery (no code for either in `program/`).
 - [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
