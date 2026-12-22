@@ -245,11 +245,13 @@ Open:
   still proposed.
 - [ ] **[before go-live]** Bounded research execution: the entity runs it when asked, and each run records only
   the sources it used (full trace collection stays after go-live; see the source trace line below).
-  Option A builds pieces 1 to 6 of the design's R9 before go-live. **Piece 1 is built** on
-  `cc/research-1` (`6afdc13`): the `research_note` kind, its label, and the note's header and source
-  list (`tests/test_research_note.py`). Nothing runs research yet: there is no executor and no
-  `scripts/research.py`, and `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is
-  no `research_candidates` table. The intended path is a run Lyle starts,
+  Option A builds pieces 1 to 6 of the design's R9 before go-live. **Piece 1 is merged** (`aad7f5a`):
+  the `research_note` kind, its label, and the note's header and source list
+  (`tests/test_research_note.py`). **Piece 2 is built** on `cc/research-2` (`a8a7078`): the executor
+  `run(topic, bounds, origin)` and `store(result)`, and the `research_runs` table, migration 16
+  (`tests/test_research_executor.py`, `tests/test_research_runs.py`). Nothing calls the executor yet:
+  there is no `scripts/research.py`, and `tests/test_db.py::test_later_phase_tables_are_absent` asserts
+  there is no `research_candidates` table. The intended path is a run Lyle starts,
   `python -m scripts.research run "TOPIC"` (piece 4).
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
   machinery (no code for either in `program/`).

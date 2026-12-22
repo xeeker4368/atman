@@ -3,6 +3,11 @@
 **Approved by Lyle, 2026-12-21:** go-live option A (R17: pieces 1 to 6 before go-live; the nightly
 switch is not built yet), and the strings S1 to S15 (R11 and R15) as written. No other approvals.
 
+**Approved by Lyle, 2026-12-21:** research branches (piece 2 onward) may be created while
+`cc/fix-memory-notice` (V11, Tier 3) stays parked and unmerged. This is an exception to `AGENTS.md`'s
+rule that a Tier 3 branch is merged before the next branch is created, for research branches only.
+V11 is parked, not retired.
+
 **Status: PROPOSED, not approved, 2026-12-19.** Tier 3: research execution has an external effect
 (`AGENTS.md`, "Until go-live", item 1). Nothing here is built, and every constant and every
 model-facing string below is a **PLACEHOLDER** until Lyle approves it. Decisions of record: #3, #4,
@@ -114,6 +119,12 @@ roadmap draws; full trace collection stays after go-live.
 refusals and failures (R14). So the table arrives with the queue (R9, piece 5). Every run then has a
 row, with its run record and its candidate id; a note's `extraction_note` keeps a copy for the note
 alone.
+
+*As built (piece 2, `a8a7078`):* the table arrived with the executor (R9 piece 2), not the queue, so
+every run has a row from piece 2 on (migration 16). Piece 6 adds the candidate id. The row also has
+a life the paragraph above does not describe: `running`, then once `written`, `stopped` (with its
+stop code) or `failed`, then `stored` at most once, never deleted (triggers). Fetches gain the
+outcome `no_text`.
 
 ## R2 — The loop and its bounds
 
@@ -325,7 +336,7 @@ command next, the self-flag and mining after, the scheduler tick last.
 | # | piece | tier | needs the scheduler? |
 |---|---|---|---|
 | 1 | The `research_note` kind, its provenance pair, the render label (approved text), the code-written header (S7, S11, S12) and source list. **Done** (`6afdc13`, branch `cc/research-1`) | 2 | no |
-| 2 | **The executor**: `run(topic, bounds, origin) -> ResearchResult` and `store(result)`, plus migration: `research_runs` (every run gets a row, failed runs included, R1). Plan, search, select, fetch, write, check, the bounds, every R5 stop. No printing, no lock, no flag check (the caller's job, R13 b). All tests on stubs | **3** (external effect; a migration) | no |
+| 2 | **The executor**: `run(topic, bounds, origin) -> ResearchResult` and `store(result)`, plus migration: `research_runs` (every run gets a row, failed runs included, R1). Plan, search, select, fetch, write, check, the bounds, every R5 stop. No printing, no lock, no flag check (the caller's job, R13 b). All tests on stubs. **Done** (`a8a7078`, branch `cc/research-2`) | **3** (external effect; a migration) | no |
 | 3 | **The report**: `render_report(night)` and `scripts.research report [DATE]`, read-only, from `research_runs` (R14). A night with no runs says so. It covers manual runs too, labelled by origin | 2 (operator-facing text only) | no |
 | 4 | **The manual command** (`run "TOPIC"`, `--dry-run`, `show`, `list-unindexed`), which refuses while a server holds the store (R5) and runs regardless of the switch | **3** | no |
 | 5 | #61 widened to a turn whose retrieved records include a `research_note` chunk; then `index` (one note, or `--night DATE` after the report is read) | **3** (posting authorization) | no |
