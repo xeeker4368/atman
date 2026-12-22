@@ -36,6 +36,7 @@ from program.tools import moltbook_solver as solver
 from program.tools import moltbook_texts as texts
 from program.tools.moltbook import CAPABILITY, _message, _retry_after
 from program.tools.registry import (
+    RESEARCH_MARKERS,
     UPLOAD_MARKERS,
     Record,
     Tool,
@@ -438,14 +439,15 @@ def _post_now(title: str, content: str, submolt: str | None, user_id: str,
     """Approval off (P11): refuse after untrusted text, reserve under the ceiling, send, record."""
     untrusted = set(untrusted_tools())
     read = None if tools_this_turn is None else sorted(
-        set(tools_this_turn) & (untrusted | UPLOAD_MARKERS))
+        set(tools_this_turn) & (untrusted | UPLOAD_MARKERS | RESEARCH_MARKERS))
     if read is None or read:
-        # Step 0 (#59, #61; an uploaded file's text too, review finding 4). Fails closed when the
-        # loop did not say what ran this turn.
+        # Step 0 (#59, #61; an uploaded file's text too, review finding 4; a retrieved research
+        # note too, research piece 5). Fails closed when the loop did not say what ran this turn.
         drafts.record_refused_after_untrusted(read if read is not None else ["(not known)"],
                                               user_id)
-        if read and not untrusted.intersection(read):
-            # Only an upload: "(Moltbook or the web)" would be a false account of the turn.
+        if read and not (untrusted | RESEARCH_MARKERS).intersection(read):
+            # Only an upload: "(Moltbook or the web)" would be a false account of the turn. A
+            # research note is what web pages said, so it takes the untrusted text.
             return texts.REFUSED_AFTER_UPLOAD
         return texts.REFUSED_AFTER_UNTRUSTED
     failures = drafts.consecutive_verification_failures()

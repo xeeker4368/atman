@@ -150,6 +150,13 @@ ATTACHED_UPLOAD = "attached upload"
 RETRIEVED_UPLOAD = "retrieved upload"
 UPLOAD_MARKERS = frozenset({ATTACHED_UPLOAD, RETRIEVED_UPLOAD})
 
+#: Also not a tool name. The loop adds it when the turn's model input holds a research note:
+#: retrieved for the turn, or returned by an earlier ``memory_search`` this turn (decision #61
+#: widened, research piece 5, ``docs/RESEARCH_DESIGN.md`` R4). A note is what web pages said, so a
+#: tool declaring ``refused_after_untrusted`` counts it as text from outside the household.
+RETRIEVED_RESEARCH_NOTE = "retrieved research note"
+RESEARCH_MARKERS = frozenset({RETRIEVED_RESEARCH_NOTE})
+
 _RESERVED_ARGUMENTS = (ATTRIBUTION_ARGUMENT, ACTOR_ARGUMENT, TOOLS_THIS_TURN_ARGUMENT)
 
 # MODEL-FACING TEXT (Moltbook build, piece 1). Awaiting Lyle's approval; listed in

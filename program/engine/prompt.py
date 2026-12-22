@@ -64,7 +64,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
 from program import config
@@ -570,6 +570,19 @@ _SOURCE_LABELS = {
         "research note — what web pages said, gathered at Lyle's request; not checked as true"
     ),
 }
+
+
+def record_opening_pattern(source_types: Iterable[str]) -> re.Pattern[str]:
+    """The opening line :func:`_render_chunk` gives a record whose origin is one of these kinds'
+    labels (``[record N · <label>, <when>]``), matched at the start of a line.
+
+    For code that reads rendered records back: the trace view hides the entity's own writing by
+    it, and the loop counts a retrieved research note by it (decision #61 widened). Built from
+    :data:`_SOURCE_LABELS` itself, so a label and its pattern cannot drift. A line of stored text
+    shaped like an opening line is indented by :func:`_hold` (the frame-like rule), so it does
+    not match: the anchor is the start of the line."""
+    labels = "|".join(re.escape(_SOURCE_LABELS[t]) for t in source_types)
+    return re.compile(r"^\[[^\]\n]* · (?:" + labels + r"), ", re.MULTILINE)
 
 
 def _local(stamp: str | None) -> datetime | None:

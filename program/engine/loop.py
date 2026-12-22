@@ -254,6 +254,31 @@ _UPLOAD_SOURCE_TYPES = frozenset(
     kinds.kind(artifact_type).source_type for artifact_type in ("upload", "uploaded_image"))
 
 
+_RESEARCH_SOURCE_TYPE = kinds.kind("research_note").source_type
+_RESEARCH_RECORD = prompt.record_opening_pattern((_RESEARCH_SOURCE_TYPE,))
+
+
+def research_notes_in_turn(retrieval: RetrievalResult | None) -> frozenset[str]:
+    """``RETRIEVED_RESEARCH_NOTE`` when retrieval returned a research note's chunk, siblings
+    included (decision #61 widened, research piece 5). Counted from what the turn was given, not
+    from what fit in the prompt, as :func:`uploads_in_turn` counts."""
+    if retrieval is not None and any(
+            chunk.source_type == _RESEARCH_SOURCE_TYPE
+            for item in retrieval.results for chunk in (item, *item.siblings)):
+        return frozenset({tools.RETRIEVED_RESEARCH_NOTE})
+    return frozenset()
+
+
+def research_notes_in_result(entry: Mapping[str, Any]) -> frozenset[str]:
+    """``RETRIEVED_RESEARCH_NOTE`` when a ``memory_search`` result holds a research-note record,
+    recognised by its opening line (:func:`prompt.record_opening_pattern`)."""
+    value = entry.get("value")
+    if entry.get("tool") == "memory_search" and isinstance(value, str) and (
+            _RESEARCH_RECORD.search(value)):
+        return frozenset({tools.RETRIEVED_RESEARCH_NOTE})
+    return frozenset()
+
+
 def uploads_in_turn(retrieval: RetrievalResult | None, attached_records: Sequence[Any],
                     uploaded: Any, image: str | None) -> frozenset[str]:
     """The upload markers for this turn (review finding 4): ``ATTACHED_UPLOAD`` when a file came
@@ -384,7 +409,8 @@ def run_turn(
     assembled: prompt.AssembledPrompt | None = None
 
     current_turn_start = len(messages) - 1 if messages else None
-    uploads = uploads_in_turn(retrieval, attached_records, uploaded, image)
+    markers = (uploads_in_turn(retrieval, attached_records, uploaded, image)
+               | research_notes_in_turn(retrieval))
     # One count of paid Brave searches per turn (decision #39; brave.turn_scope).
     with brave.turn_scope():
         for iteration in range(1, limit + 1):
@@ -492,11 +518,16 @@ def run_turn(
             extras.append({"role": "assistant", "content": content, "tool_calls": calls})
 
             # Every tool named so far this turn, this message's calls included, so a read and a
-            # post in one message count as read first whatever their order (P11 step 0); and an
-            # uploaded file's text in the turn, as a marker (review finding 4).
+            # post in one message count as read first whatever their order (P11 step 0); an
+            # uploaded file's text in the turn, as a marker (review finding 4); and a research
+            # note retrieved for the turn or returned by a memory_search (#61 widened). A
+            # memory_search's result is known only once it has run, so in one message it counts
+            # for the calls after it.
             named = {str(e.get("tool")) for e in trace if e.get("tool")}
             named |= {_call_name(c) for c in calls}
-            named |= uploads
+            named |= markers
+            for entry in trace:
+                named |= research_notes_in_result(entry)
             for call in calls:
                 result = _dispatch_call(
                     registry, call, budget - spent, attribution=attribution, actor=actor,
@@ -504,6 +535,7 @@ def run_turn(
                 )
                 spent += result.duration_seconds
                 trace.append({"iteration": iteration, **result.to_trace_entry()})
+                named |= research_notes_in_result(trace[-1])
                 extras.append(
                     {
                         "role": "tool",

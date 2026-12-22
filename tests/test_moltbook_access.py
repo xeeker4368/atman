@@ -331,6 +331,66 @@ def test_the_loop_passes_the_tools_named_this_turn_same_message_included(monkeyp
     assert "reader" in seen[1]
 
 
+def _poster(seen):
+    return Tool(name="poster", description="TEST-ONLY.",
+                handler=lambda tools_this_turn=None: seen.append(tools_this_turn) or "done",
+                parameters={"type": "object", "properties": {}}, refused_after_untrusted=True)
+
+
+def _note_record():
+    from program.engine import prompt
+    from program.memory.retrieval import RetrievalResult, RetrievedChunk
+    chunk = RetrievedChunk(chunk_id="n1", text="Summary: a note.", source_type="research_note",
+                           created_at="2026-12-21T10:00:00+00:00")
+    return RetrievalResult(query="q", results=[chunk]), prompt.render_retrieved(
+        RetrievalResult(query="q", results=[chunk]))
+
+
+def _script(monkeypatch, messages):
+    state = {"n": 0}
+
+    def chat(*a, **k):
+        state["n"] += 1
+        if state["n"] <= len(messages):
+            names = messages[state["n"] - 1]
+            return {"message": {"role": "assistant", "content": "", "tool_calls": [
+                {"function": {"name": name, "arguments": {}}} for name in names]}}
+        return {"message": {"role": "assistant", "content": "Done."}}
+    monkeypatch.setattr(loop.ollama, "chat", chat)
+
+
+def test_a_research_note_retrieved_for_the_turn_reaches_the_tool_as_a_marker(monkeypatch):
+    """Decision #61 widened (research piece 5): retrieval is not a tool run, so the loop says."""
+    seen = []
+    retrieval, _ = _note_record()
+    _script(monkeypatch, [["poster"]])
+    loop.run_turn([{"role": "user", "content": "go"}], registry=ToolRegistry([_poster(seen)]),
+                  soul_text="TEST SOUL", retrieval=retrieval)
+    assert registry.RETRIEVED_RESEARCH_NOTE in seen[0]
+
+
+def test_a_memory_search_returning_a_note_counts_for_the_calls_after_it(monkeypatch):
+    seen = []
+    _, rendered = _note_record()
+    search = Tool(name="memory_search", description="TEST-ONLY.", handler=lambda: rendered,
+                  parameters={"type": "object", "properties": {}})
+    _script(monkeypatch, [["poster", "memory_search", "poster"], ["poster"]])
+    loop.run_turn([{"role": "user", "content": "go"}],
+                  registry=ToolRegistry([search, _poster(seen)]), soul_text="TEST SOUL")
+    marker = registry.RETRIEVED_RESEARCH_NOTE
+    # The first post was written before the search's result existed; the second follows it in the
+    # same message; the third is in the next message.
+    assert [marker in s for s in seen] == [False, True, True]
+
+
+def test_no_note_in_the_turn_means_no_marker(monkeypatch):
+    seen = []
+    _script(monkeypatch, [["poster"]])
+    loop.run_turn([{"role": "user", "content": "go"}], registry=ToolRegistry([_poster(seen)]),
+                  soul_text="TEST SOUL")
+    assert registry.RETRIEVED_RESEARCH_NOTE not in seen[0]
+
+
 def test_dispatch_without_the_list_passes_none_so_the_handler_fails_closed():
     seen = []
     poster = Tool(name="poster", description="TEST-ONLY.",

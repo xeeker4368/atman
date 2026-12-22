@@ -12,9 +12,9 @@ What is hidden, each replaced by ``[N characters, not shown here]``:
 * ``creative_write``: the ``text`` and ``title`` arguments, and the result, which repeats the title
   and a file name made from it.
 * ``memory_search``: the whole result, when it holds a retrieved record of the entity's own
-  creative writing or reflection journal. Recognised by the record header's source label, taken
-  from ``prompt._SOURCE_LABELS`` itself so the two cannot drift. A message that merely contains
-  such a header line is hidden too: that errs toward hiding, never toward showing.
+  creative writing or reflection journal, or a research note (private by default like creative
+  writing, decision #10; research piece 5). Recognised by the record's opening line, built by
+  ``prompt.record_opening_pattern`` from ``prompt._SOURCE_LABELS`` itself so the two cannot drift.
 
 Not hidden, on purpose: ``image_generate``'s prompt (the picture is made for the person asking),
 ``note_search`` (what people said about themselves, decision #27; ``note_propose`` too, in traces
@@ -23,20 +23,15 @@ stored before Notes v2 removed it), and the web and Moltbook tools (outside cont
 
 from __future__ import annotations
 
-import re
 from typing import Any, Sequence
 
 from program.engine import prompt
 
-#: The entity's own writing, by the source label a retrieved record's header carries.
-PRIVATE_SOURCE_TYPES = ("creative_writing", "reflection_journal")
+#: The entity's own writing, and its research notes, by the source label a retrieved record's
+#: header carries.
+PRIVATE_SOURCE_TYPES = ("creative_writing", "reflection_journal", "research_note")
 
-_PRIVATE_RECORD = re.compile(
-    r"^\[[^\]\n]* · (?:"
-    + "|".join(re.escape(prompt._SOURCE_LABELS[t]) for t in PRIVATE_SOURCE_TYPES)
-    + r"), ",
-    re.MULTILINE,
-)
+_PRIVATE_RECORD = prompt.record_opening_pattern(PRIVATE_SOURCE_TYPES)
 
 
 def hidden(text: str) -> str:

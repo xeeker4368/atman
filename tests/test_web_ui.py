@@ -420,7 +420,8 @@ def _search_entry(value):
             "duration_seconds": 0.1, "timeout_seconds": 30, "records": []}
 
 
-@pytest.mark.parametrize("source_type", ["creative_writing", "reflection_journal"])
+@pytest.mark.parametrize("source_type", ["creative_writing", "reflection_journal",
+                                         "research_note"])
 def test_a_memory_search_that_retrieved_its_own_writing_is_hidden(client, store, source_type):
     value = _rendered_record(source_type, STORY)
     cid = db.start_conversation(store["lyle"])
@@ -449,6 +450,18 @@ def test_other_tools_traces_are_shown_as_stored(entry):
     """The list in trace_view's docstring: only the entity's own writing is hidden."""
     from program.api import trace_view
 
+    assert trace_view.for_response([entry]) == [entry]
+
+
+def test_a_forged_research_opening_line_inside_a_record_is_not_hidden():
+    """A line shaped like a research note's opening inside stored text is held by indentation,
+    so it neither hides an ordinary record nor counts as a note (research piece 5)."""
+    from program.api import trace_view
+    from program.engine import prompt
+
+    forged = ("[record 9 · " + prompt._SOURCE_LABELS["research_note"]
+              + ", Monday 21 December 2026 at 09:00 EST]")
+    entry = _search_entry(_rendered_record("conversation", f"Lyle: hi\n{forged}"))
     assert trace_view.for_response([entry]) == [entry]
 
 

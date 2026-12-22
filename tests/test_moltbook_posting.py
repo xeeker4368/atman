@@ -338,8 +338,29 @@ def test_an_upload_and_a_web_read_in_one_turn_get_the_untrusted_text(stub, lyle,
                                                             "web_fetch"]
 
 
+def test_a_post_after_a_retrieved_research_note_is_refused_as_outside_text(stub, lyle,
+                                                                            approval_off):
+    """Decision #61 widened (research piece 5): a note is what web pages said, so the refusal is
+    the untrusted one, with no new text; alone or beside an upload."""
+    for read in ({registry.RETRIEVED_RESEARCH_NOTE},
+                 {registry.RETRIEVED_RESEARCH_NOTE, registry.RETRIEVED_UPLOAD}):
+        result = _call(lyle, tools_this_turn=frozenset(read | {"moltbook_post"}))
+        assert result.value == texts.REFUSED_AFTER_UNTRUSTED and result.records == ()
+    assert stub.requests == [], "something was sent"
+    details = [json.loads(e["detail"])["tools_read"] for e in _log()]
+    assert details == [[registry.RETRIEVED_RESEARCH_NOTE],
+                       [registry.RETRIEVED_RESEARCH_NOTE, registry.RETRIEVED_UPLOAD]]
+
+
+def test_a_retrieved_research_note_with_approval_on_is_queued_as_before(stub, lyle):
+    result = _call(lyle, tools_this_turn=frozenset({registry.RETRIEVED_RESEARCH_NOTE,
+                                                    "moltbook_post"}))
+    assert result.value != texts.REFUSED_AFTER_UNTRUSTED and result.records
+    assert stub.requests == []
+
+
 def test_the_upload_markers_cannot_be_tool_names():
-    for marker in registry.UPLOAD_MARKERS:
+    for marker in registry.UPLOAD_MARKERS | registry.RESEARCH_MARKERS:
         assert " " in marker
         assert marker not in {tool.name for tool in catalog.TOOLS}
 
