@@ -63,6 +63,7 @@ PROMPT_REVISION = "research-v1"
 #: A plan line longer than this is not a search query; it is dropped and counted.
 QUERY_MAX_CHARS = 200
 
+_RUN_ID = re.compile(r"[0-9a-f]{32}")
 _LIST_MARKER = re.compile(r"^(?:[-*•]+|\d+[.)])\s*")
 _CITATION = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
 
@@ -238,16 +239,27 @@ def _validate(topic: str, origin: Origin) -> str:
     return topic
 
 
+def check_topic(topic: str) -> str:
+    """The topic as a run would take it, or ``ValueError``. Nothing is recorded."""
+    return _validate(topic, OPERATOR)
+
+
 def run(topic: str, bounds: Bounds | None = None, origin: Origin = OPERATOR, *,
-        clock: Callable[[], float] = time.monotonic) -> ResearchResult:
+        clock: Callable[[], float] = time.monotonic, run_id: str | None = None) -> ResearchResult:
     """One run: one topic, at most one note. Records a ``research_runs`` row whatever happens.
 
-    Raises ``ValueError`` before anything is recorded for a topic or origin it will not run.
-    An unexpected error is recorded as ``failed`` / ``unexpected`` (its type name only) and raised.
+    Raises ``ValueError`` before anything is recorded for a topic, origin or ``run_id`` it will
+    not run. ``run_id`` lets a caller print the id before the run starts (R1); it must be 32
+    lowercase hex characters, and a fresh uuid4 hex is made when it is omitted. An unexpected
+    error, or an interrupt (``KeyboardInterrupt``), is recorded as ``failed`` / ``unexpected``
+    (its type name only) and raised.
     """
     bounds = bounds or Bounds()
     topic = _validate(topic, origin)
-    run_id = uuid.uuid4().hex
+    if run_id is None:
+        run_id = uuid.uuid4().hex
+    elif not isinstance(run_id, str) or not _RUN_ID.fullmatch(run_id):
+        raise ValueError("a run id is 32 lowercase hex characters")
     started_at = db.now_iso()
     research_runs.begin(run_id, topic, origin.to_json(), started_at)
     record: dict[str, Any] = {
@@ -266,11 +278,48 @@ def run(topic: str, bounds: Bounds | None = None, origin: Origin = OPERATOR, *,
         body, sources, verdict = _pipeline(state)
     except _Stop as stop:
         return _finish(state, "stopped", stop_reason=stop.reason, bound_hit=stop.bound)
-    except Exception as exc:
+    except BaseException as exc:   # an interrupt too: the row never stays `running` after it
         record["error_type"] = type(exc).__name__
         _finish(state, "failed", stop_reason="unexpected")
         raise
     return _finish(state, "written", body=body, sources=sources, verdict=verdict)
+
+
+@dataclass(frozen=True)
+class PlanPreview:
+    """What :func:`plan_only` found: the queries a run would search, or why it stopped."""
+
+    queries: tuple[str, ...]
+    #: Distinct usable lines the plan gave (a run searches at most ``bounds.max_queries``).
+    usable: int
+    #: An R5 stop code (``ollama_unavailable``, ``model_failed``, ``output_truncated``,
+    #: ``no_queries``), or ``None``.
+    stop_reason: str | None
+    #: The purpose of the model call that stopped it, when one did.
+    failed_step: str | None = None
+
+
+def plan_only(topic: str, bounds: Bounds | None = None, *,
+              clock: Callable[[], float] = time.monotonic) -> PlanPreview:
+    """The plan call alone, for ``--dry-run`` (R0): the same call a run makes first, seeing the
+    topic only. **No row, no search, no fetch, nothing written**: it is not a run and makes no
+    external call. Raises ``ValueError`` for a topic a run would refuse."""
+    bounds = bounds or Bounds()
+    topic = check_topic(topic)
+    if not ollama.is_available():
+        return PlanPreview((), 0, "ollama_unavailable")
+    record: dict[str, Any] = {"plan": None, "model_calls": [],
+                              "bounds": {"values": bounds.to_dict(), "stopped_by": None}}
+    state = _Run("dry-run", topic, OPERATOR, bounds, clock, clock() + bounds.wall_clock_seconds,
+                 record)
+    try:
+        queries = _plan(state)
+    except _Stop as stop:
+        calls = record["model_calls"]
+        step = calls[-1]["purpose"] if calls and stop.reason != "no_queries" else None
+        usable = (record["plan"] or {}).get("usable", 0)
+        return PlanPreview((), usable, stop.reason, step)
+    return PlanPreview(tuple(queries), record["plan"]["usable"], None)
 
 
 def _finish(state: _Run, status: str, *, stop_reason: str | None = None,

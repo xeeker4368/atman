@@ -19,6 +19,9 @@ named as R14 names them; the line at the top is R15's; the bounds read as R14's 
 fetch outcome, a status) are printed as stored, not reworded. What R14 lists but cannot exist yet
 is left out rather than imitated: the candidate's reason and its approval (the queue, piece 6),
 the command to index (piece 5), the nightly limit (piece 9) and the stored report file (piece 10).
+
+**Shared with ``show`` and ``list-unindexed``** (piece 4): :func:`find_run`, :func:`render_run`,
+:func:`held_notes` and :func:`night_of` render one run, or the held notes, in the report's words.
 """
 
 from __future__ import annotations
@@ -101,7 +104,9 @@ def _local(text: str, tz: ZoneInfo) -> datetime:
 
 
 @dataclass(frozen=True)
-class _Run:
+class Run:
+    """One ``research_runs`` row with what the report shows beside it."""
+
     row: sqlite3.Row
     record: dict[str, Any] | None
     artifact: sqlite3.Row | None
@@ -109,27 +114,37 @@ class _Run:
     brave_calls: int
 
 
-def _runs(conn: sqlite3.Connection, start: datetime, end: datetime) -> list[_Run]:
+def _load(conn: sqlite3.Connection, row: sqlite3.Row) -> Run:
+    record = json.loads(row["record"]) if row["record"] else None
+    artifact = None
+    chunks = 0
+    if row["artifact_id"]:
+        artifact = conn.execute("SELECT * FROM artifacts WHERE id = ?",
+                                (row["artifact_id"],)).fetchone()
+        chunks = conn.execute("SELECT COUNT(*) FROM chunks WHERE artifact_id = ?",
+                              (row["artifact_id"],)).fetchone()[0]
+    brave_calls = 0
+    if row["finished_at"]:
+        brave_calls = conn.execute(
+            "SELECT COUNT(*) FROM brave_calls WHERE called_at >= ? AND called_at <= ?",
+            (row["started_at"], row["finished_at"])).fetchone()[0]
+    return Run(row, record, artifact, chunks, brave_calls)
+
+
+def _runs(conn: sqlite3.Connection, start: datetime, end: datetime) -> list[Run]:
     rows = conn.execute(
         "SELECT * FROM research_runs WHERE started_at >= ? AND started_at < ? "
         "ORDER BY started_at, rowid", (_utc(start), _utc(end))).fetchall()
-    runs = []
-    for row in rows:
-        record = json.loads(row["record"]) if row["record"] else None
-        artifact = None
-        chunks = 0
-        if row["artifact_id"]:
-            artifact = conn.execute("SELECT * FROM artifacts WHERE id = ?",
-                                    (row["artifact_id"],)).fetchone()
-            chunks = conn.execute("SELECT COUNT(*) FROM chunks WHERE artifact_id = ?",
-                                  (row["artifact_id"],)).fetchone()[0]
-        brave_calls = 0
-        if row["finished_at"]:
-            brave_calls = conn.execute(
-                "SELECT COUNT(*) FROM brave_calls WHERE called_at >= ? AND called_at <= ?",
-                (row["started_at"], row["finished_at"])).fetchone()[0]
-        runs.append(_Run(row, record, artifact, chunks, brave_calls))
-    return runs
+    return [_load(conn, row) for row in rows]
+
+
+def find_run(conn: sqlite3.Connection, ident: str) -> Run | None:
+    """A run by its own id, or else by the id of the note it stored. ``None`` if neither."""
+    row = conn.execute("SELECT * FROM research_runs WHERE id = ?", (ident,)).fetchone()
+    if row is None:
+        row = conn.execute("SELECT * FROM research_runs WHERE artifact_id = ?",
+                           (ident,)).fetchone()
+    return _load(conn, row) if row is not None else None
 
 
 def _summary(note_text: str | None) -> str | None:
@@ -152,7 +167,7 @@ def _bounds_line(record: dict[str, Any], row: sqlite3.Row) -> str:
             f"model calls {used.get('model_calls', 0)} of {values['max_model_calls']}")
 
 
-def _refusals_and_failures(run: _Run) -> list[str]:
+def refusals_and_failures(run: Run) -> list[str]:
     row, record = run.row, run.record or {}
     found = []
     if row["stop_reason"]:
@@ -170,10 +185,20 @@ def _refusals_and_failures(run: _Run) -> list[str]:
     return found
 
 
-def _render_run(number: int, run: _Run, tz: ZoneInfo) -> list[str]:
+def bounds_text(run: Run) -> str | None:
+    """``searches 2 of 3, …; stopped by: none``, or ``None`` for a run with no record yet."""
+    if run.record is None:
+        return None
+    stopped_by = run.record["bounds"].get("stopped_by")
+    return (f"{_bounds_line(run.record, run.row)}; "
+            f"stopped by: {stopped_by if stopped_by else 'none'}")
+
+
+def render_run(run: Run, tz: ZoneInfo, label: str) -> list[str]:
+    """One run's block, as the report prints it; ``label`` opens its first line."""
     row, record = run.row, run.record
     origin = json.loads(row["origin"])
-    lines = [f"{number}. {row['topic']}",
+    lines = [f"{label} {row['topic']}",
              f"   origin: {origin.get('kind')} (started by {origin.get('started_by')})",
              f"   started {_local(row['started_at'], tz):%H:%M}, status {row['status']}"]
     if record is None:   # still running, or killed before it finished
@@ -189,16 +214,14 @@ def _render_run(number: int, run: _Run, tz: ZoneInfo) -> list[str]:
         state = "indexed" if run.chunks else "held for review"
         lines.append(f"   stored: {run.artifact['id']}, workspace/research/"
                      f"{run.artifact['storage_path']} ({state})")
-    stopped_by = record["bounds"].get("stopped_by")
-    lines.append(f"   bounds: {_bounds_line(record, row)}; "
-                 f"stopped by: {stopped_by if stopped_by else 'none'}")
-    problems = _refusals_and_failures(run)
+    lines.append(f"   bounds: {bounds_text(run)}")
+    problems = refusals_and_failures(run)
     lines.append("   refusals and failures:" + ("" if problems else " none"))
     lines.extend(f"     {p}" for p in problems)
     return lines
 
 
-def _totals(runs: list[_Run]) -> list[str]:
+def _totals(runs: list[Run]) -> list[str]:
     records = [r.record or {} for r in runs]
     stored = [r for r in runs if r.artifact is not None]
     model_seconds = sum(call.get("seconds") or 0 for rec in records
@@ -216,19 +239,31 @@ def _totals(runs: list[_Run]) -> list[str]:
     ]
 
 
-def _held_from_earlier(conn: sqlite3.Connection, start: datetime, tz: ZoneInfo) -> list[str]:
-    rows = conn.execute(
-        "SELECT r.id AS run_id, r.started_at, r.artifact_id FROM research_runs r "
+def night_of(started_at: str, tz: ZoneInfo) -> date:
+    """The night a run belongs to: the local date it began, counted from local noon."""
+    began = _local(started_at, tz)
+    return began.date() if began.time() >= NIGHT_STARTS_AT else began.date() - timedelta(1)
+
+
+def held_notes(conn: sqlite3.Connection, before: datetime | None = None) -> list[sqlite3.Row]:
+    """Stored research notes with no chunks (held for review), oldest first; only runs started
+    before ``before`` when it is given."""
+    cutoff = _utc(before) if before is not None else "9999"
+    return conn.execute(
+        "SELECT r.id AS run_id, r.started_at, r.artifact_id, r.topic, a.integrity_check, "
+        "a.created_at FROM research_runs r JOIN artifacts a ON a.id = r.artifact_id "
         "WHERE r.status = 'stored' AND r.started_at < ? AND NOT EXISTS "
         "(SELECT 1 FROM chunks c WHERE c.artifact_id = r.artifact_id) "
-        "ORDER BY r.started_at", (_utc(start),)).fetchall()
+        "ORDER BY r.started_at, r.rowid", (cutoff,)).fetchall()
+
+
+def _held_from_earlier(conn: sqlite3.Connection, start: datetime, tz: ZoneInfo) -> list[str]:
+    rows = held_notes(conn, before=start)
     if not rows:
         return []
     lines = ["Still held from earlier nights:"]
     for row in rows:
-        began = _local(row["started_at"], tz)
-        night = began.date() if began.time() >= NIGHT_STARTS_AT else began.date() - timedelta(1)
-        lines.append(f"  {row['artifact_id']} (night of {_day(night)})")
+        lines.append(f"  {row['artifact_id']} (night of {_day(night_of(row['started_at'], tz))})")
     return lines
 
 
@@ -248,7 +283,7 @@ def render_report(night: date, conn: sqlite3.Connection | None = None,
         if not runs:
             lines.append("No research runs.")
         for number, run in enumerate(runs, start=1):
-            lines.extend(_render_run(number, run, tz))
+            lines.extend(render_run(run, tz, f"{number}."))
             lines.append("")
         if runs:
             lines.extend(_totals(runs))

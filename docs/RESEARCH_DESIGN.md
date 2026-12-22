@@ -268,7 +268,7 @@ runs one at a time. Phase 6 designs the general answer.
 
 | state | behaviour |
 |---|---|
-| Ollama unreachable (`ollama.is_available()` before step 1) | refuse, exit 1, no web call made |
+| Ollama unreachable (`ollama.is_available()` before step 1) | refuse, exit 1, no web call made (as built, piece 4: the run's row is finished as `stopped` / `ollama_unavailable`, so the report lists the attempt) |
 | Ollama fails mid-run (any call) | stop, nothing stored, print which step and why |
 | every search failed (SearXNG down and Brave off, or both failed) | stop, nothing stored: "no search ran" |
 | searches ran, every result list empty | stop, nothing stored: "nothing found" (decision R12-f) |
@@ -338,7 +338,7 @@ command next, the self-flag and mining after, the scheduler tick last.
 | 1 | The `research_note` kind, its provenance pair, the render label (approved text), the code-written header (S7, S11, S12) and source list. **Done** (`6afdc13`, branch `cc/research-1`) | 2 | no |
 | 2 | **The executor**: `run(topic, bounds, origin) -> ResearchResult` and `store(result)`, plus migration: `research_runs` (every run gets a row, failed runs included, R1). Plan, search, select, fetch, write, check, the bounds, every R5 stop. No printing, no lock, no flag check (the caller's job, R13 b). All tests on stubs. **Done** (`a8a7078`, branch `cc/research-2`) | **3** (external effect; a migration) | no |
 | 3 | **The report**: `render_report(night)` and `scripts.research report [DATE]`, read-only, from `research_runs` (R14). A night with no runs says so. It covers manual runs too, labelled by origin. **Done** (`a455161`, branch `cc/research-3`; a night runs from local noon to local noon) | 2 (operator-facing text only) | no |
-| 4 | **The manual command** (`run "TOPIC"`, `--dry-run`, `show`, `list-unindexed`), which refuses while a server holds the store (R5) and runs regardless of the switch | **3** | no |
+| 4 | **The manual command** (`run "TOPIC"`, `--dry-run`, `show`, `list-unindexed`), which refuses while a server holds the store (R5) and runs regardless of the switch. **Built** on `cc/research-4` (`--dry-run` makes the plan call only and writes no row; an interrupt finishes the row as `failed`) | **3** | no |
 | 5 | #61 widened to a turn whose retrieved records include a `research_note` chunk; then `index` (one note, or `--night DATE` after the report is read) | **3** (posting authorization) | no |
 | 6 | **The queue**: migration with `research_candidates` (topic, origin, source conversation and message ids, the speaker, the stated reason, whether outside text was read before it was proposed, status) and the approval log; `scripts.research queue` to list, approve and reject; `run --item ID` runs an approved item by hand (human-driven, no flag) | **3** (approval semantics) | no |
 | 7 | **The self-flag tool**, with its reason (R15) and its frozen gate case (R7); proposes only | 2 (R12 j) | no |
