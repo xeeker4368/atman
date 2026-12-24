@@ -31,7 +31,8 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   merged (`a8aacc8`). Two research fetch fixes, results with no usable address dropped and PDF text read, are
   merged (`1ba2b16`). A warning-only check of each cited claim against its page is built on
   `cc/research-claim-warning`, **not merged**: it missed its measurement bars, Lyle approved it as an
-  exception (decision #65), and it waits for validation on three new real runs (`docs/BACKLOG.md`).
+  exception (decision #65), and it met R18's looser validation bars on four new real notes
+  (`docs/RESEARCH_DESIGN.md` R18). Next fix: the ordinary claims it holds back (`docs/BACKLOG.md`).
   Not built: research piece 6, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9

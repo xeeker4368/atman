@@ -358,8 +358,8 @@ def test_only_this_steps_size_warning_is_dropped(world, monkeypatch, caplog):  #
 
 # --- What Lyle is shown ----------------------------------------------------------------------
 
-CAVEAT = ("This check is an aid to reading and is often wrong. In its test it missed 4 of 16 real "
-          "problems and wrongly flagged 7 of 60 good sentences; the limit set for it was 6. It "
+CAVEAT = ("This check is an aid to reading and is often wrong. In its test it missed 6 of 28 real "
+          "problems and wrongly flagged 4 of 61 good sentences; the limit set for it was 9. It "
           "compares the note with the page, not with the facts. Nothing acts on it.")
 SENTENCE_1, SENTENCE_2 = NOTE.split("\n\n")
 FLAGGED_BLOCK = f"""\

@@ -9,7 +9,7 @@ rule that a Tier 3 branch is merged before the next branch is created, for resea
 V11 is parked, not retired.
 
 **Approved by Lyle, 2026-12-24 (decision #65):** the claim check as a warning only, although it missed
-its bars; S16 and S17 word for word; three real runs to validate it before merge (R18).
+its bars; S16 and S17 word for word; three real runs to validate it before merge (R18, where the result is).
 
 **Status: PROPOSED, not approved, 2026-12-19.** Tier 3: research execution has an external effect
 (`AGENTS.md`, "Until go-live", item 1). Nothing here is built, and every constant and every
@@ -842,3 +842,23 @@ approval). All four are required:
 **The 15% is looser than the 10% that was missed,** and was chosen knowing that result: it is a new, easier
 bar. The sample is small: 9 of 60 still allows a true rate from 8% to 26%. **If it fails:** no merge, and no
 rewording against the same notes.
+
+**Result, 2026-12-24: all four bars met.** The built check at `fe16e0e`, unchanged, on four new notes (the
+first three topics gave 44 good rows, so the fourth was added before any score existed). 103 rows were
+labelled blind by two readers; 14 were dropped.
+
+| | bar | result |
+|---|---|---|
+| citations accounted for | all | 119 of 119: 103 checked, 16 listed as not checked |
+| wrong cuts | at most 5% | 0 of 103 |
+| bad citations caught | at least 2 in 3 | 22 of 28 (79%; 95% interval 60% to 90%) |
+| good citations wrongly flagged | at most 15% | 4 of 61 (7%; 3% to 16%) |
+
+- **Against the stricter bars of 2026-12-23,** the false flags would pass (4 of 61, limit 6 of 60), and the
+  catch rate is just under: 22 of 28 is 79%, and 37 of 46 is 80%. So this result would still not have met them.
+- No row had an error. One row of 103 changed over two shuffled passes. 29 to 102 s a note.
+- 16 of the 28 bad rows came from one note, so the catch rate leans on it.
+- **The gap it does not measure:** 16 of the 119 citations were held back as describing their sources, 11 of 19
+  in one note. Most are ordinary claims, held because a word follows the marker directly ("NREL [S2] observed
+  that ..."). They are listed as not checked, so the first bar holds, but the reason printed is often wrong and no
+  rate here covers them. It is the next fix, with its own check on new notes (`docs/BACKLOG.md`).

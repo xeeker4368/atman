@@ -65,9 +65,9 @@ CLAIMS_COUNTS = ("Citations checked: {checked} of {total}. Sentences that cite n
                  "checked: {uncited}. The Summary usually cites none.")
 CLAIMS_NO_RECORD = "This note has no claim check on record."
 CLAIMS_UNCHECKED = "Cited but NOT CHECKED:"
-CLAIMS_CAVEAT = ("This check is an aid to reading and is often wrong. In its test it missed 4 of "
-                 "16 real problems and wrongly flagged 7 of 60 good sentences; the limit set for "
-                 "it was 6. It compares the note with the page, not with the facts. Nothing acts "
+CLAIMS_CAVEAT = ("This check is an aid to reading and is often wrong. In its test it missed 6 of "
+                 "28 real problems and wrongly flagged 4 of 61 good sentences; the limit set for "
+                 "it was 9. It compares the note with the page, not with the facts. Nothing acts "
                  "on it.")
 CLAIMS_NOT_LOCATED = "(this sentence could not be located in the stored note)"
 CLAIMS_INTO_MEMORY = ("The note goes into memory as written. Nothing there will show which "

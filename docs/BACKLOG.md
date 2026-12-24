@@ -562,18 +562,20 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   time. A research note's first chunk carries S7's header with the research date; its middle and last chunks
   show only the indexing date, with no research date. Journal entries indexed late have the same gap.
   Implementation choice, not Lyle's.
-- **The claim check on research notes: built as a warning, not validated, not merged** (2026-12-24, decision
-  #65; `docs/RESEARCH_DESIGN.md` R18). **Measured 2026-12-23, bars not met:** on 106 labelled pairs,
-  `gemma4:26b` caught 38 of 46 bad ones and wrongly flagged 7 of 60 good ones (limit 6), and
-  `muse-glimmer:30b` 45 of 46 and 9 of 60. One pass each, on sentences from three notes. The raw data and
-  report are outside the repo.
-  - **Before merge:** the topics fixed, three new real runs, blind labels, then the built check, against R18's
-    bars. The numbers in the printed caveat then change to the new results.
+- **The claim check holds back ordinary claims: the next fix** (2026-12-24; implementation choice, not Lyle's).
+  `claims.split` takes a marker with a word right after it as a sentence about its sources, so "NREL [S2] observed
+  that ..." and "fast [S1] and cheap [S2]" are never sent. In validation it held back 16 of 119 citations, 11 of 19
+  in one note, most of them ordinary claims. They are listed as not checked, with a reason that is often wrong. A fix
+  sends sentences the validation never tested, so it needs its own check on new notes, bars fixed first.
+- **The claim check on research notes: measured, built as a warning, validated** (decision #65;
+  `docs/RESEARCH_DESIGN.md` R18). **2026-12-23, bars not met:** on 106 labelled pairs, `gemma4:26b` caught 38 of 46
+  bad ones and wrongly flagged 7 of 60 good ones (limit 6), and `muse-glimmer:30b` 45 of 46 and 9 of 60.
+  **2026-12-24, R18's looser bars met** on four new notes: 22 of 28 caught, 4 of 61 wrongly flagged. Against the
+  2026-12-23 bars the false flags would pass and the catch rate is just under (79%; 37 of 46 is 80%). The raw data
+  and reports are outside the repo. Still open:
   - **Flagged claims reach memory unmarked** when a note is indexed. Marking them needs new approved text, a way
     to match a retrieved piece to its flagged sentences, and care with the record opening #61 recognises.
-  - **Known limits of the splitting:** a marker followed directly by a word mid-sentence ("fast [S1] and cheap
-    [S2]") is taken as describing sources, so it is listed as not checked; a marker the citation pattern does not
-    read ("[S1-S3]") counts as citing nothing.
+  - A marker the citation pattern does not read ("[S1-S3]") counts as citing nothing.
 - **Chat's `web_search` can list a result with no usable address** (2026-12-22). Research drops these before the
   model sees them; chat still shows them, and `web_fetch` on one with a bad port answers with a bare
   `ValueError` text. Left alone because fixing it changes text chat's model reads.
