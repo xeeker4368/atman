@@ -562,11 +562,11 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   time. A research note's first chunk carries S7's header with the research date; its middle and last chunks
   show only the indexing date, with no research date. Journal entries indexed late have the same gap.
   Implementation choice, not Lyle's.
-- **The claim check held back ordinary claims: fixed, not yet checked on new notes** (2026-12-24; implementation
+- **The claim check held back ordinary claims: fixed, with no verdict from new notes** (2026-12-24; implementation
   choice, not Lyle's). A word right after a marker ("NREL [S2] observed that ...") held a sentence back: 16 of 119
   citations in validation. `claim-check-v2` holds 2 of those 16. The rule, what it still gets wrong, and the
   frozen check, which also covers S6's new wording, are in `docs/RESEARCH_DESIGN.md` R18. Still open:
-  - The check itself: its topics, definitions and bars are frozen; it has no result yet, and it comes before the merge.
+  - The check itself: **no verdict** on the splitter. Five new notes gave no newly sent citation (2026-12-24, R18).
   - A sentence giving two sources' sides is checked whole against each page, so a true one can be flagged.
   - The printed caveat's "6 of 28" and "4 of 61" were measured with v1, on notes written with the old S6.
 - **The claim check on research notes: measured, built as a warning, validated** (decision #65;

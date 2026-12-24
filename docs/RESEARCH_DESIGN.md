@@ -15,8 +15,8 @@ its bars; S16 and S17 word for word; three real runs to validate it before merge
 differ", asks for each point as what one source says, for both sides where two sources say different things,
 and for no lines about which sources agree. **Why** (from the validation's data; not Lyle's words): in R18, 14
 of the 103 labelled rows were sentences saying the sources agree, and none was labelled good: 7 were bad and
-7 were dropped. Six of the seven real notes had such a line. The new wording has not been run (R18, "The next
-check").
+7 were dropped. Six of the seven real notes had such a line. The new wording was then run on five topics (R18, "The
+next check").
 
 **Status: PROPOSED, not approved, 2026-12-19.** Tier 3: research execution has an external effect
 (`AGENTS.md`, "Until go-live", item 1). Nothing here is built, and every constant and every
@@ -869,7 +869,7 @@ labelled blind by two readers; 14 were dropped.
 - **The gap it does not measure:** 16 of the 119 citations were held back as describing their sources, 11 of 19
   in one note. Most are ordinary claims, held because a word follows the marker directly ("NREL [S2] observed
   that ..."). They are listed as not checked, so the first bar holds, but the reason printed is often wrong and no
-  rate here covers them. Fixed below; the fix has not been checked on new notes.
+  rate here covers them. Fixed below; the check on new notes gave no verdict on the fix.
 
 ### Which sentences are held back (`claim-check-v2`, 2026-12-24; implementation choices, not Lyle's)
 
@@ -922,6 +922,17 @@ before the branch is merged, on the code of `4cad55d`: `claims.py` sha256 `b91c9
 - One scored pass. If a bar fails, nothing is reworded against the same notes.
 - **It cannot show** that the notes are better overall, a catch rate on real errors in these sentences, or that
   R18's rates, measured on notes written with the old S6, still hold for the sentences v1 already sent.
+
+**Result, 2026-12-24: no verdict on the splitter.** All five topics were run, both spares included. With S6's new
+wording no sentence had a word right after a marker, so of 137 citations none was newly sent and none was held back:
+v1 would have sent every one. With no newly sent row, the cut, wrong-flag and planted-error bars have nothing to
+judge, and no checker call was made. The plan was not changed.
+
+- **Agree lines: met,** 1 in the first three notes, limit 1: "most health organizations agree that up to 400mg of
+  caffeine per day is generally safe", in the second note's Summary.
+- **Citations accounted for: met,** 137 of 137.
+- **Descriptive only, no bar:** the 17 citations on the seven older notes that v2 newly sends are being labelled.
+  The rule was drawn up on those notes, and 17 is under the 20 the plan asks for.
 
 **No gate re-measurement was made for S6's new wording** (decided 2026-12-24 by the planning side; not Lyle's).
 `AGENTS.md` ("Until go-live", item 4) asks for one when the situation block changes, and S6 is part of the

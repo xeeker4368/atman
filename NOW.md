@@ -32,8 +32,9 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   merged (`1ba2b16`). A warning-only check of each cited claim against its page is
   merged (`0956e68`): it missed its measurement bars, Lyle approved it as an
   exception (decision #65), and it met R18's looser validation bars on four new real notes
-  (`docs/RESEARCH_DESIGN.md` R18). Built on `cc/research-note-wording`, not merged and not yet checked on
-  new notes: S6's new wording (Lyle, 2026-12-24) and the fix for the ordinary claims the check held back.
+  (`docs/RESEARCH_DESIGN.md` R18). Built on `cc/research-note-wording`, not merged:
+  S6's new wording (Lyle, 2026-12-24) and the fix for the ordinary claims the check held back. Their check on
+  five new notes met S6's bar and gave no verdict on the fix.
   Not built: research piece 6, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9

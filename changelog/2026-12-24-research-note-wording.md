@@ -1,7 +1,7 @@
 # Research: S6's new wording, and the claims the check held back (2026-12-24)
 
-Branch `cc/research-note-wording` from `0956e68`. Tier 3. No model was run: neither change has been tried on a new
-note. New model-facing text: S6 only, in the words Lyle approved on 2026-12-24.
+Branch `cc/research-note-wording` from `0956e68`. Tier 3. The build ran no model; the check
+on new notes is below. New model-facing text: S6 only, in the words Lyle approved on 2026-12-24.
 
 **What changed**
 - **S6** (`program/research/texts.py`, design R11) no longer asks where the sources agree and differ. It asks for each
@@ -24,4 +24,5 @@ be flagged, and S6 now asks for such sentences. The printed caveat's numbers wer
 **Gate**: not re-measured, though `AGENTS.md` asks for it when the situation block changes. The frozen gate cases never
 include S6, so a rerun would show nothing about it (R18).
 
-**Follow-up**: the check in `docs/RESEARCH_DESIGN.md` R18, frozen before any run and owed before the merge.
+**The check on new notes** (R18, frozen first): no verdict on the claim check's change. Five new notes gave 137 citations and
+none was newly sent. S6's own bar was met: 1 line saying sources agree in the first three notes, limit 1.
