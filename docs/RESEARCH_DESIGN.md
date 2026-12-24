@@ -931,8 +931,10 @@ judge, and no checker call was made. The plan was not changed.
 - **Agree lines: met,** 1 in the first three notes, limit 1: "most health organizations agree that up to 400mg of
   caffeine per day is generally safe", in the second note's Summary.
 - **Citations accounted for: met,** 137 of 137.
-- **Descriptive only, no bar:** the 17 citations on the seven older notes that v2 newly sends are being labelled.
-  The rule was drawn up on those notes, and 17 is under the 20 the plan asks for.
+- **Descriptive only, no bar: the splitter bars remain NO VERDICT.** The 17 citations on the seven older notes that
+  v2 newly sends were labelled blind by two readers and settled as 11 good, 3 bad and 3 dropped, then checked once.
+  The check caught 2 of the 3 bad ones (one sentence, against two pages), wrongly flagged 1 of the 11 good ones, and
+  had 0 errors. The rule was drawn up on those notes, and 17 is under the 20 the plan asks for.
 
 **No gate re-measurement was made for S6's new wording** (decided 2026-12-24 by the planning side; not Lyle's).
 `AGENTS.md` ("Until go-live", item 4) asks for one when the situation block changes, and S6 is part of the
