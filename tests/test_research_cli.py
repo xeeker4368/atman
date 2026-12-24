@@ -100,7 +100,9 @@ def test_the_models_messages_are_the_executors_own(world, capsys):  # noqa: F811
     world.model.calls.clear()
     executor.run(TOPIC)
     direct = [(p, m) for p, m, _ in world.model.calls]
-    assert via_cli == direct and len(direct) == 3
+    # plan, select, write, then the claim check's four citations.
+    assert via_cli == direct and [p for p, _ in direct] == [
+        "plan", "select", "write"] + ["claim"] * 4
 
 
 # --- run: stopped, failed, interrupted, store failing -----------------------------------------

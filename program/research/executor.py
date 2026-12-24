@@ -20,7 +20,10 @@ call passes ``tools=``:
 5. **write** (model): soul.md and operational.md through ``prompt.build_system_prompt`` with the
    S10 and S6 block; the pages framed (S4, S5). Pages are dropped, last first, until the prompt
    fits the window; the drop is recorded;
-6. **check** (model): ``gate.check_identity``, flag-only, as the journal does (J8).
+6. **check** (model): ``gate.check_identity``, flag-only, as the journal does (J8);
+7. **claim check** (model, one call per citation): ``claims.check``, a warning for Lyle only
+   (R18, decision #65). It changes nothing in the note or the verdict, and no error or interrupt
+   in it loses the note.
 
 **Search and fetch are dispatched** through a module-private ``ToolRegistry`` that is never
 offered to a model, so dispatch's thread timeout and its never-raises contract hold (R2).
@@ -53,7 +56,7 @@ from program.artifacts import extract, research_note
 from program.engine import history, loop, ollama, prompt
 from program.integrity import gate
 from program.memory import db, research_runs
-from program.research import texts
+from program.research import claims, texts
 from program.settings import permissions
 from program.tools import brave, web_fetch, web_search
 from program.tools.registry import Tool, ToolOutcome, ToolRegistry
@@ -68,7 +71,6 @@ QUERY_MAX_CHARS = 200
 
 _RUN_ID = re.compile(r"[0-9a-f]{32}")
 _LIST_MARKER = re.compile(r"^(?:[-*•]+|\d+[.)])\s*")
-_CITATION = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
 
 
 # --- What a caller passes ----------------------------------------------------------------------
@@ -83,7 +85,8 @@ class Bounds:
 
     max_queries: int = 3
     max_fetches: int = 4
-    #: plan, select, write, check: the pipeline makes exactly four, with no retries.
+    #: plan, select, write, check: the pipeline makes exactly four, with no retries. The claim
+    #: check's calls are counted apart, in its own entry.
     max_model_calls: int = 4
     wall_clock_seconds: float = 900.0
     #: Text per page handed to the write call (R2 ``PAGE_CHARS``), passed to
@@ -97,6 +100,9 @@ class Bounds:
     #: PDF's index is at its end, so one cut short gives no text: past this it is recorded as
     #: ``too_large``, never read in part. Other pages keep ``web_fetch.max_download_bytes``.
     pdf_bytes: int = 10_000_000
+    #: The claim check's own time, started when it starts, after the note is written. It is not
+    #: part of ``wall_clock_seconds``.
+    claim_check_seconds: float = 300.0
 
     def __post_init__(self) -> None:
         if self.max_queries < 1 or self.max_fetches < 1:
@@ -109,12 +115,15 @@ class Bounds:
             raise ValueError("a run needs a positive page limit")
         if self.pdf_bytes < 1:
             raise ValueError("a run needs a positive PDF size limit")
+        if self.claim_check_seconds <= 0:
+            raise ValueError("a run needs a positive claim check time")
 
     def to_dict(self) -> dict[str, Any]:
         return {"max_queries": self.max_queries, "max_fetches": self.max_fetches,
                 "max_model_calls": self.max_model_calls,
                 "wall_clock_seconds": self.wall_clock_seconds,
                 "page_chars": self.page_chars, "pdf_bytes": self.pdf_bytes,
+                "claim_check_seconds": self.claim_check_seconds,
                 "max_brave_calls": config.brave_max_per_turn()}
 
 
@@ -285,7 +294,7 @@ def run(topic: str, bounds: Bounds | None = None, origin: Origin = OPERATOR, *,
     not run. ``run_id`` lets a caller print the id before the run starts (R1); it must be 32
     lowercase hex characters, and a fresh uuid4 hex is made when it is omitted. An unexpected
     error, or an interrupt (``KeyboardInterrupt``), is recorded as ``failed`` / ``unexpected``
-    (its type name only) and raised.
+    (its type name only) and raised, except during the claim check, which keeps the note.
     """
     bounds = bounds or Bounds()
     topic = _validate(topic, origin)
@@ -299,7 +308,7 @@ def run(topic: str, bounds: Bounds | None = None, origin: Origin = OPERATOR, *,
         "run_id": run_id, "topic": topic, "origin": origin.to_json(), "started_at": started_at,
         "finished_at": None, "model": config.chat_model(), "prompt_revision": PROMPT_REVISION,
         "plan": None, "searches": [], "selection": None, "fetches": [], "sources_used": [],
-        "citations": None, "check": None, "model_calls": [],
+        "citations": None, "check": None, "claim_check": None, "model_calls": [],
         "bounds": {"values": bounds.to_dict(), "used": {}, "stopped_by": None,
                    "pages_dropped_to_fit": 0},
     }
@@ -383,6 +392,7 @@ def _pipeline(state: _Run):
     body, block, shown = _write(state, pages)
     sources = _cited(state, body, shown)
     verdict = _check(state, body, block)
+    _check_claims(state, body, shown)
     return body, sources, verdict
 
 
@@ -587,7 +597,7 @@ def _cited(state: _Run, body: str, shown) -> tuple[research_note.Source, ...]:
     """The sources the note cites by number. A citation naming no shown page is counted and
     left in the text: the entity's words are not edited."""
     numbers: list[int] = []
-    for group in _CITATION.findall(body):
+    for group in claims.CITATION.findall(body):
         numbers.extend(int(part.strip()[1:]) for part in group.split(","))
     known = sorted({n for n in numbers if 1 <= n <= len(shown)})
     state.record["citations"] = {"cited": len(known),
@@ -615,6 +625,16 @@ def _check(state: _Run, body: str, block: str) -> gate.GateVerdict:
     state.record["model_calls"].append({"purpose": "check", "seconds": seconds,
                                         "prompt_eval_count": None, "eval_count": None})
     return verdict
+
+
+def _check_claims(state: _Run, body: str, shown: list[tuple[dict[str, Any], str]]) -> None:
+    """Each cited sentence against the page the writer saw (R18). Runs once the note exists, on
+    its own clock, and only adds the record's ``claim_check``."""
+    pages = {n: texts.page_frame(n, _one_line_url(item), rendered)
+             for n, (item, rendered) in enumerate(shown, start=1)}
+    state.record["claim_check"] = claims.check(
+        body, pages, seconds=state.bounds.claim_check_seconds, clock=state.clock,
+        say=lambda line: logger.info("research run %s: %s", state.run_id[:8], line))
 
 
 # --- Storing ---------------------------------------------------------------------------------

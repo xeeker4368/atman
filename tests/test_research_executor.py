@@ -68,8 +68,8 @@ class Model:
     """Scripted ``ollama.chat``. Replies by the call's purpose, read from its system message."""
 
     def __init__(self, plan="espresso grind size\nespresso extraction time\ngrind channeling",
-                 select="1, 2, 3", write=NOTE):
-        self.replies = {"plan": plan, "select": select, "write": write}
+                 select="1, 2, 3", write=NOTE, claim='SUPPORTED\n"x"'):
+        self.replies = {"plan": plan, "select": select, "write": write, "claim": claim}
         self.calls: list[tuple[str, list, dict]] = []
         self.raise_on: dict[str, Exception] = {}
         self.done_reason: dict[str, str] = {}
@@ -82,6 +82,8 @@ class Model:
             return "plan"
         if system.startswith("These are search results"):
             return "select"
+        if system.startswith("You are checking one sentence"):
+            return "claim"
         return "write"
 
     def __call__(self, messages, **kwargs):

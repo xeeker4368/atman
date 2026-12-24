@@ -17,6 +17,10 @@ cannot see a turn (R5). There is no force flag. They never create a store and ne
 A human is driving, so no ``allow_*`` flag is consulted (decision #4) and the future
 ``[research]`` switch does not apply. ``run`` stores the note and indexes nothing (R3).
 
+**"Check these sentences"** (R18, decision #65), in ``run``, ``show``, ``report`` and ``index``:
+the cited sentences the claim check did not mark SUPPORTED, and the ones it never checked. It is
+often wrong and is for Lyle to read. Nothing here acts on it: storing and indexing never look.
+
 **``show``, ``list-unindexed`` and ``report`` are read-only**: ``working.db`` is opened with
 ``mode=ro`` and no lock is taken, so they run beside a server.
 
@@ -84,6 +88,10 @@ What you can do with this note, from here:
     Until then it is stored and is not in memory.
   - Show it again:  python -m scripts.research show {run_id}
   - You cannot edit, delete or re-run it from this command."""
+
+
+#: Added to a note's line in ``index --night``.
+NIGHT_CLAIMS = "  flagged {flagged}, not checked {unchecked}"
 
 
 def _err(text: str) -> None:
@@ -245,6 +253,8 @@ def cmd_run(topic: str) -> int:
     _print_verdict(result.verdict.to_dict() if result.verdict is not None else None)
     with db.connection() as conn:
         run = report.find_run(conn, run_id)
+    for line in report.claim_check_lines(run):
+        print(line)
     print(f"bounds: {report.bounds_text(run)}")
     problems = report.refusals_and_failures(run)
     print("refusals and failures:" + ("" if problems else " none"))
@@ -342,6 +352,7 @@ def _index_one(artifact_id: str) -> int:
         refusal = _note_refusal(conn, artifact_id)
         row = conn.execute("SELECT integrity_check FROM artifacts WHERE id = ?",
                            (artifact_id,)).fetchone()
+        run = report.find_run(conn, artifact_id)
     if refusal is not None:
         _err(f"refused: {refusal}. Nothing was indexed.")
         return 1
@@ -350,6 +361,11 @@ def _index_one(artifact_id: str) -> int:
         return 0
     print(f"note {artifact_id}")
     _print_verdict(json.loads(row["integrity_check"]) if row["integrity_check"] else None)
+    for line in report.claim_check_lines(run):
+        print(line)
+    counts = report.claim_counts(run)
+    if counts is not None and counts.flagged:
+        print(report.CLAIMS_INTO_MEMORY)
     try:
         count, _ = indexing.index_existing(artifact_id)
     except KeyboardInterrupt:
@@ -378,6 +394,14 @@ def _index_one(artifact_id: str) -> int:
     return 0
 
 
+def _night_claims(run: report.Run) -> str:
+    """The claim check's counts for a note's line; a note with no check never shows zeros."""
+    counts = report.claim_counts(run)
+    if counts is None:
+        return f"  {report.CLAIMS_NO_RECORD}"
+    return NIGHT_CLAIMS.format(flagged=counts.flagged, unchecked=counts.total - counts.checked)
+
+
 def cmd_index(artifact_id: str | None, night_text: str | None) -> int:
     night = None
     if night_text is not None:
@@ -395,14 +419,15 @@ def cmd_index(artifact_id: str | None, night_text: str | None) -> int:
     with db.connection() as conn:
         rows = [r for r in report.held_notes(conn)
                 if report.night_of(r["started_at"], tz) == night]
+        claims = [_night_claims(report.find_run(conn, r["artifact_id"])) for r in rows]
     if not rows:
         print(f"No held research notes from the night of {night.isoformat()}.")
         return 0
     print(f"Held research notes from the night of {night.isoformat()} (not in memory yet):")
-    for row in rows:
+    for row, claim_line in zip(rows, claims):
         verdict = json.loads(row["integrity_check"]) if row["integrity_check"] else None
         print(f"  {row['artifact_id']}  verdict {verdict['status'] if verdict else 'none recorded'}"
-              f"  {row['topic'][:60]}")
+              f"  {row['topic'][:60]}{claim_line}")
     print(f"Indexing puts them into memory, where they can come up in anyone's conversation. "
           f"Type the date again ({night.isoformat()}) to index these {len(rows)} note(s), or "
           f"anything else to stop:")

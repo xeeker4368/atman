@@ -21,6 +21,10 @@ is left out rather than imitated: the candidate's reason and its approval (the q
 the nightly limit (piece 9) and the stored report file (piece 10). The command to index a held
 note is given beside it (piece 5).
 
+**The claim check** (R18, decision #65): :func:`claim_check_lines` prints which citations were
+not marked SUPPORTED, and which were never checked, from the run record and the stored note. It
+is for Lyle to read; nothing acts on it.
+
 **Shared with ``show`` and ``list-unindexed``** (piece 4): :func:`find_run`, :func:`render_run`,
 :func:`held_notes` and :func:`night_of` render one run, or the held notes, in the report's words.
 """
@@ -46,6 +50,42 @@ INDEX_COMMAND = "python -m scripts.research index {id}"
 
 #: R15's line, said once at the top of every report.
 REASON_CAVEAT = "A stated reason is the model's explanation at the time, not a verified cause."
+
+#: The claim check's lines (R18: L1 to L9), for Lyle's terminal. None reaches the model.
+CLAIMS_FLAGGED = ("Check these sentences: {flagged} of the {checked} citations checked were not "
+                  "marked SUPPORTED.")
+CLAIMS_LABELS = ("PARTLY: the page says some of it, or only under a condition the sentence leaves "
+                 "out. NOT FOUND: the page does not say it. CONTRADICTED: the page says "
+                 "otherwise.")
+CLAIMS_NONE_FLAGGED = ("Check these sentences: none flagged among the {checked} citations "
+                       "checked. That does not make them right.")
+CLAIMS_NOT_CHECKED = ("Check these sentences: NOT CHECKED. No sentence in this note was compared "
+                      "with its page.")
+CLAIMS_COUNTS = ("Citations checked: {checked} of {total}. Sentences that cite no source, never "
+                 "checked: {uncited}. The Summary usually cites none.")
+CLAIMS_NO_RECORD = "This note has no claim check on record."
+CLAIMS_UNCHECKED = "Cited but NOT CHECKED:"
+CLAIMS_CAVEAT = ("This check is an aid to reading and is often wrong. In its test it missed 4 of "
+                 "16 real problems and wrongly flagged 7 of 60 good sentences; the limit set for "
+                 "it was 6. It compares the note with the page, not with the facts. Nothing acts "
+                 "on it.")
+CLAIMS_NOT_LOCATED = "(this sentence could not be located in the stored note)"
+CLAIMS_INTO_MEMORY = ("The note goes into memory as written. Nothing there will show which "
+                      "sentences were flagged.")
+#: The four labels a check can record (``claims.LABELS``). Anything else reads as not checked.
+CLAIM_LABELS = ("SUPPORTED", "PARTLY", "NOT FOUND", "CONTRADICTED")
+#: One line per reason a citation was not checked (``claims.REASONS``).
+NOT_CHECKED_WORDS = {
+    "describes_sources": "the sentence describes its sources",
+    "no_such_page": "no page with this number was read",
+    "out_of_time": "the check ran out of time",
+    "call_failed": "the model call failed",
+    "unreadable": "the model's answer could not be read",
+    "prompt_size": "the prompt may not have fitted the model",
+    "interrupted": "the check was interrupted",
+    "error": "the check stopped on an error",
+    "other_model": "the chat model is not the one this check was tested with",
+}
 
 _SUMMARY = re.compile(r"^Summary:", re.MULTILINE)
 
@@ -202,6 +242,76 @@ def bounds_text(run: Run) -> str | None:
             f"stopped by: {stopped_by if stopped_by else 'none'}")
 
 
+@dataclass(frozen=True)
+class ClaimCounts:
+    """Counted from the citations themselves, so an unchecked one can never be counted checked."""
+
+    total: int
+    checked: int
+    flagged: int
+
+
+def claim_counts(run: Run) -> ClaimCounts | None:
+    """The claim check's counts, or ``None`` for a run with no check on record."""
+    citations = ((run.record or {}).get("claim_check") or {}).get("citations")
+    if citations is None:
+        return None
+    checked = [c for c in citations if c.get("result") in CLAIM_LABELS]
+    return ClaimCounts(len(citations), len(checked),
+                       sum(c["result"] != "SUPPORTED" for c in checked))
+
+
+def _cited_sentence(note_text: str, citations: list[dict[str, Any]]) -> str:
+    """The sentence as the stored note has it. Positions count from the model's own text, which
+    follows the header and a blank line (``research_note.compose``). A position whose text does
+    not carry every one of its markers is not shown as the sentence."""
+    header, gap, body = note_text.partition("\n\n")
+    cut = " ".join(body[citations[0]["start"]:citations[0]["end"]].split())
+    if all(re.search(rf"\[[^\]]*\bS{c['source']}\b[^\]]*\]", cut) for c in citations):
+        return f'"{cut}"'
+    return CLAIMS_NOT_LOCATED
+
+
+def claim_check_lines(run: Run) -> list[str]:
+    """"Check these sentences", for Lyle: what was flagged, and what was never checked. Empty for
+    a run with no stored note."""
+    if run.artifact is None:
+        return []
+    counts = claim_counts(run)
+    if counts is None:
+        return [CLAIMS_NOT_CHECKED, CLAIMS_NO_RECORD, CLAIMS_CAVEAT]
+    check = run.record["claim_check"]
+    sentences: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    for citation in check["citations"]:
+        sentences.setdefault((citation["start"], citation["end"]), []).append(citation)
+    text = run.artifact["extracted_text"] or ""
+    flagged, unchecked = [], []
+    for citations in sentences.values():
+        opening = f"  - {_cited_sentence(text, citations)}"
+        results = [c["result"] if c.get("result") in CLAIM_LABELS else None for c in citations]
+        if any(result not in (None, "SUPPORTED") for result in results):
+            flagged += [opening, "      " + "; ".join(
+                f"[S{c['source']}] {result or 'not checked'}"
+                for c, result in zip(citations, results))]
+        if None in results:
+            unchecked.append(opening)
+            unchecked += [f"      [S{c['source']}]: "
+                          f"{NOT_CHECKED_WORDS.get(c.get('reason'), NOT_CHECKED_WORDS['error'])}"
+                          for c, result in zip(citations, results) if result is None]
+    if not counts.checked:
+        lines = [CLAIMS_NOT_CHECKED]
+    elif counts.flagged:
+        lines = [CLAIMS_FLAGGED.format(flagged=counts.flagged, checked=counts.checked), *flagged,
+                 CLAIMS_LABELS]
+    else:
+        lines = [CLAIMS_NONE_FLAGGED.format(checked=counts.checked)]
+    lines.append(CLAIMS_COUNTS.format(checked=counts.checked, total=counts.total,
+                                      uncited=check["uncited"]))
+    if unchecked:
+        lines += [CLAIMS_UNCHECKED, *unchecked]
+    return [*lines, CLAIMS_CAVEAT]
+
+
 def render_run(run: Run, tz: ZoneInfo, label: str) -> list[str]:
     """One run's block, as the report prints it; ``label`` opens its first line."""
     row, record = run.row, run.record
@@ -223,6 +333,7 @@ def render_run(run: Run, tz: ZoneInfo, label: str) -> list[str]:
                  f"held for review; index: {INDEX_COMMAND.format(id=run.artifact['id'])}")
         lines.append(f"   stored: {run.artifact['id']}, workspace/research/"
                      f"{run.artifact['storage_path']} ({state})")
+        lines.extend(f"   {line}" for line in claim_check_lines(run))
     lines.append(f"   bounds: {bounds_text(run)}")
     problems = refusals_and_failures(run)
     lines.append("   refusals and failures:" + ("" if problems else " none"))
@@ -235,6 +346,7 @@ def _totals(runs: list[Run]) -> list[str]:
     stored = [r for r in runs if r.artifact is not None]
     model_seconds = sum(call.get("seconds") or 0 for rec in records
                         for call in rec.get("model_calls", []))
+    model_seconds += sum((rec.get("claim_check") or {}).get("seconds") or 0 for rec in records)
     return [
         "Totals:",
         f"  runs attempted {len(runs)}",
