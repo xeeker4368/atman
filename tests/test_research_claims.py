@@ -142,13 +142,30 @@ def test_the_calls_yield_to_a_waiting_chat(world, monkeypatch):  # noqa: F811
     ("It is faster. [S1] [S2]", [("It is faster.", (1, 2), False)]),
     ("It is faster. [S1], says one.", [("It is faster., says one.", (1,), False)]),
     ("In depth. [S1] provides a table.",            # unless a lowercase word follows
-     [("In depth.", (), False), ("provides a table.", (1,), True)]),
+     [("In depth.", (), False), ("[S1] provides a table.", (1,), True)]),
     ("Fixed it [S1]. macOS was fine [S2].",         # a stop after a marker always ends one
      [("Fixed it.", (1,), False), ("macOS was fine.", (2,), False)]),
     ("See e.g. Rev. 3 vs. J. Smith [S1]. Next.",
      [("See e.g. Rev. 3 vs. J. Smith.", (1,), False), ("Next.", (), False)]),
     ("Version 3.5 costs 2.0 [S1].", [("Version 3.5 costs 2.0.", (1,), False)]),
-    ("Source [S1] provides a table.", [("Source provides a table.", (1,), True)]),
+    ("Source [S1] provides a table.", [("Source [S1] provides a table.", (1,), True)]),
+    # A word right after a marker: the marker stays, and the sentence is sent.
+    ("NREL [S2] observed icing [S2].", [("NREL [S2] observed icing.", (2,), False)]),
+    ("[S1] states that it is safe.", [("[S1] states that it is safe.", (1,), False)]),
+    ("Both [S1] and [S2] name the cause.",
+     [("Both [S1] and [S2] name the cause.", (1, 2), False)]),
+    ("Fast [S1] and cheap [S2].", [("Fast [S1] and cheap.", (1, 2), False)]),
+    # Only describing its source: held back, unless it goes on to say something.
+    ("[S2] and [S4] focus on policy.", [("[S2] and [S4] focus on policy.", (2, 4), True)]),
+    ("Source [S1] focuses on cost [S1].", [("Source [S1] focuses on cost.", (1,), True)]),
+    ("NREL [S2] discusses icing.", [("NREL [S2] discusses icing.", (2,), True)]),
+    ("Source [S1] focuses on cost, noting that it fell.",
+     [("Source [S1] focuses on cost, noting that it fell.", (1,), False)]),
+    ("NREL [S2] provides proof of a 50% gain.",
+     [("NREL [S2] provides proof of a 50% gain.", (2,), False)]),
+    # Known wrong (R18): a claim held back, and a description sent.
+    ("The canal [S1] provides water.", [("The canal [S1] provides water.", (1,), True)]),
+    ("[S1] also discusses cost.", [("[S1] also discusses cost.", (1,), False)]),
     ("[S1]", [("", (1,), True)]),                    # no words of its own: never sent
     ("## A heading\n\nText [S1].", [("Text.", (1,), False)]),
     ("## A heading [S2]\n\nText [S1].",              # a cited heading is not lost
@@ -315,7 +332,8 @@ def test_another_chat_model_is_never_asked(world, monkeypatch):  # noqa: F811
 
 
 def test_what_cannot_be_sent_is_recorded_with_its_reason(world):  # noqa: F811
-    world.model.replies["write"] = "Summary: x [S1].\nSource [S2] lists them.\nY [S7].\nNo source."
+    world.model.replies["write"] = (
+        "Summary: x [S1].\nSource [S2] discusses them.\nY [S7].\nNo source.")
     record = executor.run(TOPIC).record
     assert results(record) == [(1, "SUPPORTED", None), (2, None, "describes_sources"),
                                (7, None, "no_such_page")]

@@ -562,11 +562,13 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   time. A research note's first chunk carries S7's header with the research date; its middle and last chunks
   show only the indexing date, with no research date. Journal entries indexed late have the same gap.
   Implementation choice, not Lyle's.
-- **The claim check holds back ordinary claims: the next fix** (2026-12-24; implementation choice, not Lyle's).
-  `claims.split` takes a marker with a word right after it as a sentence about its sources, so "NREL [S2] observed
-  that ..." and "fast [S1] and cheap [S2]" are never sent. In validation it held back 16 of 119 citations, 11 of 19
-  in one note, most of them ordinary claims. They are listed as not checked, with a reason that is often wrong. A fix
-  sends sentences the validation never tested, so it needs its own check on new notes, bars fixed first.
+- **The claim check held back ordinary claims: fixed, not yet checked on new notes** (2026-12-24; implementation
+  choice, not Lyle's). A word right after a marker ("NREL [S2] observed that ...") held a sentence back: 16 of 119
+  citations in validation. `claim-check-v2` holds 2 of those 16. The rule, what it still gets wrong, and the
+  proposed check, which also covers S6's new wording, are in `docs/RESEARCH_DESIGN.md` R18. Still open:
+  - The check itself: its topics and bars are proposed, not frozen, and nothing has been run.
+  - A sentence giving two sources' sides is checked whole against each page, so a true one can be flagged.
+  - The printed caveat's "6 of 28" and "4 of 61" were measured with v1, on notes written with the old S6.
 - **The claim check on research notes: measured, built as a warning, validated** (decision #65;
   `docs/RESEARCH_DESIGN.md` R18). **2026-12-23, bars not met:** on 106 labelled pairs, `gemma4:26b` caught 38 of 46
   bad ones and wrongly flagged 7 of 60 good ones (limit 6), and `muse-glimmer:30b` 45 of 46 and 9 of 60.

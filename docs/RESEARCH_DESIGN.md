@@ -11,6 +11,13 @@ V11 is parked, not retired.
 **Approved by Lyle, 2026-12-24 (decision #65):** the claim check as a warning only, although it missed
 its bars; S16 and S17 word for word; three real runs to validate it before merge (R18, where the result is).
 
+**Approved by Lyle, 2026-12-24:** new wording for S6 (R11). It drops "where they agree and where they
+differ", asks for each point as what one source says, for both sides where two sources say different things,
+and for no lines about which sources agree. **Why** (from the validation's data; not Lyle's words): in R18, 14
+of the 103 labelled rows were sentences saying the sources agree, and none was labelled good: 7 were bad and
+7 were dropped. Six of the seven real notes had such a line. The new wording has not been run (R18, "The next
+check").
+
 **Status: PROPOSED, not approved, 2026-12-19.** Tier 3: research execution has an external effect
 (`AGENTS.md`, "Until go-live", item 1). Nothing here is built, and every constant and every
 model-facing string below is a **PLACEHOLDER** until Lyle approves it. Decisions of record: #3, #4,
@@ -411,10 +418,10 @@ None is approved. Each is shown verbatim; `{...}` is filled by code.
 
     Lyle asked you to look into this topic: {topic}
     Below are the web pages you chose to read. Write a research note for yourself and Lyle: what the
-    sources say about the topic, where they agree and where they differ, and what they leave open.
-    Say what each source says rather than stating it as fact, and cite each point with its source
-    number in square brackets, like [S1]. Use only these sources. If they do not answer the topic,
-    say so.
+    sources say about the topic and what they leave open. Give each point as what one source says rather
+    than as fact, and cite it with that source's number in square brackets, like [S1]. If two sources
+    say different things about the same point, say what each one says. Do not add lines about which
+    sources agree. Use only these sources. If they do not answer the topic, say so.
 
 **S7, the stored note's header (code-written, model never writes it):**
 
@@ -788,8 +795,9 @@ is stored word for word, the gate's verdict is unchanged, and storing and indexi
 **What it does** (`program/research/claims.py`), after the gate and before the run is recorded. A
 *citation* is one sentence and one source it cites; `[S1, S2]` is two.
 
-- Code cuts the model's text into sentences. The sentence sent has its markers and markdown removed,
-  and a bullet's bold lead-in repeated. Every citation is sent, or recorded as not checked with a reason.
+- Code cuts the model's text into sentences. The sentence sent has its markdown and
+  markers removed, and a bullet's bold lead-in repeated. A marker with a word right after it stays, as
+  "[S1] states that ..." needs it. Every citation is sent, or recorded as not checked with a reason.
 - One call per citation, grouped by page: `gemma4:26b`, `think` false, temperature 0, `num_ctx` 32,768,
   `num_predict` 2,000. With another chat model it does not run. The label is the first line's; the
   quote is ignored, never stored and never logged.
@@ -861,4 +869,48 @@ labelled blind by two readers; 14 were dropped.
 - **The gap it does not measure:** 16 of the 119 citations were held back as describing their sources, 11 of 19
   in one note. Most are ordinary claims, held because a word follows the marker directly ("NREL [S2] observed
   that ..."). They are listed as not checked, so the first bar holds, but the reason printed is often wrong and no
-  rate here covers them. It is the next fix, with its own check on new notes (`docs/BACKLOG.md`).
+  rate here covers them. Fixed below; the fix has not been checked on new notes.
+
+### Which sentences are held back (`claim-check-v2`, 2026-12-24; implementation choices, not Lyle's)
+
+A cited sentence is held back only when a marker is followed directly by "focuses", "provides" or "discusses"
+(or their plural forms), and the sentence has no "that" and no figure. Anything else is sent. Those three verbs
+are the ones such sentences used in the seven real notes. On R18's four notes, of the 16 citations v1 held
+back, 14 are now sent and 2 are held: "Source [S2] focuses on the practical application for developers ..."
+and "Source [S3] focuses on the broader organizational implications ...". What v1 sent is sent unchanged.
+
+**What it still gets wrong:**
+- **Held, but a claim:** one of the three verbs with neither "that" nor a figure, as in "[S2] provides proof,
+  detailing how defrosting wastes energy" or "The canal [S1] provides water to the park". It also holds the whole
+  of "[S1] says it is safe, while [S2] focuses on cost".
+- **Sent, but only a description:** any other verb ("[S1] examines ..."), a word before the verb ("[S1] also
+  discusses ..."), or a figure in a name ("FIPS 206"). The cost is a call and perhaps a needless flag.
+- **Not new, and likelier with S6's wording:** a sentence giving two sources' sides is checked whole against
+  each page, so each page lacks the other's half and a true sentence can be flagged.
+
+### The next check (PROPOSED 2026-12-24, not frozen, not run)
+
+It covers S6's wording and the sentences v2 newly sends. The rest of the check has its result above.
+
+- **Topics, in order,** with the check off, in a scratch store, pages saved outside the repo: (1) the current
+  status of the Voyager 1 spacecraft (fixed as topic 5 on 2026-12-24, never run); (2) how much coffee is safe to
+  drink in a day; (3) whether induction cooktops use less energy than gas ones. Spares: (4) how long home
+  batteries last; (5) why the Aral Sea shrank.
+- **Labelled blind by two readers,** as in R18, before any checker call: only the citations v1 would have held
+  back, sent or held by v2. Fewer than 20 good ones sent: add the next spare. Still fewer after all five: no verdict.
+- **Planted errors:** 12 of the good rows, picked by a recorded seed, each with one fact changed.
+
+| bar, all five required | limit | why this limit |
+|---|---|---|
+| lines saying sources agree, cited or not | at most 1 over the first three notes | six of seven earlier notes had one |
+| citations accounted for | all | as R18 |
+| newly sent rows cut or worded so they make no sense | at most 5% | as R18 |
+| good newly sent rows wrongly flagged | at most 15% (3 of 20) | as R18; a true rate of 30% would pass 11% of the time |
+| planted errors caught | at least 9 of 12 | 26 of 30 were caught on 2026-12-23; a check that catches half passes 7% of the time |
+
+- **Reported with no bar:** real bad rows caught (too few to judge), claims wrongly held, descriptions wrongly
+  sent, citations a note, and sentences giving two sources' sides with how each was labelled.
+- **Frozen before the first run:** the commit, the sha256 of `claims.py` and `texts.py`, the topics and the bars.
+  One scored pass. If a bar fails, nothing is reworded against the same notes.
+- **It cannot show** that the notes are better overall, a catch rate on real errors in these sentences, or that
+  R18's rates, measured on notes written with the old S6, still hold for the sentences v1 already sent.

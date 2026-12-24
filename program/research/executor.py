@@ -64,7 +64,8 @@ from program.tools.registry import Tool, ToolOutcome, ToolRegistry
 logger = logging.getLogger(__name__)
 
 #: The prompt texts' revision, stored in the run record as the journal stores its own.
-PROMPT_REVISION = "research-v1"
+#: v2: S6's wording of 2026-12-24.
+PROMPT_REVISION = "research-v2"
 
 #: A plan line longer than this is not a search query; it is dropped and counted.
 QUERY_MAX_CHARS = 200

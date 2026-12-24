@@ -1,9 +1,10 @@
 """The research run's model-facing texts: S1 to S6, S10, S16 and S17, verbatim. Research piece 2.
 
 Design of record: ``docs/RESEARCH_DESIGN.md`` R11 (S1 to S6) and R15 (S10), approved by Lyle as
-written on 2026-12-21; R18 (S16, S17), approved by Lyle word for word on 2026-12-24. Each constant
-is the design's block **byte for byte**, its line breaks included;
-``tests/test_research_executor.py`` reads the blocks out of the design and compares.
+written on 2026-12-21, S6 reworded with Lyle's approval on 2026-12-24; R18 (S16, S17), approved by
+Lyle word for word on 2026-12-24. Each constant is the design's block **byte for byte**, its line
+breaks included; ``tests/test_research_executor.py`` reads the blocks out of the design and
+compares.
 Code fills only the ``{...}`` placeholders, and every filled text is checked as authored text
 (``prompt.check_authored_text``) before it is sent.
 
@@ -52,13 +53,13 @@ S6_WRITE_BLOCK = (
     "Lyle asked you to look into this topic: {topic}\n"
     "Below are the web pages you chose to read. Write a research note for yourself and Lyle: "
     "what the\n"
-    "sources say about the topic, where they agree and where they differ, and what they leave "
-    "open.\n"
-    "Say what each source says rather than stating it as fact, and cite each point with its "
-    "source\n"
-    "number in square brackets, like [S1]. Use only these sources. If they do not answer the "
-    "topic,\n"
-    "say so."
+    "sources say about the topic and what they leave open. Give each point as what one source "
+    "says rather\n"
+    "than as fact, and cite it with that source's number in square brackets, like [S1]. If two "
+    "sources\n"
+    "say different things about the same point, say what each one says. Do not add lines about "
+    "which\n"
+    "sources agree. Use only these sources. If they do not answer the topic, say so."
 )
 S10_SUMMARY = (
     "Begin the note with a short paragraph headed \"Summary:\" saying in two or three sentences "

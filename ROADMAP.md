@@ -257,7 +257,7 @@ Open:
   #61 widened to a turn holding a research note, notes hidden in the API trace, and
   `scripts.research index ID` / `index --night DATE` (`tests/test_research_index.py`).
   **Merged** (`1ba2b16`): results with no usable address dropped before the model sees them, and PDF
-  text read (`tests/test_research_pdf.py`). **Built, not merged,** on `cc/research-claim-warning`: a
+  text read (`tests/test_research_pdf.py`). **Merged** (`0956e68`): a
   warning-only check of each cited claim against its page (`tests/test_research_claims.py`). It missed
   its bars, is an exception by decision #65, and met R18's looser validation bars (`docs/BACKLOG.md`).
   Three topics were run once each in a scratch store on 2026-12-22 (descriptive; nothing indexed).

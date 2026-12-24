@@ -185,7 +185,7 @@ def test_the_run_record_has_r1s_fields_and_counts(world):
     record = json.loads(runs()[0]["record"])
     assert record == result.record
     assert record["origin"] == research_note.OPERATOR_ORIGIN == executor.OPERATOR.to_json()
-    assert record["prompt_revision"] == "research-v1" and record["model"]
+    assert record["prompt_revision"] == "research-v2" and record["model"]
     assert [s["outcome"] for s in record["searches"]] == ["ok", "ok", "ok"]
     assert record["searches"][0] == {"query": "espresso grind size", "source": "searxng",
                                      "results": 5, "outcome": "ok"}
@@ -638,3 +638,13 @@ def _design_block(label):
 def test_each_text_is_the_designs_block_byte_for_byte(label):
     expected = _design_block(label).replace("{page text}", "{page_text}")
     assert texts.BY_LABEL[label] == expected
+
+
+def test_s6_is_the_wording_approved_on_2026_12_24():
+    assert " ".join(texts.S6_WRITE_BLOCK.split()) == (
+        "Lyle asked you to look into this topic: {topic} Below are the web pages you chose to "
+        "read. Write a research note for yourself and Lyle: what the sources say about the topic "
+        "and what they leave open. Give each point as what one source says rather than as fact, "
+        "and cite it with that source's number in square brackets, like [S1]. If two sources say "
+        "different things about the same point, say what each one says. Do not add lines about "
+        "which sources agree. Use only these sources. If they do not answer the topic, say so.")

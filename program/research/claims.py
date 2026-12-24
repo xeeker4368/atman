@@ -38,7 +38,8 @@ from program.engine import ollama
 from program.research import texts
 
 #: Recorded with the results: which texts, splitting rules and settings produced them.
-REVISION = "claim-check-v1"
+#: v2: a word straight after a marker no longer holds a sentence back by itself.
+REVISION = "claim-check-v2"
 
 #: The one model the check was measured with. With any other chat model it does not run.
 MODEL = "gemma4:26b"
@@ -63,8 +64,15 @@ _STOP = re.compile(r"[.!?][\"”')*_]*(?P<markers>(?:\s*" + _MARKER + r")*)\s+(?
                    + _MARKER + r")")
 _ABBREVIATION = re.compile(
     r"(?:\b(?:e\.g|i\.e|etc|vs|Rev|No|Dr|Mr|Ms|Inc|St|Fig|approx|U\.S|U\.K)\.|\b[A-Z]\.)$")
-#: A marker with a word right after it is being used as a word: "Source [S1] provides".
-_USED_AS_WORD = re.compile(_MARKER + r"(?=\s+[\w\"“*`])")
+#: A marker with a word right after it is part of the sentence ("[S1] states that ..."), and is
+#: sent: without it the sentence would lose its subject. Any other marker is removed.
+_CITING = re.compile(r"\s*" + _MARKER + r"(?!\s+[\w\"“*`])")
+#: What a sentence that only describes its sources says: "Source [S1] focuses on ...". These are
+#: the verbs such sentences used in seven real notes. Any other is sent: a wasted call is better
+#: than a claim nobody checks.
+_DESCRIBING = re.compile(_MARKER + r"\s+(?:focus(?:es)?|provides?|discuss(?:es)?)\b")
+#: Unless it goes on to say something the page can be checked for: "... noting that", or a figure.
+_SAYS_SOMETHING = re.compile(r"\bthat\b|\d")
 _LIST_ITEM = re.compile(r"(?:[-*•]|\d+[.)])\s+")
 _LEAD_IN = re.compile(r"\*\*([^*]+:)\*\*\s*")
 _LABEL = re.compile(r"^[\W_]*(" + "|".join(LABELS) + r")\b")
@@ -76,11 +84,11 @@ class Sentence:
 
     start: int
     end: int
-    #: Markers and markdown removed, spaces collapsed, a bullet's lead-in repeated.
+    #: Markdown and citing markers removed, spaces collapsed, a bullet's lead-in repeated.
     text: str
     #: The source numbers it cites, each once, in order.
     sources: tuple[int, ...]
-    #: It speaks about its sources rather than citing them, or has no words of its own.
+    #: It only describes its sources, or has no words of its own.
     describes_sources: bool
 
 
@@ -104,7 +112,7 @@ def _cuts(line: str) -> list[tuple[int, int]]:
 
 
 def _clean(text: str) -> str:
-    text = re.sub(r"\s*" + _MARKER, "", text)
+    text = _CITING.sub("", text)
     return re.sub(r"\s+", " ", re.sub(r"[*`]", "", text)).strip()
 
 
@@ -131,7 +139,9 @@ def split(body: str) -> list[Sentence]:
                 int(part.strip()[1:]) for group in CITATION.findall(raw)
                 for part in group.split(",")))
             text = _clean(raw)
-            describes = bool(_USED_AS_WORD.search(raw)) or not re.search(r"\w", text)
+            words = re.sub(_MARKER, "", raw)
+            describes = not re.search(r"\w", words) or bool(
+                _DESCRIBING.search(raw) and not _SAYS_SOMETHING.search(words))
             if number and lead:
                 text = f"{lead[1]} {text}"
             found.append(Sentence(first, first + len(raw), text, sources, describes))
