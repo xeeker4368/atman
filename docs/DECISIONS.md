@@ -4,7 +4,7 @@ Moved out of `NOW.md` on 2026-10-06 (docs sync), unchanged except for this headi
 cross-references to the backlog, which is now `docs/BACKLOG.md`. `NOW.md` keeps a one-line index.
 
 Every architectural and scope decision, as decided. Entries 1 to 19 were written before code existed
-(`e46ae7a` has 19); entries 20 to 47 were added during the build. CC should
+(`e46ae7a` has 19); entries 20 on were added during the build. CC should
 treat every line here as DECIDED — implement against it, don't relitigate
 it. If a task seems to require deviating from one of these, stop and flag
 it rather than deciding silently.
@@ -819,3 +819,16 @@ it rather than deciding silently.
     decision said. #61 still governs their one effect elsewhere: after either has run in a turn,
     a Moltbook post with approval off is refused, not queued. Pinned by
     `tests/test_permission_matrix.py` (the `TOOLS` rows for `web_search` and `web_fetch`).
+65. **The claim check on research notes is built as a warning only, although it missed its bars** (decided
+    by Lyle 2026-12-24, "yes" to all four points). Each cited sentence of a note is compared with the page
+    it cites, and what is not SUPPORTED is listed for Lyle.
+    - **The bars were not met.** The measurement of 2026-12-23 allowed 6 wrong flags on 60 good
+      sentences; `gemma4:26b` made 7 and `muse-glimmer:30b` 9. The frozen rule said build nothing. This is
+      an exception to that rule, not a pass, and it changes no other measurement's bars.
+    - **So nothing acts on a flag:** the note, the gate's verdict, storing and indexing are unaffected.
+    - **S16 and S17**, the checker's two texts, are sent word for word as measured. No other new
+      model-facing text is approved.
+    - **Three new real research runs** validate it before it is merged.
+    - **Flagged claims enter memory unmarked for now** when Lyle indexes a note; `index` tells him so.
+    - Not Lyle's, recorded as implementation choices: the validation bars, and that Ctrl-C during the
+      check keeps the note. Both are in `docs/RESEARCH_DESIGN.md` R18.

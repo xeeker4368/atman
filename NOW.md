@@ -29,8 +29,9 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   to a turn holding a research note and `index` (one note, or `--night DATE`), is merged (`f791f0a`).
   The search half of review finding 4 (an upload returned by `memory_search` stops a later post) is
   merged (`a8aacc8`). Two research fetch fixes, results with no usable address dropped and PDF text read, are
-  built on `cc/research-fetch-fixes`. A check of each cited claim against its page is planned, not
-  built (`docs/BACKLOG.md`).
+  merged (`1ba2b16`). A warning-only check of each cited claim against its page is built on
+  `cc/research-claim-warning`, **not merged**: it missed its measurement bars, Lyle approved it as an
+  exception (decision #65), and it waits for validation on three new real runs (`docs/BACKLOG.md`).
   Not built: research piece 6, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
@@ -43,7 +44,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,651 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-22, on `cc/research-fetch-fixes` (`changelog/2026-12-22-research-fetch-fixes.md`).
+- **Last full suite on record:** 3,726 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-24, on `cc/research-claim-warning` (`changelog/2026-12-24-research-claim-warning.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -269,6 +270,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 62. The entity answers Moltbook's verification challenge, under fixed safety rules (amended: sends stop while answering is stopped)
 63. Two agreeing temperature-0 readings are accepted as weak evidence; Lyle reads the first live challenge first
 64. `web_search` and `web_fetch` are open to every speaker, with no capability gate
+65. The claim check on research notes is built as a warning only, although it missed its bars
 
 ## Go-live checklist
 

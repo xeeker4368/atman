@@ -256,9 +256,10 @@ Open:
   **Piece 5 is merged** (`f791f0a`):
   #61 widened to a turn holding a research note, notes hidden in the API trace, and
   `scripts.research index ID` / `index --night DATE` (`tests/test_research_index.py`).
-  **Built** on `cc/research-fetch-fixes`: results with no usable address dropped before the model sees
-  them, and PDF text read (`tests/test_research_pdf.py`). A check of each cited claim against its page is
-  planned, not built (`docs/BACKLOG.md`).
+  **Merged** (`1ba2b16`): results with no usable address dropped before the model sees them, and PDF
+  text read (`tests/test_research_pdf.py`). **Built, not merged,** on `cc/research-claim-warning`: a
+  warning-only check of each cited claim against its page (`tests/test_research_claims.py`). It missed
+  its bars, is an exception by decision #65, and waits for validation (`docs/BACKLOG.md`).
   Three topics were run once each in a scratch store on 2026-12-22 (descriptive; nothing indexed).
   `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates` table.
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research

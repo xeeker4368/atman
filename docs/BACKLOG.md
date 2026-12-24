@@ -562,15 +562,18 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   time. A research note's first chunk carries S7's header with the research date; its middle and last chunks
   show only the indexing date, with no research date. Journal entries indexed late have the same gap.
   Implementation choice, not Lyle's.
-- **Check each cited claim in a research note against its page: planned, not built** (2026-12-22;
-  implementation choices, not Lyle's). The gate's verdict covers identity claims only: three real notes read
-  "clean", and one reader found citations their pages do not support (descriptive). The plan: after the
-  write, one claim and its page per call; a verdict with a quote that code finds on the page; flag only,
-  the note stored unchanged; quotes never stored. **First a measurement** in a scratch harness, on claims
-  with answers labelled beforehand by two readers: the writing model against a different one
-  (`muse-glimmer:30b`, installed). Nothing is built unless it meets bars set in advance. Still open: who
-  approves the new model-facing text, the second reader, and Lyle's view on a second model (#45 keeps the
-  current chat model). The plan is outside the repo.
+- **The claim check on research notes: built as a warning, not validated, not merged** (2026-12-24, decision
+  #65; `docs/RESEARCH_DESIGN.md` R18). **Measured 2026-12-23, bars not met:** on 106 labelled pairs,
+  `gemma4:26b` caught 38 of 46 bad ones and wrongly flagged 7 of 60 good ones (limit 6), and
+  `muse-glimmer:30b` 45 of 46 and 9 of 60. One pass each, on sentences from three notes. The raw data and
+  report are outside the repo.
+  - **Before merge:** the topics fixed, three new real runs, blind labels, then the built check, against R18's
+    bars. The numbers in the printed caveat then change to the new results.
+  - **Flagged claims reach memory unmarked** when a note is indexed. Marking them needs new approved text, a way
+    to match a retrieved piece to its flagged sentences, and care with the record opening #61 recognises.
+  - **Known limits of the splitting:** a marker followed directly by a word mid-sentence ("fast [S1] and cheap
+    [S2]") is taken as describing sources, so it is listed as not checked; a marker the citation pattern does not
+    read ("[S1-S3]") counts as citing nothing.
 - **Chat's `web_search` can list a result with no usable address** (2026-12-22). Research drops these before the
   model sees them; chat still shows them, and `web_fetch` on one with a bad port answers with a bare
   `ValueError` text. Left alone because fixing it changes text chat's model reads.
