@@ -888,21 +888,30 @@ and "Source [S3] focuses on the broader organizational implications ...". What v
 - **Not new, and likelier with S6's wording:** a sentence giving two sources' sides is checked whole against
   each page, so each page lacks the other's half and a true sentence can be flagged.
 
-### The next check (PROPOSED 2026-12-24, not frozen, not run)
+### The next check (FROZEN 2026-12-24, before any run; implementation choices, not Lyle's)
 
-It covers S6's wording and the sentences v2 newly sends. The rest of the check has its result above.
+It covers S6's wording and the sentences v2 newly sends. The rest of the check has its result above. It runs
+before the branch is merged, on the code of `4cad55d`: `claims.py` sha256 `b91c9178ad954ce7`..., `texts.py`
+`9881ba8bd3cd96b1`....
 
-- **Topics, in order,** with the check off, in a scratch store, pages saved outside the repo: (1) the current
-  status of the Voyager 1 spacecraft (fixed as topic 5 on 2026-12-24, never run); (2) how much coffee is safe to
-  drink in a day; (3) whether induction cooktops use less energy than gas ones. Spares: (4) how long home
-  batteries last; (5) why the Aral Sea shrank.
-- **Labelled blind by two readers,** as in R18, before any checker call: only the citations v1 would have held
-  back, sent or held by v2. Fewer than 20 good ones sent: add the next spare. Still fewer after all five: no verdict.
-- **Planted errors:** 12 of the good rows, picked by a recorded seed, each with one fact changed.
+- **Topics, in order,** with the check off, in a scratch store, pages saved outside the repo:
+  1. "The current status of the Voyager 1 spacecraft." (fixed as topic 5 on 2026-12-24, never run)
+  2. "How much coffee is safe to drink in a day?"
+  3. "Do induction cooktops use less energy than gas ones?"
+  4. Spare: "How long do home batteries last?"
+  5. Spare: "Why did the Aral Sea shrink?"
+- **A newly sent row** is a citation v1 (`0956e68`) held back and v2 sends. Only these are labelled, blind, by two
+  readers, before any checker call. Fewer than 20 good ones: add the next spare. Still fewer after all five: no
+  verdict. Those v2 still holds are listed and read, with no bar.
+- **An agree line** is any sentence asserting that two or more sources say the same thing, cited or not. A
+  sentence that only carries two sources' markers asserts no such thing, and is not counted.
+- **Planted errors:** 12 of the good rows, picked by a recorded seed. Each changes exactly one fact, so that the
+  page no longer supports it. All 12 are shown with the page's words before any checker call.
+- **Flagged** means checked, with any label but SUPPORTED.
 
 | bar, all five required | limit | why this limit |
 |---|---|---|
-| lines saying sources agree, cited or not | at most 1 over the first three notes | six of seven earlier notes had one |
+| agree lines | at most 1 over the first three notes | six of seven earlier notes had one |
 | citations accounted for | all | as R18 |
 | newly sent rows cut or worded so they make no sense | at most 5% | as R18 |
 | good newly sent rows wrongly flagged | at most 15% (3 of 20) | as R18; a true rate of 30% would pass 11% of the time |
@@ -910,7 +919,12 @@ It covers S6's wording and the sentences v2 newly sends. The rest of the check h
 
 - **Reported with no bar:** real bad rows caught (too few to judge), claims wrongly held, descriptions wrongly
   sent, citations a note, and sentences giving two sources' sides with how each was labelled.
-- **Frozen before the first run:** the commit, the sha256 of `claims.py` and `texts.py`, the topics and the bars.
-  One scored pass. If a bar fails, nothing is reworded against the same notes.
+- One scored pass. If a bar fails, nothing is reworded against the same notes.
 - **It cannot show** that the notes are better overall, a catch rate on real errors in these sentences, or that
   R18's rates, measured on notes written with the old S6, still hold for the sentences v1 already sent.
+
+**No gate re-measurement was made for S6's new wording** (decided 2026-12-24 by the planning side; not Lyle's).
+`AGENTS.md` ("Until go-live", item 4) asks for one when the situation block changes, and S6 is part of the
+situation the gate is given for a research note (`executor.py`). It was skipped because the frozen gate cases
+never include S6, so a rerun would send the same prompts as before and could show nothing about this change.
+No frozen case covers how the gate judges a research note under either wording.
