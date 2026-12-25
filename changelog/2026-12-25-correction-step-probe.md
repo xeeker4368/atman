@@ -23,3 +23,7 @@ first message is said, with the model's own reply. With six records and seven pl
 
 **Tested:** `tests/test_correction_step_probe.py`, against a fake Ollama. `recency_probe.py`'s `main` and `build_store` take a few options for
 it; the three earlier sets and their fingerprints are unchanged.
+
+**Result** (code `fafeac9`; descriptive: one reader; the classifier runs at temperature 0, so this is four cases, not forty): linked to the right
+message 40 of 40; the newer value given 40 of 40. In a 69-chunk store (embedding model only) the older record was still found, but in one case
+of four its statement was 18th, past the 12 the step is offered.
