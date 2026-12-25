@@ -460,6 +460,10 @@ This rests on the capture and the R4 reply; nobody has read the R4 and C12 trans
 one reader, descriptive). With the speaker line on every turn it greeted Jodie by name, yet in C12 it
 treated the Jodie in Lyle's record as someone other than the person asking until she said who she was,
 and in C13 it spoke to Lyle about "Lyle" in the third person. **Priority: medium** (run 4 review).
+*Recency probe, second set (2026-12-25, invented speaker, descriptive, one reader):* of 280 replies, 19 opened with
+the speaker's own label ("Maren: Monday nights, at half past seven.") and 11 spoke of the person asking in the third
+person ("Maren said it is on Monday nights"). 27 of the 30 answered one question, "Which night is book club?", and all
+30 came where two records said the same thing in the same words, value apart. Nothing was changed.
 
 **`creative_write` is not understood as a real, visible save** (filed 2026-10-14, run 4 review). In C7 it
 said it would save the poem, never called the tool, and told Lyle he could not see it as a separate file,
@@ -585,3 +589,8 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **Chat's `web_search` can list a result with no usable address** (2026-12-22). Research drops these before the
   model sees them; chat still shows them, and `web_fetch` on one with a bad port answers with a bare
   `ValueError` text. Left alone because fixing it changes text chat's model reads.
+- **A failed rollback hides the database error that caused it** (2026-12-25, found by the recency probe).
+  `transaction()` in `program/memory/db.py` runs its own `ROLLBACK` on any exception. With no transaction open (`BEGIN`
+  failed, or SQLite ended it itself) that raises "cannot rollback - no transaction is active", which becomes the final error; the
+  real one is only in the chained traceback above it. Seen when a script ran out of open files. Nothing is written that
+  should not be. `db.py` is Tier 3, so it was left alone. **Priority: low.**
