@@ -482,6 +482,38 @@ def reciprocal_rank_fusion(
     return scores
 
 
+def select(
+    legs: Sequence[Sequence[str]],
+    k: int,
+    limit: int,
+    best_per_leg: int,
+) -> list[tuple[str, float]]:
+    """The ``limit`` chunks to return, as ``(chunk_id, fused score)``, best first.
+
+    Each leg's first ``best_per_leg`` hits always keep a place, and the best fused scores fill
+    the rest. Fusion alone can bury what one leg ranks first: 1st in one leg and 30th in the
+    other scores below 12th in both.
+
+    **Only who is returned changes, never the order**: everything is still in fused-score order,
+    so a hit that is there by its place alone comes where its score puts it, usually last. One
+    leg vouching for a record is weaker evidence than two agreeing, and the turn drops records
+    from the end when it is short of room.
+
+    At least one place is always left to the fused order: a ``limit`` too small for that lowers
+    the guarantee, down to none at 1 or 2.
+    """
+    # Ties broken by chunk id so the ordering is deterministic rather than
+    # dependent on dict insertion order.
+    ordered = sorted(reciprocal_rank_fusion(legs, k).items(), key=lambda kv: (-kv[1], kv[0]))
+    depth = max(0, min(best_per_leg, (limit - 1) // len(legs)))
+    chosen = {chunk_id for leg in legs for chunk_id in leg[:depth]}
+    for chunk_id, _ in ordered:
+        if len(chosen) >= limit:
+            break
+        chosen.add(chunk_id)
+    return [item for item in ordered if item[0] in chosen]
+
+
 # ---------------------------------------------------------------------------
 # Hydration and sibling expansion (D7)
 # ---------------------------------------------------------------------------
@@ -605,8 +637,8 @@ def search(
 
     lexical_ids = [cid for cid, _ in lexical]
     vector_ids = [cid for cid, _ in vector]
-    fused = reciprocal_rank_fusion([lexical_ids, vector_ids], k)
-    if not fused:
+    ordered = select([lexical_ids, vector_ids], k, limit, config.retrieval_best_per_leg())
+    if not ordered:
         return result
 
     lexical_scores = dict(lexical)
@@ -614,9 +646,6 @@ def search(
     lexical_rank = {cid: i for i, cid in enumerate(lexical_ids, start=1)}
     vector_rank = {cid: i for i, cid in enumerate(vector_ids, start=1)}
 
-    # Ties broken by chunk id so the ordering is deterministic rather than
-    # dependent on dict insertion order.
-    ordered = sorted(fused.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
     rows = _load_chunks([cid for cid, _ in ordered])
 
     for chunk_id, score in ordered:

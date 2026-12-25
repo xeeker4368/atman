@@ -114,6 +114,10 @@ scales with term count (D1); cosine distance is `[0, 2]` and scales with nothing
 There is no principled conversion between them, and inventing one is where score
 fusion usually goes wrong. RRF needs only the two orderings.
 
+**Amended 2026-12-25 (decision #66):** the fused score still sets the order, but no longer alone decides
+who is returned. Each leg's best `retrieval.best_per_leg` hits always keep a place
+(`retrieval.select()`, `changelog/2026-12-25-retrieval-fusion.md`).
+
 ### The `k` constant — **JUDGMENT, flagged**
 
 Proposed `retrieval.rrf_k = 60`, the value from the original RRF paper (Cormack

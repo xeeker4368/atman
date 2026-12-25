@@ -41,7 +41,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
   (the chat page), and Phase 7: the behaviour probe with its raw control arm is merged (`7355edd`,
   `scripts/behaviour_probe.py`), and the retrieval eval, its 24 frozen questions and its first baseline (16 of 20
-  answerable cases in the top 5) are on `cc/retrieval-eval`, not merged (`changelog/2026-12-25-retrieval-eval-baseline.md`). **Not started:** Phases 6 and 10.
+  answerable cases in the top 5) are merged (`659ab91`, `changelog/2026-12-25-retrieval-eval-baseline.md`). **Not started:** Phases 6 and 10.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
 - **Built, and added to `ROADMAP.md` on 2026-12-08** (it did not list them): retrieval capture per turn (#33), piece 3.5's turn locks
@@ -278,6 +278,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 63. Two agreeing temperature-0 readings are accepted as weak evidence; Lyle reads the first live challenge first
 64. `web_search` and `web_fetch` are open to every speaker, with no capability gate
 65. The claim check on research notes is built as a warning only, although it missed its bars
+66. Retrieval: each search leg's best hits keep a place, then `top_k` goes to 7
 
 ## Go-live checklist
 

@@ -20,7 +20,7 @@ import pytest
 
 from program import config
 from program.engine import ollama
-from program.memory import db
+from program.memory import db, retrieval
 from program.ops import seed
 from scripts import retrieval_eval as ev
 
@@ -262,16 +262,53 @@ def test_seed_writes_only_the_corpus_it_is_given(tmp_path, stub_embedder):
 # --- ranks ------------------------------------------------------------------------
 
 
-def hit(chunk_id: str, score: float):
-    return SimpleNamespace(chunk_id=chunk_id, rrf_score=score)
+def place(legs, *accepted, limit=5, best=0):
+    return ev.worst_rank(legs, set(accepted), 60, limit, best)
 
 
-def test_every_tie_counts_against_the_answer_whichever_way_the_ids_fell():
-    hits = [hit("x", 3.0), hit("answer", 2.0), hit("y", 2.0), hit("z", 2.0), hit("w", 1.0)]
-    assert ev.worst_rank(hits, {"answer"}) == 4
-    assert ev.worst_rank(hits[:1] + hits[1:4][::-1] + hits[4:], {"answer"}) == 4
-    assert ev.worst_rank(hits, {"answer", "y"}) == 3, "its own pieces do not count against it"
-    assert ev.worst_rank(hits, {"absent"}) is None
+@pytest.mark.parametrize("answer, other", [("a", "z"), ("z", "a")])
+def test_a_tie_counts_against_the_answer_whichever_way_the_ids_fall(answer, other):
+    legs = [["m", answer, other], ["m", other, answer]]
+    assert place(legs, answer) == 3
+    assert place(legs, answer, other) == 2, "its own pieces do not count against it"
+    assert place(legs, "absent") is None
+
+
+def test_a_tie_at_the_edge_leaves_the_answer_out():
+    legs = [["m", "a", "z"], ["m", "z", "a"]]
+    assert place(legs, "a", limit=2) == 3
+
+
+def test_a_record_kept_by_its_place_ranks_where_it_is_returned():
+    middling = list("bcdefgh")
+    legs = [["lex", *middling], ["vec", *middling]]
+    assert place(legs, "vec") == 9, "last of two tied behind seven"
+    assert place(legs, "vec", best=1) == 5
+    assert place(legs, "e", best=0) == 4
+    assert place(legs, "e", best=1) == 6, "pushed out, so after the five that are returned"
+
+
+def test_each_legs_order_is_read_back_from_the_hits():
+    hits = [SimpleNamespace(chunk_id=i, bm25_rank=b, vector_rank=v)
+            for i, b, v in (("a", 2, 1), ("b", 1, None), ("c", None, 2))]
+    assert ev.leg_orders(hits) == [["b", "a"], ["a", "c"]]
+
+
+def test_ranks_that_are_not_an_ordinary_searchs_are_refused(tmp_path, stub_embedder, monkeypatch):
+    loaded = ev.load_set(write_set(tmp_path / "set"))
+    db.init_databases()
+    chunks = ev.write_corpus(loaded)
+    real = retrieval.search
+
+    def reordered(query, **kwargs):
+        result = real(query, **kwargs)
+        if not kwargs:
+            result.results.reverse()
+        return result
+
+    monkeypatch.setattr(retrieval, "search", reordered)
+    with pytest.raises(ev.Refused, match="not what an ordinary search returns"):
+        ev.measure(loaded, chunks)
 
 
 def test_a_missing_leg_is_refused(tmp_path, stub_embedder, monkeypatch):
@@ -293,10 +330,20 @@ def test_measuring_puts_the_setting_back(tmp_path, stub_embedder):
     result = ev.measure(loaded, ev.write_corpus(loaded))
     assert config.retrieval_top_k() == result["top_k"] == 5
     assert "ANAM_RETRIEVAL_TOP_K" not in os.environ
-    assert result["cases"]["C1"]["rank"] == 1
+    assert result["cases"]["C1"]["rank"] == 1 and result["cases"]["C1"]["returned_at"]["1"]
     corrected = result["cases"]["C2"]
+    assert corrected["returned_at"] == {"1": False, "3": True, "5": True, "7": True, "10": True}
     assert corrected["rank"] == max(corrected["ranks"]) == 2, "both records must be found"
     assert "rank" not in result["cases"]["C3"] and "best_distance" in result["cases"]["C3"]
+
+
+def test_builds_that_differ_at_any_reported_size_are_unstable():
+    def build(ranks, at_3):
+        return {"cases": {"A": {"ranks": ranks, "returned_at": {"3": at_3}}, "N": {}}}
+
+    assert ev.unstable(build([4], False), build([4], False)) == []
+    assert ev.unstable(build([4], False), build([5], False)) == ["A"]
+    assert ev.unstable(build([4], False), build([4], True)) == ["A"]
 
 
 # --- comparing --------------------------------------------------------------------
@@ -391,6 +438,11 @@ def test_a_run_a_clean_comparison_and_a_regression(command):
 
     same = command("--out", command.tmp / "same", "--compare", first / "results.json")
     assert same.returncode == 0 and "no change" in same.stdout, same.stderr
+
+    trial = command("--out", command.tmp / "trial", "--top-k", "2", "--best-per-leg", "0")
+    tried = json.loads((command.tmp / "trial" / "results.json").read_text())
+    assert trial.returncode == 0 and (tried["top_k"], tried["best_per_leg"]) == (2, 0)
+    assert tried["settings"]["retrieval"]["best_per_leg"] == 0
 
     # A move inside the top 5 is listed, not failed.
     result["cases"]["C2"]["rank"] = 1

@@ -832,3 +832,12 @@ it rather than deciding silently.
     - **Flagged claims enter memory unmarked for now** when Lyle indexes a note; `index` tells him so.
     - Not Lyle's, recorded as implementation choices: the validation bars, and that Ctrl-C during the
       check keeps the note. Both are in `docs/RESEARCH_DESIGN.md` R18.
+66. **Retrieval: each search leg's best hits keep a place, then `top_k` goes to 7** (decided by Lyle
+    2026-12-25, after the retrieval eval's first run). The eval put 4 of 20 answered questions at rank
+    6 to 10, and Lyle's rule, set before the run, sent the question to him at 3.
+    - **The search fix comes first:** a record one leg ranks at the top is not buried by a poor rank in
+      the other. `retrieval.best_per_leg` is how many hits of each leg keep a place.
+    - **Then `retrieval.top_k` goes from 5 to 7.**
+    - Not Lyle's, recorded as implementation choices: one hit per leg rather than two, and that a hit
+      kept this way stays where its fused score puts it. `changelog/2026-12-25-retrieval-fusion.md` has the
+      measurements.

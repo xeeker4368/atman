@@ -135,6 +135,7 @@ _FALLBACK: dict[str, Any] = {
         "rrf_k": 60,
         "candidates_per_leg": 50,
         "top_k": 5,
+        "best_per_leg": 1,
         # Unset by design (task 1.5, D4). None, not a low number.
         "vector_distance_floor": None,
         "lexical_score_floor": None,
@@ -234,6 +235,7 @@ _ENV_MAP: dict[str, tuple[str, str, str]] = {
     ),
     "ANAM_RETRIEVAL_RRF_K": ("retrieval", "rrf_k", "int"),
     "ANAM_RETRIEVAL_TOP_K": ("retrieval", "top_k", "int"),
+    "ANAM_RETRIEVAL_BEST_PER_LEG": ("retrieval", "best_per_leg", "int"),
     "ANAM_RETRIEVAL_CANDIDATES_PER_LEG": ("retrieval", "candidates_per_leg", "int"),
     "ANAM_RETRIEVAL_VECTOR_FLOOR": ("retrieval", "vector_distance_floor", "float"),
     "ANAM_RETRIEVAL_LEXICAL_FLOOR": ("retrieval", "lexical_score_floor", "float"),
@@ -1570,6 +1572,14 @@ def retrieval_top_k() -> int:
     value = int(get("retrieval", "top_k", 5))
     if value < 1:
         raise ConfigError(f"retrieval.top_k is {value}; it must be at least 1.")
+    return value
+
+
+def retrieval_best_per_leg() -> int:
+    """How many of each leg's best hits always keep a place in the results. 0 is none."""
+    value = int(get("retrieval", "best_per_leg", 1))
+    if value < 0:
+        raise ConfigError(f"retrieval.best_per_leg is {value}; it must not be negative.")
     return value
 
 

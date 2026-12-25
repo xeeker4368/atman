@@ -285,11 +285,11 @@ Open:
 
 ## Phase 7: Eval and observability (in progress)
 
-The behaviour probe is merged. The retrieval eval is part built.
+The behaviour probe and the retrieval eval are merged.
 
-- [ ] **[before go-live]** Retrieval eval harness. The script, the corpus, the frozen questions and the
-  first baseline are on `cc/retrieval-eval` (`tests/test_retrieval_eval.py`,
-  `changelog/2026-12-25-retrieval-eval-baseline.md`). Open: the merge.
+- [x] **[before go-live]** Retrieval eval harness: the script, the corpus, the frozen questions and the
+  first baseline (`659ab91`, `tests/test_retrieval_eval.py`,
+  `changelog/2026-12-25-retrieval-eval-baseline.md`).
 - [x] **[before go-live]** Behavioural probe harness (`7355edd`, `scripts/behaviour_probe.py`,
   `tests/test_behaviour_probe.py`)
 - [ ] **[before go-live]** Raw-gemma control arm, with its day-zero baseline captured. The arm is merged

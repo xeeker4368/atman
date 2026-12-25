@@ -109,6 +109,19 @@ def test_section_returns_a_copy(layered):
     assert config.get("api", "host") == "127.0.0.1"
 
 
+def test_best_per_leg_states_one_default_in_all_three_places(monkeypatch):
+    import tomllib
+
+    shipped = tomllib.loads((config.PROJECT_ROOT / "config" / "defaults.toml").read_text(
+        encoding="utf-8"))["retrieval"]["best_per_leg"]
+    built_in = config._FALLBACK["retrieval"]["best_per_leg"]
+    monkeypatch.setattr(config, "get", lambda section, key, default=None: default)
+    assert shipped == built_in == config.retrieval_best_per_leg() == 1
+    monkeypatch.setattr(config, "get", lambda section, key, default=None: -1)
+    with pytest.raises(config.ConfigError, match="best_per_leg"):
+        config.retrieval_best_per_leg()
+
+
 def test_retrieval_top_k_states_one_default_in_all_three_places(monkeypatch):
     """`defaults.toml`, `config.py`'s built-in fallback and `retrieval_top_k()`'s own
     fallback each state top_k, and each is read in a different situation, so one stale copy

@@ -832,6 +832,15 @@ candidates_per_leg = 50
 # harness exists, or when the store is large enough that 5 is a small fraction of it.
 top_k = 5
 
+# How many of EACH leg's best hits always keep a place among the top_k, whatever the other leg
+# made of them (decision #66). RRF alone buries a record one leg ranks 1st and the other 30th.
+# The order stays the fused one, so a hit kept by this alone comes last or nearly. 0 is off.
+#
+# 1, from the retrieval eval (changelog/2026-12-25-retrieval-fusion.md): at top_k 5 it took 16
+# of 20 answered questions to 19, and 2 took them to 20. At top_k 7 both gave 20, and 2
+# replaced fused hits in twice as many questions as 1. The eval's text is invented.
+best_per_leg = 1
+
 # RELEVANCE FLOORS — DELIBERATELY UNSET. NOT "low", UNSET.
 #
 # BUILD_PLAN's Phase 1 note: build the floor as a configurable mechanism, leave

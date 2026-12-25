@@ -2,6 +2,7 @@
 """The retrieval eval (`BUILD_PLAN.md` Phase 7): where does the right record rank?
 
     venv/bin/python -m scripts.retrieval_eval --out FOLDER [--compare BASELINE.json]
+                                                 [--top-k N] [--best-per-leg N]
     venv/bin/python -m scripts.retrieval_eval --check
     venv/bin/python -m scripts.retrieval_eval --fact-list
 
@@ -22,8 +23,10 @@ back in two orders. A record's rank here counts every other chunk tied with it a
 the store is built twice: if any worst-case rank still differs, the run says so and is not usable
 as a baseline.
 
-**Every ``top_k`` from one question.** The full fused list is asked for as well as the ordinary
-one, and must start with it.
+**Every ``top_k`` from one question.** The full list is asked for as well, to learn each leg's own
+order. ``retrieval.select()``, the function ``search()`` uses, then gives the list at each size, and
+must reproduce the ordinary one. A record that is not returned at a size is placed after those that
+are, so "rank 5 or better" always means "returned at 5".
 
 **Exit status:** 0 ran; 1 a REGRESSION (a case inside ``top_k`` in the baseline and not now);
 2 refused, or not a usable measurement. A run where one search leg did not run is refused, because
@@ -53,8 +56,8 @@ from scripts.behaviour_probe import fresh_store, sha
 EVAL_DIR = PROJECT_ROOT / "eval" / "retrieval"
 KINDS = ("direct", "paraphrase", "rare_term", "neighbour", "corrected", "long_message", "no_answer")
 #: Ranks reported beside the live ``top_k``, and the sizes whose rendered characters are measured.
-REPORT_AT = (1, 3, 5, 10)
-SIZES = (3, 5, 10)
+REPORT_AT = (1, 3, 5, 7, 10)
+SIZES = (3, 5, 7, 10)
 #: What makes a question "long": a chat message with the question somewhere inside it.
 LONG_MESSAGE_CHARS = 600
 
@@ -63,14 +66,15 @@ class Refused(Exception):
     """The files are malformed, or the run would not be a measurement. Never skipped."""
 
 
-def isolate(out: Path) -> None:
-    """Checked-in defaults only, and every runtime directory under ``out``."""
+def isolate(out: Path, trial: dict[str, int] | None = None) -> None:
+    """Checked-in defaults only, bar what is on ``trial``, and every directory under ``out``."""
     for name in [n for n in os.environ if n.startswith("ANAM_")]:
         del os.environ[name]
     config_dir = out / "config"
     config_dir.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(PROJECT_ROOT / "config" / "defaults.toml", config_dir / "defaults.toml")
     os.environ["ANAM_CONFIG_DIR"] = str(config_dir)
+    os.environ.update({name: str(value) for name, value in (trial or {}).items()})
     scratch_env("stores", root=out)
 
 
@@ -310,12 +314,26 @@ def accepted_chunks(fact: Fact, chunks: dict[str, list]) -> list[set[str]]:
 # --- measuring --------------------------------------------------------------------
 
 
-def worst_rank(hits: list, accepted: set[str]) -> int | None:
-    """The accepted record's place with every tie counted against it, or None if not found."""
-    best = max((h.rrf_score for h in hits if h.chunk_id in accepted), default=None)
-    if best is None:
-        return None
-    return 1 + sum(h.rrf_score >= best and h.chunk_id not in accepted for h in hits)
+def leg_orders(hits: list) -> list[list[str]]:
+    """Each leg's own order, lexical then vector, from the full list's hits."""
+    return [[h.chunk_id for h in sorted((h for h in hits if getattr(h, name) is not None),
+                                        key=lambda h: getattr(h, name))]
+            for name in ("bm25_rank", "vector_rank")]
+
+
+def worst_rank(legs: list[list[str]], accepted: set[str], k: int, limit: int,
+               best_per_leg: int) -> int | None:
+    """The accepted record's place when ``limit`` are returned, with every tie counted against
+    it, or None if no leg found it. One that is not returned comes after those that are."""
+    from program.memory import retrieval
+
+    # Ties go by id, so the accepted ids are renamed to sort after every other.
+    last = {i: f"\uffff{i}" for i in accepted}
+    legs = [[last.get(i, i) for i in leg] for leg in legs]
+    returned = [i for i, _ in retrieval.select(legs, k, limit, best_per_leg)]
+    whole = [i for i, _ in retrieval.select(legs, k, sum(map(len, legs)), 0)]
+    order = returned + [i for i in whole if i not in returned]
+    return min((n for n, i in enumerate(order, start=1) if i in last.values()), default=None)
 
 
 def _search(query: str, **kwargs):
@@ -337,7 +355,9 @@ def measure(loaded: EvalSet, chunks: dict[str, list]) -> dict:
     """Every case's ranks, on the store as built."""
     from program import config
     from program.engine import prompt
+    from program.memory import retrieval
 
+    rrf_k, best_per_leg = config.retrieval_rrf_k(), config.retrieval_best_per_leg()
     names = {row["id"]: f"{key}#{row['chunk_index']}" for key, rows in chunks.items()
              for row in rows}
     top_k = config.retrieval_top_k()
@@ -347,13 +367,18 @@ def measure(loaded: EvalSet, chunks: dict[str, list]) -> dict:
     for case in loaded.cases:
         ordinary = _search(case.query)
         full = _search(case.query, top_k=len(names))
-        if full.chunk_ids[:len(ordinary)] != ordinary.chunk_ids:
-            raise Refused(f"case {case.id}: the full list does not start with the ordinary one")
+        legs = leg_orders(full.results)
+        if [i for i, _ in retrieval.select(legs, rrf_k, top_k, best_per_leg)] != ordinary.chunk_ids:
+            raise Refused(f"case {case.id}: the ranks here are not what an ordinary search returns")
+        fused = [i for i, _ in retrieval.select(legs, rrf_k, top_k, 0)]
         seen.update(names[i] for i in ordinary.chunk_ids)
         for size in SIZES:
             chars[size].append(_rendered_chars(case.query, size, prompt))
         hits = full.results
-        record = {"kind": case.kind, "first": names[hits[0].chunk_id] if hits else None}
+        record = {"kind": case.kind, "first": names[hits[0].chunk_id] if hits else None,
+                  # What `best_per_leg` changed: who has a place by it alone, and who lost one.
+                  "kept_by_place": [names[i] for i in ordinary.chunk_ids if i not in fused],
+                  "pushed_out": [names[i] for i in fused if i not in ordinary.chunk_ids]}
         if case.kind == "no_answer":
             # Descriptive only. Never a reason to set a floor: the corpus is invented.
             record |= {"best_distance": _best([h.vector_distance for h in hits]),
@@ -361,11 +386,15 @@ def measure(loaded: EvalSet, chunks: dict[str, list]) -> dict:
         else:
             fact = loaded.facts[case.fact]
             needed = accepted_chunks(fact, chunks)
-            ranks = [worst_rank(hits, ids) for ids in needed]
+            at = {k: [worst_rank(legs, ids, rrf_k, k, best_per_leg) for ids in needed]
+                  for k in {*REPORT_AT, top_k}}
+            ranks = at[top_k]
             record |= {
                 # Every record the fact needs must be found, so the case is as good as its worst.
                 "rank": None if None in ranks else max(ranks),
                 "ranks": ranks,
+                "returned_at": {str(k): None not in placed and max(placed) <= k
+                                for k, placed in sorted(at.items())},
                 "lexical_ranks": [_best([h.bm25_rank for h in hits if h.chunk_id in ids])
                                   for ids in needed],
                 "vector_ranks": [_best([h.vector_rank for h in hits if h.chunk_id in ids])
@@ -376,6 +405,7 @@ def measure(loaded: EvalSet, chunks: dict[str, list]) -> dict:
     commonest, times = seen.most_common(1)[0] if seen else (None, 0)
     return {
         "top_k": top_k,
+        "best_per_leg": best_per_leg,
         "chunks": len(names),
         "cases": cases,
         "commonest_chunk": {"chunk": commonest, "times": times, "of": len(cases)},
@@ -404,7 +434,8 @@ def _rendered_chars(query: str, size: int, prompt) -> int:
 def unstable(first: dict, second: dict) -> list[str]:
     """Cases whose worst-case ranks differ between two builds of one corpus."""
     return [i for i, record in first["cases"].items()
-            if record.get("ranks") != second["cases"][i].get("ranks")]
+            if any(record.get(what) != second["cases"][i].get(what)
+                   for what in ("ranks", "returned_at"))]
 
 
 def settings() -> dict:
@@ -467,10 +498,10 @@ def render(result: dict) -> str:
              f"Ranks are the worst case.", "",
              "kind            cases  " + "  ".join(f"top {k:<3}" for k in sizes)]
     for kind in KINDS[:-1]:
-        ranks = [r["rank"] for r in scored.values() if r["kind"] == kind]
-        if ranks:
-            lines.append(f"{kind:<16}{len(ranks):>4}   " + "  ".join(
-                f"{sum(inside(r, k) for r in ranks):>7}" for k in sizes))
+        returned = [r["returned_at"] for r in scored.values() if r["kind"] == kind]
+        if returned:
+            lines.append(f"{kind:<16}{len(returned):>4}   " + "  ".join(
+                f"{sum(r[str(k)] for r in returned):>7}" for k in sizes))
     lines += ["", f"Not in the top {top_k}:"]
     missed = {i: r for i, r in scored.items() if not inside(r["rank"], top_k)}
     for case_id, r in missed.items():
@@ -479,6 +510,10 @@ def render(result: dict) -> str:
                      f"{'/'.join(map(_rank, r['vector_ranks']))}; first was {r['first']}")
     if not missed:
         lines.append("  none")
+    changed = [r for r in result["cases"].values() if r["kept_by_place"]]
+    lines += ["", f"Kept a place only as one of a leg's best {result['best_per_leg']}: "
+                  f"{sum(len(r['kept_by_place']) for r in changed)} record(s), in {len(changed)} "
+                  f"of {len(result['cases'])} questions."]
     common = result["commonest_chunk"]
     lines += ["", f"Commonest chunk in the top {top_k}: {common['chunk']}, {common['times']} of "
                   f"{common['of']} questions.",
@@ -511,6 +546,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, help="a new folder outside the repository")
     parser.add_argument("--compare", type=Path, metavar="BASELINE",
                         help="a results.json or the frozen baseline.json to compare with")
+    parser.add_argument("--top-k", type=int, help="try this in place of the checked-in default")
+    parser.add_argument("--best-per-leg", type=int, help="likewise")
     parser.add_argument("--check", action="store_true",
                         help="validate the questions, show the words each shares with its "
                              "evidence and the conversation around it, and stop")
@@ -552,7 +589,9 @@ def _main(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     baseline = json.loads(args.compare.read_text(encoding="utf-8")) if args.compare else None
     if baseline and baseline["fingerprint"] != fingerprint(loaded):
         raise Refused("the baseline was taken on another corpus or case set")
-    isolate(out)
+    isolate(out, {name: value for name, value in (
+        ("ANAM_RETRIEVAL_TOP_K", args.top_k), ("ANAM_RETRIEVAL_BEST_PER_LEG", args.best_per_leg),
+    ) if value is not None})
     result = run(out, loaded)
     (out / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(render(result))

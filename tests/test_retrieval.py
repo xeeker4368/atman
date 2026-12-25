@@ -142,6 +142,68 @@ def test_ordering_is_deterministic_across_runs(corpus):
     assert a == b
 
 
+# --- each leg's best hits keep a place ---------------------------------------
+
+#: "lex" is 1st in the lexical leg and "vec" in the vector leg, and neither is in the other.
+#: Eight chunks both legs rank in the middle all outscore them.
+MIDDLING = list("abcdefgh")
+LEGS = [["lex", *MIDDLING], ["vec", *MIDDLING]]
+
+
+def chosen(limit: int, best_per_leg: int, legs=LEGS) -> list[str]:
+    return [chunk_id for chunk_id, _ in retrieval.select(legs, 60, limit, best_per_leg)]
+
+
+def test_what_one_leg_ranks_first_is_buried_without_the_guarantee_and_kept_with_it():
+    assert chosen(5, 0) == ["a", "b", "c", "d", "e"]
+    assert chosen(5, 1) == ["a", "b", "c", "lex", "vec"], "in fused order, the lowest two out"
+    assert chosen(8, 2) == ["a", "b", "c", "d", "e", "f", "lex", "vec"]
+
+
+def test_the_second_best_is_kept_only_when_two_are():
+    legs = [["both", "lex2", *MIDDLING], ["both", "vec2", *MIDDLING]]
+    assert chosen(5, 1, legs) == ["both", "a", "b", "c", "d"]
+    assert chosen(5, 2, legs) == ["both", "a", "b", "lex2", "vec2"]
+
+
+def test_the_guarantee_never_reorders():
+    """Whatever is returned is the fused order with gaps, at every size and setting."""
+    legs = [list("qazwsxedcrfv"), list("vrdxqtgbyhnz")]
+    whole = chosen(99, 0, legs)
+    for limit in range(1, 20):
+        for best in range(5):
+            got = chosen(limit, best, legs)
+            assert got == [c for c in whole if c in got]
+            assert len(got) == min(limit, len(whole))
+            assert whole[0] in got, "the best fused hit is never pushed out"
+
+
+def test_a_small_limit_lowers_the_guarantee_rather_than_crowding_out_the_fused_order():
+    assert chosen(1, 1) == ["a"] and chosen(2, 1) == ["a", "b"]
+    assert chosen(3, 2) == ["a", "lex", "vec"], "one each, though two were asked for"
+    assert chosen(0, 1) == []
+
+
+def test_one_leg_alone_is_its_own_order():
+    assert chosen(3, 1, [LEGS[0], []]) == ["lex", "a", "b"]
+    assert chosen(3, 1, [[], []]) == []
+
+
+def test_search_follows_the_setting(corpus, monkeypatch):
+    with db.connection() as conn:
+        ids = [r["id"] for r in conn.execute("SELECT id FROM chunks ORDER BY id")]
+    lexical, vector, *rest = ids[:10]
+    monkeypatch.setattr(retrieval, "_lexical_leg", lambda *a: [(i, -1.0) for i in [lexical, *rest]])
+    monkeypatch.setattr(retrieval, "_vector_leg", lambda *a: [(i, 0.5) for i in [vector, *rest]])
+    found = {}
+    for best in (0, 1):
+        monkeypatch.setenv("ANAM_RETRIEVAL_BEST_PER_LEG", str(best))
+        config.reload()
+        found[best] = retrieval.search("coffee", top_k=5).chunk_ids
+    assert found[0] == rest[:5]
+    assert found[1] == [*rest[:3], *sorted([lexical, vector])]
+
+
 # --- D4: floors --------------------------------------------------------------
 
 
