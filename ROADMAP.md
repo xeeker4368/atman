@@ -214,7 +214,8 @@ Open:
 - [ ] **[after go-live]** The retrieval decision, floor calibration: the relevance floor is still
   uncalibrated (`docs/BACKLOG.md`, "Retrieval floor calibration"); it needs real conversation volume.
 - [ ] **[before go-live]** The retrieval decision, `top_k`: 5, provisional (checked above), settled by the
-  retrieval eval. The longest record header fits at `top_k` 5 (242 of 400 characters) but not at
+  retrieval eval under Lyle's rule, set before any run (2026-12-25): if 3 or more of the 20 answerable cases
+  rank 6 to 10 (worst-case rank), raising `top_k` goes to him as a question; otherwise 5 stays. The longest record header fits at `top_k` 5 (242 of 400 characters) but not at
   `top_k` 10, so the header allowance must scale if `top_k` changes
   (`tests/test_record_origin.py::test_the_longest_upload_header_fits_the_allowance`).
 - [ ] **[after go-live]** The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`

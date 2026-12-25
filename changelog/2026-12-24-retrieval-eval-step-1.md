@@ -21,8 +21,9 @@ Branch `cc/retrieval-eval` from `7355edd`. Phase 7, Tier 3 (a frozen case set an
 - It takes the store lock on its own scratch stores, as `tests/test_store_lock.py` asks of every script that writes vectors.
 - The questions' writer sees only `--fact-list`. A paraphrase that shares a content word with its evidence is refused.
 
-**What it cannot do:** say whether a record is used well, or set a relevance floor (the text is invented). What it may
-settle about `retrieval.top_k` is open.
+**What it cannot do:** say whether a record is used well, or set a relevance floor (the text is invented).
+**What it settles about `retrieval.top_k`** (Lyle's rule, 2026-12-25, set before any run): if 3 or more of the 20
+answerable cases rank 6 to 10 (worst-case rank), raising it goes to Lyle as a question; otherwise 5 stays.
 
 **Tested:** `tests/test_retrieval_eval.py`, with a stub embedder; the command itself in a subprocess.
 
