@@ -134,7 +134,7 @@ _FALLBACK: dict[str, Any] = {
     "retrieval": {
         "rrf_k": 60,
         "candidates_per_leg": 50,
-        "top_k": 5,
+        "top_k": 7,
         "best_per_leg": 1,
         # Unset by design (task 1.5, D4). None, not a low number.
         "vector_distance_floor": None,
@@ -1569,7 +1569,7 @@ def retrieval_candidates_per_leg() -> int:
 
 
 def retrieval_top_k() -> int:
-    value = int(get("retrieval", "top_k", 5))
+    value = int(get("retrieval", "top_k", 7))
     if value < 1:
         raise ConfigError(f"retrieval.top_k is {value}; it must be at least 1.")
     return value

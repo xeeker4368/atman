@@ -50,7 +50,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,923 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-25, on `cc/retrieval-eval` (`changelog/2026-12-25-retrieval-eval-baseline.md`).
+- **Last full suite on record:** 3,936 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-25, on `cc/retrieval-fusion` (`changelog/2026-12-25-retrieval-top-k-7.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -78,7 +78,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 | Speed part C: Ollama's timing fields logged per model call in a turn; `ollama.chat_keep_alive` (unset by default, nothing sent) | `89f092c` | `changelog/2026-11-25-speed-timing-keepalive.md` |
 | Corrections after the response: the chat route runs a turn's correction calls on one worker (decision #40); close-out bounds `correction_jobs.drain()` | `f6fc9e0`, `0db0df1`, `a377fd0` | `changelog/2026-11-27-corrections-background.md`, `changelog/2026-11-27-corrections-closeout.md` |
 | `scripts.note review` shows what a REVISE changes, by sentence | `0a68db9` | `changelog/2026-11-29-note-review-diff.md` |
-| `retrieval.top_k` 5 by default, provisional | `41d4800` | `changelog/2026-12-01-retrieval-top-k-5.md` |
+| `retrieval.top_k` 5 by default, provisional (7 since decision #66) | `41d4800` | `changelog/2026-12-01-retrieval-top-k-5.md` |
 | Job V1: review findings 1 and 5 | `f13ec57` | `changelog/2026-12-20-fix-tier1.md` |
 | Job V2: review findings 3, 7, 8, 23 to 26 | `13a560d` | `changelog/2026-12-21-fix-tier2.md` |
 | Job V3: finding 15 (token, config secrets), the `_post` follow-up, decision #64 | `8974cb9` | `changelog/2026-12-21-fix-tier3.md` |
@@ -193,10 +193,10 @@ go-live starts with fresh databases, with no reset tooling.
 
 **Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
 - **Notes on or off by default** (`notes.enabled = false` today).
-- **The retrieval decision**: `top_k` is 5, provisional (`changelog/2026-12-01-retrieval-top-k-5.md`);
-  the retrieval eval put 4 of 20 cases at rank 6 to 10, so by Lyle's rule raising it is a question for Lyle, open;
+- **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66, on
+  `cc/retrieval-fusion`, not merged; `changelog/2026-12-25-retrieval-top-k-7.md`); a new eval baseline is open;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
-- **The correction candidate pool at top_k 5**: an open question (`docs/BACKLOG.md`).
+- **The correction candidate pool**, wider at top_k 7: an open question (`docs/BACKLOG.md`).
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
 - **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
   The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no

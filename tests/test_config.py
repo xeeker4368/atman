@@ -125,7 +125,7 @@ def test_best_per_leg_states_one_default_in_all_three_places(monkeypatch):
 def test_retrieval_top_k_states_one_default_in_all_three_places(monkeypatch):
     """`defaults.toml`, `config.py`'s built-in fallback and `retrieval_top_k()`'s own
     fallback each state top_k, and each is read in a different situation, so one stale copy
-    is invisible until the others are missing. top_k is 5 since 2026-12-01 (provisional)."""
+    is invisible until the others are missing. top_k is 7 since 2026-12-25 (decision #66)."""
     import tomllib
 
     shipped = tomllib.loads((config.PROJECT_ROOT / "config" / "defaults.toml").read_text(
@@ -134,4 +134,4 @@ def test_retrieval_top_k_states_one_default_in_all_three_places(monkeypatch):
     monkeypatch.setattr(config, "get", lambda section, key, default=None: default)
     accessor = config.retrieval_top_k()
 
-    assert shipped == built_in == accessor == 5
+    assert shipped == built_in == accessor == 7

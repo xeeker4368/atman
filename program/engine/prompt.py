@@ -803,7 +803,7 @@ def _render_chunk(chunk: RetrievedChunk, marker: str) -> str:
 #: Characters allowed beside the record text for each record's opening and end lines,
 #: across all ``top_k`` ranked records. Was 1,000 (B6a's figure); 3.6's opening line says
 #: whose conversation and when, and each record now has an end line, so it is 2,000:
-#: 200 per ranked record, which covers the longest header this module can produce
+#: 285 per ranked record at top_k 7, which covers the longest header this module can produce
 #: (``tests/test_record_origin.py::test_the_longest_header_fits_the_allowance``).
 #: ``config/defaults.toml``'s derivation of the chat message cap uses the same figure.
 RECORD_HEADER_ALLOWANCE_CHARS = 2000
@@ -813,7 +813,7 @@ def retrieved_records_max_chars() -> int:
     """The most characters the rendered records (header plus text) may take (B17).
 
     ``top_k x embedding.max_input_chars + RECORD_HEADER_ALLOWANCE_CHARS``, from live
-    config: 27,000 at top_k 5 (52,000 at top_k 10). It is exactly what B6a's derivation of
+    config: 37,000 at top_k 7 (27,000 at top_k 5). It is exactly what B6a's derivation of
     the chat message cap already assumed retrieval uses. Before B17 that assumption was
     false: split-sibling attachment could add up to ``max_siblings_per_hit`` more pieces per
     hit, about 200,000 characters at the extreme, past the whole window. The cap makes the

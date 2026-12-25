@@ -187,7 +187,7 @@ Built:
   `tests/test_call_timing.py`)
 - [x] Corrections after the response, decision #40 (`f6fc9e0`, `0db0df1`, `a377fd0`;
   `tests/test_correction_jobs.py`)
-- [x] `retrieval.top_k` 5, provisional, after the top_k5 run (`41d4800`;
+- [x] `retrieval.top_k` 5, provisional, after the top_k5 run (7 since 2026-12-25, decision #66; `41d4800`;
   `changelog/2026-12-01-retrieval-top-k-5.md`;
   `tests/test_config.py::test_retrieval_top_k_states_one_default_in_all_three_places`)
 - [x] Retrieval captured per turn, decision #33 (migration 9, `program/memory/retrieval_capture.py`,
@@ -213,13 +213,12 @@ Open:
   lines 345-350 are the condition.
 - [ ] **[after go-live]** The retrieval decision, floor calibration: the relevance floor is still
   uncalibrated (`docs/BACKLOG.md`, "Retrieval floor calibration"); it needs real conversation volume.
-- [ ] **[before go-live]** The retrieval decision, `top_k`: 5, provisional (checked above), settled by the
-  retrieval eval under Lyle's rule, set before any run (2026-12-25): if 3 or more of the 20 answerable cases
-  rank 6 to 10 (worst-case rank), raising `top_k` goes to him as a question; otherwise 5 stays.
-  The first run put 4 there (`changelog/2026-12-25-retrieval-eval-baseline.md`), so the question is open with Lyle.
-  The longest record header fits at `top_k` 5 (242 of 400 characters) but not at `top_k` 10, so the
-  header allowance must scale if `top_k` changes
-  (`tests/test_record_origin.py::test_the_longest_upload_header_fits_the_allowance`).
+- [x] **[before go-live]** The retrieval decision, `top_k`: 7, with each search leg's best hit keeping a place
+  (decision #66, 2026-12-25; `changelog/2026-12-25-retrieval-fusion.md`,
+  `changelog/2026-12-25-retrieval-top-k-7.md`, `tests/test_retrieval.py`, `tests/test_config.py`). The
+  retrieval eval put 4 of 20 answered questions at rank 6 to 10, and by Lyle's rule, set before the run, 3 sent
+  the question to him. The longest record header fits at 7 (241 of 285 characters); 8 needs a shorter chat
+  message cap.
 - [ ] **[after go-live]** The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
   (`program/tools/note_texts.py:50`, still there at `a53ca04`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
   follow-ups).

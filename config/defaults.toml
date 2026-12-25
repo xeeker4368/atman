@@ -161,11 +161,12 @@ in_flight_grace_minutes = 41
 #       STATED ASSUMPTION, NOT ENFORCED: a user's name is at most 64 characters. Nothing
 #       checks it; a longer name is still priced each turn, out of the headroom below
 #       (accepted 2026-10-09).
-#   - retrieval: top_k 5 x embedding.max_input_chars 5,000 = 25,000 ch
+#   - retrieval: top_k 7 x embedding.max_input_chars 5,000 = 35,000 ch
 #       + correction annotations < 6,000 ch (asserted, test_supersession; still the bound,
 #         now generous: the test's worst case scales with top_k)
-#       + record opening and end lines 2,000 ch (3.6; was 1,000)  = 33,000 ch   -8,250
-#       (top_k 10, before 2026-12-01: 50,000 + 6,000 + 2,000 = 58,000 ch, -14,500)
+#       + record opening and end lines 2,000 ch (3.6; was 1,000)  = 43,000 ch   -10,750
+#       (top_k 5, 2026-12-01 to 2026-12-25: 33,000 ch, -8,250; top_k 10, before that:
+#       50,000 + 6,000 + 2,000 = 58,000 ch, -14,500)
 #   - an attached file's records at their cap, ingestion.attached_chars (U2, decision #47;
 #       one file per message; 12,000 ch, a placeholder)                      -3,000
 #       (one file per message, so this is the larger of that and one image, priced at
@@ -179,8 +180,8 @@ in_flight_grace_minutes = 41
 #       re-read 2026-12-16 after U2's image_generate wording; 5,276 ch / -1,319 on 2026-12-01; 11 tools were 6,156 ch / -1,539 before Notes v2 removed
 #       note_propose; 9 tools were 4,854 ch / 1,214 estimated / 1,052 on the real tokenizer;
 #       the 9-and-11-tool real-tokenizer figures are in changelog/2026-10-02-notes-piece-3-tools.md)
-#   = 15,534 tokens x 4.0 = 62,136 characters at top_k 5
-#     (15,530 before the draft wording; 15,697 before moltbook_post's schema; 18,835 tokens x 4.0 = 75,340 before U2's attached records and line;
+#   = 13,034 tokens x 4.0 = 52,136 characters at top_k 7
+#     (15,534 at top_k 5; 15,530 before the draft wording; 15,697 before moltbook_post's schema; 18,835 tokens x 4.0 = 75,340 before U2's attached records and line;
 #     before U2, 12,585 tokens x 4.0 = 50,340 at top_k 10; 50,664 before Notes v2's
 #     listing and schema change; 51,608 before the speaker line and the earlier-tools list;
 #     52,608 before 3.6's record headers; 51,108 with the 6,000-ch soul.md ceiling; 51,236
@@ -190,8 +191,8 @@ in_flight_grace_minutes = 41
 # schema term covers EVERY tool, enabled or not, so switching one on cannot break
 # this silently.
 #
-# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 5 that leaves ~3,026
-# tokens of earlier history beside a maximal message (~3,030 before the draft wording; ~3,197 before moltbook_post's schema
+# Rounded DOWN to 50,000, the one judgment in the chain. At top_k 7 that leaves ~526
+# tokens of earlier history beside a maximal message (~3,026 at top_k 5; ~3,030 before the draft wording; ~3,197 before moltbook_post's schema
 # took 167; ~6,335 before U2's
 # attached records took 3,000, its uploaded-this-turn line 137 and its tool wording 1). This value was NOT
 # raised when top_k came down (2026-12-01): the freed room goes to earlier history. At top_k
@@ -203,16 +204,16 @@ in_flight_grace_minutes = 41
 # config and fails if this exceeds it, a second test fails, naming both numbers, when the
 # catalogue's schemas outgrow that headroom, and a third pins that the authored term covers
 # BOTH files (a smaller reserve only makes the first two easier to pass). Decision #25's
-# lower ceilings returned ~375 tokens and 3.6's record headers took 250 of them. If top_k goes
-# back to 10 this cap no longer fits (~85 were left before U2, and U2 takes 3,138): then this
-# value comes down.
+# lower ceilings returned ~375 tokens and 3.6's record headers took 250 of them. 7 is the
+# largest top_k this cap fits beside: each further record takes 1,250 tokens. At 8 this value
+# comes down.
 #
 # A maximal message is never windowed out of its own turn (B21): the turn's tool
 # rounds compete with the retrieved records for what is left, records first.
 #
 # Split-sibling attachment is covered since B17 (2026-09-30): the rendered records are
 # capped at exactly this figure (top_k x max_input_chars + 2,000 of opening and end lines =
-# 27,000 at top_k 5; 52,000 at top_k 10), continuation pieces left out first and counted.
+# 37,000 at top_k 7; 27,000 at top_k 5), continuation pieces left out first and counted.
 # Before B17 it was NOT covered: siblings could add ~150,000 characters and a turn could overflow on
 # retrieval alone. `prompt.retrieved_records_max_chars()` is the cap; the test below
 # uses it, so the two cannot drift.
@@ -825,12 +826,12 @@ candidates_per_leg = 50
 # 1.10's token budget — every result here is context the history window cannot
 # spend on raw turns.
 #
-# PROVISIONAL: 5 since 2026-12-01 (Lyle), was 10. In the top_k5 run (PLAYBOOK v3,
-# changelog/2026-12-01-retrieval-top-k-5.md) the retrieved block was 45% smaller than run
-# 4's (mean 8,302 characters against 14,965), and no recall failure was attributable to
-# top_k. That was one run, on a 33-chunk store. REVISIT when Phase 7's retrieval eval
-# harness exists, or when the store is large enough that 5 is a small fraction of it.
-top_k = 5
+# 7 since 2026-12-25 (Lyle, decision #66), was 5 since 2026-12-01 and 10 before. The retrieval
+# eval put 4 of 20 answered questions at rank 6 to 10; at 7 with best_per_leg 1 all 20 are
+# returned, for about 40% more text (changelog/2026-12-25-retrieval-top-k-7.md). 8 does not fit
+# beside a maximal message: see [chat].max_message_chars. REVISIT when the store is large
+# enough that 7 is a small fraction of it.
+top_k = 7
 
 # How many of EACH leg's best hits always keep a place among the top_k, whatever the other leg
 # made of them (decision #66). RRF alone buries a record one leg ranks 1st and the other 30th.

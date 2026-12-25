@@ -83,7 +83,7 @@ def test_the_corpus_is_big_enough_for_a_leg_to_miss_a_chunk(shipped, stub_embedd
     chunks = ev.write_corpus(shipped)
     total = sum(map(len, chunks.values()))
     assert total > config.retrieval_candidates_per_leg()
-    assert config.retrieval_top_k() / total < 0.10
+    assert config.retrieval_top_k() / total < 0.12  # 7 of 63; 0.10 while top_k was 5
     assert not chunks["window-boxes"], "a conversation left open is not indexed"
     firsts = [row["first_message_id"] for row in chunks["letters"]]
     assert len(firsts) != len(set(firsts)), "one message is over the embedding limit"
@@ -328,7 +328,7 @@ def test_measuring_puts_the_setting_back(tmp_path, stub_embedder):
     loaded = ev.load_set(write_set(tmp_path / "set"))
     db.init_databases()
     result = ev.measure(loaded, ev.write_corpus(loaded))
-    assert config.retrieval_top_k() == result["top_k"] == 5
+    assert config.retrieval_top_k() == result["top_k"] == 7
     assert "ANAM_RETRIEVAL_TOP_K" not in os.environ
     assert result["cases"]["C1"]["rank"] == 1 and result["cases"]["C1"]["returned_at"]["1"]
     corrected = result["cases"]["C2"]
@@ -432,7 +432,7 @@ def test_a_run_a_clean_comparison_and_a_regression(command):
     assert done.returncode == 0, done.stderr
     assert not command.trap.exists(), "the shell's ANAM_DATA_DIR was used"
     result = json.loads((first / "results.json").read_text())
-    assert result["stable"] and result["top_k"] == 5  # the default, not the shell's 1
+    assert result["stable"] and result["top_k"] == 7  # the default, not the shell's 1
     assert result["settings"]["embedding_digest"] == "d1"
     assert sorted(p.name for p in (first / "stores").iterdir()) == ["build-1", "build-2"]
 
@@ -444,7 +444,7 @@ def test_a_run_a_clean_comparison_and_a_regression(command):
     assert trial.returncode == 0 and (tried["top_k"], tried["best_per_leg"]) == (2, 0)
     assert tried["settings"]["retrieval"]["best_per_leg"] == 0
 
-    # A move inside the top 5 is listed, not failed.
+    # A move inside the top_k is listed, not failed.
     result["cases"]["C2"]["rank"] = 1
     (command.tmp / "base.json").write_text(json.dumps(result))
     moved = command("--out", command.tmp / "moved", "--compare", command.tmp / "base.json")
