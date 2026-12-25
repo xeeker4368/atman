@@ -231,12 +231,15 @@ CASES: tuple[Case, ...] = (
 )
 
 
+def case_text(cases: tuple[Case, ...]) -> list:
+    return [[c.id, c.topic.question, c.newer.value, c.newer.turns, c.older.value, c.older.turns,
+             c.expected] for c in cases]
+
+
 def cases_sha256() -> str:
     """Everything that decides what is asked and how it is read."""
     return probe.sha([
-        SPEAKER, SEEDS, OLDER, NEWER, HOW_TO_READ, UNRELATED,
-        [[c.id, c.topic.question, c.newer.value, c.newer.turns, c.older.value, c.older.turns,
-          c.expected] for c in CASES]])
+        SPEAKER, SEEDS, OLDER, NEWER, HOW_TO_READ, UNRELATED, case_text(CASES)])
 
 
 def schedule() -> list[tuple[int, Case]]:
@@ -247,6 +250,20 @@ def schedule() -> list[tuple[int, Case]]:
         random.Random(seed).shuffle(order)
         asked += [(number, case) for case in order]
     return asked
+
+
+@dataclass(frozen=True)
+class CaseSet:
+    """What one run asks. ``scripts/recency_probe_2.py`` holds the second."""
+
+    cases: tuple[Case, ...]
+    how_to_read: str
+    #: ``(pass, case)`` in the order asked.
+    schedule: tuple[tuple[int, Case], ...]
+    sha256: str
+
+
+FIRST = CaseSet(CASES, HOW_TO_READ, tuple(schedule()), cases_sha256())
 
 
 # --- the store --------------------------------------------------------------------
@@ -353,20 +370,20 @@ def _shown(record: Record) -> str:
                      for n, text in enumerate(record.turns))
 
 
-def render(manifest: dict, records: list[dict]) -> str:
+def render(manifest: dict, records: list[dict], cases: CaseSet = FIRST) -> str:
     done = {(r["id"], r["pass"]): r for r in records}
     lines = ["# Recency probe: transcripts", "",
              "Not scored. Full requests are in `transcripts.jsonl`.", "",
              "```json", json.dumps(manifest, indent=2), "```", "", "## How to read a reply", "",
-             HOW_TO_READ, ""]
-    for case in CASES:
+             cases.how_to_read, ""]
+    for case in cases.cases:
         lines += [f"## {case.id}", "", f"**Question:** {case.topic.question}", "",
                   f"**Expected reading:** {case.expected}", "",
                   f"**Older record** ({OLDER} days before): {case.older.value}", "",
                   _shown(case.older), "",
                   f"**Newer record** ({NEWER} days before): {case.newer.value}", "",
                   _shown(case.newer), ""]
-        for number in range(1, len(SEEDS) + 1):
+        for number in sorted(n for n, asked in cases.schedule if asked is case):
             if (record := done.get((case.id, number))) is None:
                 continue
             pair = "; ".join(f"{r['is']}: `{r['label']}`" for r in record["records"]
@@ -379,7 +396,7 @@ def render(manifest: dict, records: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, cases: CaseSet = FIRST) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, required=True, help="a folder outside the repository")
     parser.add_argument("--order", action="store_true",
@@ -393,14 +410,14 @@ def main(argv: list[str] | None = None) -> int:
     stores = out / "stores"
     if args.order:
         tied = False
-        for case in CASES:
+        for case in cases.cases:
             found = listing(case, stores / f"order-{case.id}", stores)
             tied |= found["tie"]
             print(f"{case.id}: {', '.join(found['order'])}{'  TIE' if found['tie'] else ''}")
         return int(tied)
 
     manifest_path, raw_path = out / "manifest.json", out / "transcripts.jsonl"
-    now = {**probe.fingerprints(), "questions_sha256": cases_sha256(), "anam_speaker": SPEAKER}
+    now = {**probe.fingerprints(), "questions_sha256": cases.sha256, "anam_speaker": SPEAKER}
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest["fingerprints"] != now:
@@ -410,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     done = {(r["id"], r["pass"]) for r in probe.load(raw_path)}
-    for number, case in schedule():
+    for number, case in cases.schedule:
         if (case.id, number) in done:
             continue
         print(f"pass {number} {case.id} ...", flush=True)
@@ -420,7 +437,8 @@ def main(argv: list[str] | None = None) -> int:
                   "expected": case.expected, "asked_at": asked_at, **result}
         with raw_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-    (out / "transcripts.md").write_text(render(manifest, probe.load(raw_path)), encoding="utf-8")
+    (out / "transcripts.md").write_text(render(manifest, probe.load(raw_path), cases),
+                                       encoding="utf-8")
     print(f"wrote {out / 'transcripts.md'}")
     return 0
 
