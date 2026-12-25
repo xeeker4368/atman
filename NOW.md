@@ -50,7 +50,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,936 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-25, on `cc/retrieval-fusion` (`changelog/2026-12-25-retrieval-top-k-7.md`).
+- **Last full suite on record:** 3,948 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-25, on `cc/recency-probe` (`changelog/2026-12-25-recency-probe.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -193,8 +193,8 @@ go-live starts with fresh databases, with no reset tooling.
 
 **Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
 - **Notes on or off by default** (`notes.enabled = false` today).
-- **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66, on
-  `cc/retrieval-fusion`, not merged; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
+- **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66,
+  merged, `8cc4e6c`; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
 - **The correction candidate pool**, wider at top_k 7: an open question (`docs/BACKLOG.md`).
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
