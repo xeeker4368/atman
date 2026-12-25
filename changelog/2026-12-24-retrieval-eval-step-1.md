@@ -1,7 +1,7 @@
-# Retrieval eval, step 1: the harness and its corpus (2026-12-24)
+# Retrieval eval, steps 1 and 2: the harness, its corpus and its questions (2026-12-24)
 
 Branch `cc/retrieval-eval` from `7355edd`. Phase 7, Tier 3 (a frozen case set and its harness). No new model-facing text.
-**Nothing has been measured:** the questions are step 2, and a run and its baseline step 3.
+**Nothing has been measured:** a run and its baseline are step 3.
 
 **What was added**
 - `scripts/retrieval_eval.py`: writes a corpus into a new scratch store through the real pipeline, asks each question of
@@ -9,6 +9,8 @@ Branch `cc/retrieval-eval` from `7355edd`. Phase 7, Tier 3 (a frozen case set an
   embedding model only. Exit 1 means a regression against a baseline and nothing else; 2 is any refusal or failure.
 - `eval/retrieval/corpus.toml`: 38 invented conversations between two invented people, about 94,000 characters, 63 chunks.
 - `eval/retrieval/facts.toml`: 31 facts it answers, each placed by quotation, and 6 topics it does not.
+- `eval/retrieval/cases.toml` (step 2): 24 questions, written by the planning side from the fact list alone and added word
+  for word. None was refused. The whole set is pinned by fingerprint (`d4656bd6…`).
 - `program/ops/seed.py`: `seed()` takes optional `conversations` and `users`. Its own corpus is still the default.
 
 **Rules built in** (implementation choices, not Lyle's)

@@ -40,7 +40,20 @@ def stub_embedder(isolated_data_dir, monkeypatch):
     monkeypatch.setattr(ollama, "embed", lambda text, **kwargs: bag_of_words(text))
 
 
-# --- the shipped corpus and facts -------------------------------------------------
+# --- the shipped corpus, facts and questions --------------------------------------
+
+#: The frozen set: corpus, quotations and questions. **If this fails, an input changed**, and no
+#: run before it is comparable. A question is not edited because retrieval missed its answer; a
+#: change or a new one is reviewed first (AGENTS.md B1), and this is re-pinned in the same commit.
+FROZEN_FINGERPRINT = "d4656bd6c45835f8a0a9b4a494c18d4bb1640947f26739610ceee84c86aa31d9"
+
+
+def test_the_frozen_set_has_not_moved():
+    loaded = ev.load_set()
+    assert ev.fingerprint(loaded) == FROZEN_FINGERPRINT
+    count = {kind: sum(c.kind == kind for c in loaded.cases) for kind in ev.KINDS}
+    assert count == {"direct": 4, "paraphrase": 4, "rare_term": 4, "neighbour": 4,
+                     "corrected": 2, "long_message": 2, "no_answer": 4}
 
 
 @pytest.fixture(scope="module")

@@ -317,7 +317,7 @@ flags correctly and a manual override still works independent of them.
 
 ## Phase 7 — Eval & Observability
 
-Status: in progress. The behavioural probe harness and its raw-gemma control arm are merged (`7355edd`, `scripts/behaviour_probe.py`; the six questions of decision #48, transcripts only, nothing scored). The retrieval eval's script, corpus and facts are built on `cc/retrieval-eval`, not merged (`scripts/retrieval_eval.py`, `eval/retrieval`); its questions are not written and nothing has been measured.
+Status: in progress. The behavioural probe harness and its raw-gemma control arm are merged (`7355edd`, `scripts/behaviour_probe.py`; the six questions of decision #48, transcripts only, nothing scored). The retrieval eval's script, corpus and 24 frozen questions are built on `cc/retrieval-eval`, not merged (`scripts/retrieval_eval.py`, `eval/retrieval`); nothing has been measured.
 
 | Task | Tier | Model |
 |---|---|---|

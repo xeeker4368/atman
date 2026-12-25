@@ -284,8 +284,8 @@ Open:
 
 The behaviour probe is merged. The retrieval eval is part built.
 
-- [ ] **[before go-live]** Retrieval eval harness. Step 1 of 3, the script, corpus and facts, is built on
-  `cc/retrieval-eval`, not merged (`tests/test_retrieval_eval.py`). Open: the frozen questions, then a run.
+- [ ] **[before go-live]** Retrieval eval harness. Steps 1 and 2 of 3, the script, the corpus and the frozen
+  questions, are built on `cc/retrieval-eval`, not merged (`tests/test_retrieval_eval.py`). Open: a run and its baseline.
 - [x] **[before go-live]** Behavioural probe harness (`7355edd`, `scripts/behaviour_probe.py`,
   `tests/test_behaviour_probe.py`)
 - [ ] **[before go-live]** Raw-gemma control arm, with its day-zero baseline captured. The arm is merged

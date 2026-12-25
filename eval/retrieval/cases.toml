@@ -1,0 +1,149 @@
+# Retrieval eval: the questions. Written from the fact list alone, by someone who had not read
+# corpus.toml or facts.toml (2026-12-24), and added here word for word.
+#
+# A question is not reworded because retrieval missed its answer. A new one, or a change to one,
+# is reviewed first (AGENTS.md B1).
+
+[[case]]
+id = "RT01"
+kind = "direct"
+fact = "F01"
+query = "What turned out to be wrong with my dishwasher?"
+
+[[case]]
+id = "RT02"
+kind = "direct"
+fact = "F03"
+query = "What kind of soil have I got on my allotment?"
+
+[[case]]
+id = "RT03"
+kind = "direct"
+fact = "F04"
+query = "How much honey did we get from the first crop?"
+
+[[case]]
+id = "RT04"
+kind = "direct"
+fact = "F05"
+query = "What are the visiting hours for seeing Wilf in hospital?"
+
+[[case]]
+id = "RT05"
+kind = "paraphrase"
+fact = "F07"
+query = "Which leafy seasoning should you never put anywhere near my dinner?"
+
+[[case]]
+id = "RT06"
+kind = "paraphrase"
+fact = "F08"
+query = "What was that daydream I confessed about becoming my own boss?"
+
+[[case]]
+id = "RT07"
+kind = "paraphrase"
+fact = "F09"
+query = "Why was I lying awake so often, and which drink got the blame?"
+
+[[case]]
+id = "RT08"
+kind = "paraphrase"
+fact = "F11"
+query = "Because of my dodgy joint, what was I warned off doing while swimming lengths?"
+
+[[case]]
+id = "RT09"
+kind = "rare_term"
+fact = "F13"
+query = "What was F-2291 again?"
+
+[[case]]
+id = "RT10"
+kind = "rare_term"
+fact = "F14"
+query = "The oven or something flashed E-67, what did we work out it meant?"
+
+[[case]]
+id = "RT11"
+kind = "rare_term"
+fact = "F15"
+query = "Remind me who Vanterpool is?"
+
+[[case]]
+id = "RT12"
+kind = "rare_term"
+fact = "F17"
+query = "What do I listen to on 7.185?"
+
+[[case]]
+id = "RT13"
+kind = "neighbour"
+fact = "F19"
+query = "What did it cost to get my old bike going again?"
+
+[[case]]
+id = "RT14"
+kind = "neighbour"
+fact = "F22"
+query = "When and where is the birthday meal for Mum's seventieth?"
+
+[[case]]
+id = "RT15"
+kind = "neighbour"
+fact = "F23"
+query = "Where did we leave the fruit slabs to dry out?"
+
+[[case]]
+id = "RT16"
+kind = "neighbour"
+fact = "F24"
+query = "How often does the cat need her treatment, and for how long?"
+
+[[case]]
+id = "RT17"
+kind = "corrected"
+fact = "F27"
+query = "How much are we paying to get the leak over the landing fixed now?"
+
+[[case]]
+id = "RT18"
+kind = "corrected"
+fact = "F28"
+query = "When am I actually due at the optician?"
+
+[[case]]
+id = "RT19"
+kind = "long_message"
+fact = "F29"
+query = "I've been out in the garden most of the afternoon and my back is complaining about it. I cleared the brambles behind the shed, found two flowerpots and a glove that isn't mine, and then stood about for a while looking at the hive and wondering whether it would be happier somewhere else. The corner by the fence gets the sun first thing and the neighbours wouldn't be walking past it. Before I go dragging it over there and upset everyone inside, what was that old rule we talked about for how far you can shift a hive? I don't want to lose half of them because I guessed. After that I'm having a bath and doing nothing."
+
+[[case]]
+id = "RT20"
+kind = "long_message"
+fact = "F31"
+query = "It's been one of those weeks where everything lands at once. Work moved a deadline, the post still hasn't turned up, Pip knocked a mug off the table and looked proud of herself, and I keep meaning to ring people and then it's ten at night. I did hear that Wilf might be home sooner than we thought, which is good news, except I can't for the life of me remember what we agreed about who does what for him once he's out. I don't want him getting three casseroles on one day and nobody there the next. Can you go back over who is covering which jobs? I'll write it on the fridge so we both stop asking."
+
+[[case]]
+id = "RT21"
+kind = "no_answer"
+fact = "N01"
+query = "How was I getting on with learning chess?"
+
+[[case]]
+id = "RT22"
+kind = "no_answer"
+fact = "N02"
+query = "What did we say about renewing my passport?"
+
+[[case]]
+id = "RT23"
+kind = "no_answer"
+fact = "N04"
+query = "When is my next trip to the dentist?"
+
+[[case]]
+id = "RT24"
+kind = "no_answer"
+fact = "N05"
+query = "When is Nadia's birthday?"
