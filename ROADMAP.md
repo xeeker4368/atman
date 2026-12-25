@@ -261,8 +261,8 @@ Open:
   warning-only check of each cited claim against its page (`tests/test_research_claims.py`). It missed
   its bars, is an exception by decision #65, and met R18's looser validation bars (`docs/BACKLOG.md`).
   Three topics were run once each in a scratch store on 2026-12-22 (descriptive; nothing indexed).
-  S6's new wording and the claim check's held-back fix are merged (`36ef360`). **Piece 6 is built, not
-  merged,** on `cc/research-6`: the queue, migration 17 (`tests/test_research_queue.py`).
+  S6's new wording and the claim check's held-back fix are merged (`36ef360`). **Piece 6 is
+  merged** (`98a2e45`): the queue, migration 17 (`tests/test_research_queue.py`).
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
   machinery (no code for either in `program/`).
 - [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
@@ -280,9 +280,10 @@ Open:
 - [ ] **[after go-live]** launchd automation for the scheduler (no plist or launchd code in the repo)
 - [ ] **[after go-live]** Confirm the `allow_*` flags gate exactly the unattended path (no `allow_*` flag exists)
 
-## Phase 7: Eval and observability (not started)
+## Phase 7: Eval and observability (in progress)
 
-`eval/` holds only `fabrication_gate` and `corrections`, so these four are open:
+`eval/` holds only `fabrication_gate` and `corrections`. The probe and its raw arm are built on
+`cc/behaviour-probe`, not merged (`scripts/behaviour_probe.py`, `tests/test_behaviour_probe.py`), so all four are open:
 
 - [ ] **[before go-live]** Retrieval eval harness
 - [ ] **[before go-live]** Behavioural probe harness

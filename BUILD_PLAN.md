@@ -265,7 +265,7 @@ build from here rather than assuming the plan continues in one sitting.
 
 ## Phase 5 — Research & Reflection
 
-Status: in progress. Built: reflection journal, read-only Moltbook tools (off by default), Notes pieces 1 to 8 (dark, `notes.enabled = false`; pieces 1 to 8 are in `BUILT.md` "Notes (Phase 5)"), and Notes v2, merged (`054ae7c`; the pass at close replaces `note_propose`; passes v2.1 to v2.3 `3e81e91`, `6bf7433`, `5196d41`; the revise diff in `scripts.note review` `0a68db9`; v2.4 measured and not merged, `changelog/2026-11-24-note-pass-v2-4-measured.md`). Also built in this phase: web search with SearXNG primary and the Brave fallback (decision #39, `df7c1a0`), Ollama timing capture and `chat_keep_alive` (`89f092c`), corrections after the response (decision #40, `f6fc9e0`), and retrieval captured per turn (decision #33, migration 9, `c306042`). Bounded research execution's pieces 1 to 5 are merged and piece 6, the queue, is built on `cc/research-6` (`docs/RESEARCH_DESIGN.md` R9). Not built: the self-flag tool, the mining job, propose-vs-execute authorization for research, source trace collection (no `allow_*` flag exists). The phase gate has not been run. Notes' ship gate failed on CO15 (`NOW.md` backlog, `docs/CORRECTION_DESIGN.md` CO17).
+Status: in progress. Built: reflection journal, read-only Moltbook tools (off by default), Notes pieces 1 to 8 (dark, `notes.enabled = false`; pieces 1 to 8 are in `BUILT.md` "Notes (Phase 5)"), and Notes v2, merged (`054ae7c`; the pass at close replaces `note_propose`; passes v2.1 to v2.3 `3e81e91`, `6bf7433`, `5196d41`; the revise diff in `scripts.note review` `0a68db9`; v2.4 measured and not merged, `changelog/2026-11-24-note-pass-v2-4-measured.md`). Also built in this phase: web search with SearXNG primary and the Brave fallback (decision #39, `df7c1a0`), Ollama timing capture and `chat_keep_alive` (`89f092c`), corrections after the response (decision #40, `f6fc9e0`), and retrieval captured per turn (decision #33, migration 9, `c306042`). Bounded research execution's pieces 1 to 6 are merged (piece 6, the queue, `98a2e45`; `docs/RESEARCH_DESIGN.md` R9). Not built: the self-flag tool, the mining job, propose-vs-execute authorization for research, source trace collection (no `allow_*` flag exists). The phase gate has not been run. Notes' ship gate failed on CO15 (`NOW.md` backlog, `docs/CORRECTION_DESIGN.md` CO17).
 
 | Task | Tier | Model |
 |---|---|---|
@@ -317,7 +317,7 @@ flags correctly and a manual override still works independent of them.
 
 ## Phase 7 — Eval & Observability
 
-Status: not started. `eval/` holds only the Phase 3 case sets (`eval/fabrication_gate`, `eval/corrections`); no retrieval eval harness or behavioural probe harness exists.
+Status: in progress. The behavioural probe harness and its raw-gemma control arm are built on `cc/behaviour-probe`, not merged (`scripts/behaviour_probe.py`; the six questions of decision #48, transcripts only, nothing scored). `eval/` holds only the Phase 3 case sets (`eval/fabrication_gate`, `eval/corrections`); no retrieval eval harness exists.
 
 | Task | Tier | Model |
 |---|---|---|
