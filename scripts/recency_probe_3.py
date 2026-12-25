@@ -54,11 +54,11 @@ def _passing(topic: Topic) -> Case:
 CASES: tuple[Case, ...] = tuple(_passing(_NIGHT if t is NIGHT else t) for t in UPDATES)
 
 
-def schedule() -> list[tuple[int, Case]]:
+def schedule(passes: int = PASSES, seed: int = SEED) -> list[tuple[int, Case]]:
     """``(pass, case)`` in the order asked: every case in each pass, none twice running."""
-    draw = random.Random(SEED)
+    draw = random.Random(seed)
     asked: list[tuple[int, Case]] = []
-    for number in range(1, PASSES + 1):
+    for number in range(1, passes + 1):
         order = list(CASES)
         draw.shuffle(order)
         while asked and order[0] is asked[-1][1]:

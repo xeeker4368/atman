@@ -58,8 +58,8 @@ SEEDS = (20261225, 20261226, 20261227)
 OLDER, NEWER = 47, 12
 
 
-def isolate(out: Path) -> None:
-    """As ``behaviour_probe.isolate``: checked-in defaults, Notes on, everything under ``out``."""
+def settings_for(out: Path) -> None:
+    """As ``behaviour_probe.isolate``'s: the checked-in defaults, with Notes on."""
     for name in [n for n in os.environ if n.startswith("ANAM_")]:
         del os.environ[name]
     config_dir = out / "config"
@@ -67,6 +67,10 @@ def isolate(out: Path) -> None:
     shutil.copyfile(PROJECT_ROOT / "config" / "defaults.toml", config_dir / "defaults.toml")
     os.environ["ANAM_CONFIG_DIR"] = str(config_dir)
     os.environ["ANAM_NOTES_ENABLED"] = "true"  # decision #41
+
+
+def isolate(out: Path) -> None:
+    settings_for(out)
     scratch_env("stores", root=out)
 
 
@@ -285,8 +289,10 @@ def close_stores() -> None:
     SharedSystemClient.clear_system_cache()
 
 
-def build_store(case: Case, base: Path, stores: Path, now: datetime) -> dict[str, str]:
-    """A new store holding the case. Returns what each chunk is: newer, older or unrelated."""
+def build_store(case: Case, base: Path, stores: Path, now: datetime,
+                without_newer: bool = False) -> dict[str, str]:
+    """A new store holding the case. Returns what each chunk is: newer, older or unrelated.
+    ``without_newer`` leaves the newer record out (``scripts/correction_step_probe.py``)."""
     close_stores()
     probe.fresh_store(base, stores)
 
@@ -297,7 +303,7 @@ def build_store(case: Case, base: Path, stores: Path, now: datetime) -> dict[str
     store_lock.hold_or_refuse("build a recency probe store")  # it writes vectors
     user = db.create_user(SPEAKER, role=Role.ADMIN.value)
     held = [("newer", NEWER, case.newer.turns), ("older", OLDER, case.older.turns),
-            *(("unrelated", days, turns) for days, turns in UNRELATED)]
+            *(("unrelated", days, turns) for days, turns in UNRELATED)][int(without_newer):]
     what = {}
     for name, days, turns in sorted(held, key=lambda h: -h[1]):
         said_at = now.replace(hour=18, minute=30, second=0, microsecond=0) - timedelta(days=days)
@@ -399,7 +405,8 @@ def render(manifest: dict, records: list[dict], cases: CaseSet = FIRST) -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None, cases: CaseSet = FIRST) -> int:
+def main(argv: list[str] | None = None, cases: CaseSet = FIRST, isolate=isolate, ask=ask,
+         render=render) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, required=True, help="a folder outside the repository")
     parser.add_argument("--order", action="store_true",

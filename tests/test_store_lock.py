@@ -35,6 +35,7 @@ SCRIPTS = ROOT / "scripts"
 VECTOR_WRITING_SCRIPTS = {
     "close_idle_conversations.py": "final chunking embeds and upserts",
     "reconcile_vectors.py": "its whole job is writing vectors",
+    "correction_step_probe.py": "indexes a new conversation in its own scratch stores",
     "recency_probe.py": "writes its invented records into its own scratch stores",
     "research.py": "index embeds a research note (and run makes model calls)",
     "retrieval_eval.py": "writes its corpus into its own scratch stores",
