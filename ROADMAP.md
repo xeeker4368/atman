@@ -261,7 +261,8 @@ Open:
   warning-only check of each cited claim against its page (`tests/test_research_claims.py`). It missed
   its bars, is an exception by decision #65, and met R18's looser validation bars (`docs/BACKLOG.md`).
   Three topics were run once each in a scratch store on 2026-12-22 (descriptive; nothing indexed).
-  `tests/test_db.py::test_later_phase_tables_are_absent` asserts there is no `research_candidates` table.
+  S6's new wording and the claim check's held-back fix are merged (`36ef360`). **Piece 6 is built, not
+  merged,** on `cc/research-6`: the queue, migration 17 (`tests/test_research_queue.py`).
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
   machinery (no code for either in `program/`).
 - [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in

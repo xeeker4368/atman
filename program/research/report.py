@@ -5,7 +5,7 @@ by the model, and never read into a prompt or indexed** (R12 l): nothing in ``pr
 this module except ``scripts/research.py``.
 
 **Read-only.** :func:`open_read_only` opens ``working.db`` with ``mode=ro``: it never creates,
-migrates or writes a store, and refuses one below migration 16. :func:`render_report` reads
+migrates or writes a store, and refuses one below migration 17. :func:`render_report` reads
 ``research_runs`` and, for each run, its ``artifacts`` row, its ``chunks`` (indexed or held) and
 the ``brave_calls`` made while it ran. It makes no model call and no network call.
 
@@ -17,13 +17,16 @@ the same night's report. Manual runs are included and labelled by their origin (
 named as R14 names them; the line at the top is R15's; the bounds read as R14's example
 (``searches 2 of 3, fetches 4 of 4, 412 s of 900 s, model calls 4 of 4``). Codes (a stop reason, a
 fetch outcome, a status) are printed as stored, not reworded. What R14 lists but cannot exist yet
-is left out rather than imitated: the candidate's reason and its approval (the queue, piece 6),
-the nightly limit (piece 9) and the stored report file (piece 10). The command to index a held
-note is given beside it (piece 5).
+is left out rather than imitated: the nightly limit (piece 9) and the stored report file (piece
+10). The command to index a held note is given beside it (piece 5).
 
 **The claim check** (R18, decision #65): :func:`claim_check_lines` prints which citations were
 not marked SUPPORTED, and which were never checked, from the run record and the stored note. It
 is for Lyle to read; nothing acts on it.
+
+**A queue item's run** also shows how the topic was proposed, the entity's stated reason and the
+approval the run used (R14, R15): :func:`proposal_lines`, which ``queue list`` prints too. The
+conversation is named by its participant, date and ids; no message is ever quoted.
 
 **Shared with ``show`` and ``list-unindexed``** (piece 4): :func:`find_run`, :func:`render_run`,
 :func:`held_notes` and :func:`night_of` render one run, or the held notes, in the report's words.
@@ -40,7 +43,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from program import config
-from program.memory import db, research_runs
+from program.memory import db, research_candidates, research_runs
 
 #: A night runs from local noon on the date it began to local noon the next day.
 NIGHT_STARTS_AT = time(12, 0)
@@ -50,6 +53,18 @@ INDEX_COMMAND = "python -m scripts.research index {id}"
 
 #: R15's line, said once at the top of every report.
 REASON_CAVEAT = "A stated reason is the model's explanation at the time, not a verified cause."
+
+#: Operator-facing words beside a stop code. The other codes are printed as stored.
+STOP_REASON_WORDS = {"conversation_active": "a conversation was active"}
+
+#: How a queue item's topic was proposed, and R15's two reason labels. For Lyle's terminal only.
+PROPOSED_BY_LYLE = "proposed by Lyle (queue add) on {date}"
+PROPOSED_IN_CONVERSATION = "proposed by the entity in a conversation with {name} on {date}"
+PROPOSED_BY_MINING = ("proposed by the look through recent conversations on {date}, from a "
+                      "conversation with {name}")
+PROPOSED_SOURCE = "  (conversation {conversation}, message {message})"
+REASON_LABEL = "In the entity's words, when it proposed this: {reason}"
+NO_REASON = "The entity gave no reason."
 
 #: The claim check's lines (R18: L1 to L9), for Lyle's terminal. None reaches the model.
 CLAIMS_FLAGGED = ("Check these sentences: {flagged} of the {checked} citations checked were not "
@@ -156,6 +171,8 @@ class Run:
     artifact: sqlite3.Row | None
     chunks: int
     brave_calls: int
+    #: The queue item it ran, or ``None`` for a typed topic.
+    item: sqlite3.Row | None = None
 
 
 def _load(conn: sqlite3.Connection, row: sqlite3.Row) -> Run:
@@ -172,7 +189,62 @@ def _load(conn: sqlite3.Connection, row: sqlite3.Row) -> Run:
         brave_calls = conn.execute(
             "SELECT COUNT(*) FROM brave_calls WHERE called_at >= ? AND called_at <= ?",
             (row["started_at"], row["finished_at"])).fetchone()[0]
-    return Run(row, record, artifact, chunks, brave_calls)
+    item = find_item(conn, row["candidate_id"]) if row["candidate_id"] else None
+    return Run(row, record, artifact, chunks, brave_calls, item)
+
+
+#: A queue item with its speaker's name.
+_ITEMS = ("SELECT c.*, u.name AS speaker FROM research_candidates c "
+          "LEFT JOIN users u ON u.id = c.speaker_user_id ")
+
+
+def find_item(conn: sqlite3.Connection, candidate_id: str) -> sqlite3.Row:
+    return conn.execute(_ITEMS + "WHERE c.id = ?", (candidate_id,)).fetchone()
+
+
+def one_line(text: str) -> str:
+    """The entity's words on one line of a terminal, control characters and all."""
+    return " ".join("".join(ch if ch.isprintable() else " " for ch in text).split())
+
+
+def proposal_lines(item: sqlite3.Row, tz: ZoneInfo) -> list[str]:
+    """How an item was proposed and, separately, the entity's stated reason (R15)."""
+    day = _day(_local(item["created_at"], tz).date())
+    if item["proposed_by"] == "operator":
+        return [PROPOSED_BY_LYLE.format(date=day)]
+    words = (PROPOSED_IN_CONVERSATION if item["proposed_by"] == "self_flag"
+             else PROPOSED_BY_MINING)
+    return [words.format(name=item["speaker"], date=day),
+            PROPOSED_SOURCE.format(conversation=item["source_conversation_id"],
+                                   message=item["source_message_id"]),
+            REASON_LABEL.format(reason=one_line(item["reason"])) if item["reason"] else NO_REASON]
+
+
+def queue_lines(conn: sqlite3.Connection, tz: ZoneInfo, include_closed: bool) -> list[str]:
+    """``queue list``: each item, how it was proposed, and its last run's outcome."""
+    rows = research_candidates.listing(conn, include_closed)
+    lines = []
+    for row in rows:
+        item = find_item(conn, row["id"])
+        lines.append(f"{item['id'][:8]}  {item['status']}  {one_line(item['topic'])}")
+        lines.extend(f"    {line}" for line in proposal_lines(item, tz))
+        if item["after_outside_text"] is not None:
+            lines.append("    outside text was read first: "
+                         + ("yes" if item["after_outside_text"] else "no"))
+        last = conn.execute("SELECT id, status, stop_reason FROM research_runs "
+                            "WHERE candidate_id = ? ORDER BY rowid DESC LIMIT 1",
+                            (item["id"],)).fetchone()
+        if last is not None:
+            lines.append(f"    last run: {last['id']}, {last['status']}"
+                         + (f": {_stop_text(last['stop_reason'])}" if last["stop_reason"] else ""))
+        if item["status"] == "running":
+            lines.append(f"    if no run is in progress it was cut off: queue approve "
+                         f"{item['id'][:8]} recovers it")
+    return lines
+
+
+def _stop_text(code: str) -> str:
+    return f"{code} ({STOP_REASON_WORDS[code]})" if code in STOP_REASON_WORDS else code
 
 
 def _runs(conn: sqlite3.Connection, start: datetime, end: datetime) -> list[Run]:
@@ -215,7 +287,7 @@ def refusals_and_failures(run: Run) -> list[str]:
     row, record = run.row, run.record or {}
     found = []
     if row["stop_reason"]:
-        found.append(f"{row['status']}: {row['stop_reason']}"
+        found.append(f"{row['status']}: {_stop_text(row['stop_reason'])}"
                      + (f" ({record['error_type']})" if record.get("error_type") else ""))
     for search in record.get("searches", []):
         if search.get("outcome") == "failed":
@@ -319,6 +391,11 @@ def render_run(run: Run, tz: ZoneInfo, label: str) -> list[str]:
     lines = [f"{label} {row['topic']}",
              f"   origin: {origin.get('kind')} (started by {origin.get('started_by')})",
              f"   started {_local(row['started_at'], tz):%H:%M}, status {row['status']}"]
+    if run.item is not None:
+        lines.extend(f"   {line}" for line in proposal_lines(run.item, tz))
+        approved = _local(origin["approved_at"], tz)
+        lines.append(f"   approved by {origin['approved_by']} on {_day(approved.date())} at "
+                     f"{approved:%H:%M}")
     if record is None:   # still running, or killed before it finished
         return lines
     sources = record.get("sources_used") or []

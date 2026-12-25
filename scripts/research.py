@@ -8,8 +8,14 @@
     python -m scripts.research report [DATE]            # the night that began on DATE (read-only)
     python -m scripts.research index ARTIFACT_ID        # a note Lyle has read, into memory
     python -m scripts.research index --night DATE       # that night's held notes, date retyped
+    python -m scripts.research queue add "TOPIC"        # a topic for later; not approved yet
+    python -m scripts.research queue list [--all]       # what waits (read-only)
+    python -m scripts.research queue approve ID         # may be run once; ID may be a prefix
+    python -m scripts.research queue reject ID [--reason TEXT]
+    python -m scripts.research run --item ID            # run one approved item by hand
 
-Design of record: ``docs/RESEARCH_DESIGN.md`` R0, R1, R3, R5, R6, R13 b, R14; pieces 3 and 4.
+Design of record: ``docs/RESEARCH_DESIGN.md`` R0, R1, R3, R5, R6, R9, R12 s, R13 to R15; pieces 3
+to 6.
 
 **``run`` and ``--dry-run`` take the store lock** (``store_lock.hold_or_refuse``) and refuse while
 a server holds the store: a research model call must never overlap a chat turn, and a script
@@ -21,8 +27,15 @@ A human is driving, so no ``allow_*`` flag is consulted (decision #4) and the fu
 the cited sentences the claim check did not mark SUPPORTED, and the ones it never checked. It is
 often wrong and is for Lyle to read. Nothing here acts on it: storing and indexing never look.
 
-**``show``, ``list-unindexed`` and ``report`` are read-only**: ``working.db`` is opened with
-``mode=ro`` and no lock is taken, so they run beside a server.
+**The queue** (piece 6). Every item needs ``queue approve``, one Lyle added himself included, and
+starting a run uses the approval up: an item whose run stores no note is ``failed`` until it is
+approved again (R12 s). Each decision is written to ``approval_log`` with the change it records.
+``queue add``, ``approve`` and ``reject`` are one short database write and work beside a server.
+The exception is approving an item a killed run left ``running``: that takes the store lock, which
+proves no run is alive.
+
+**``show``, ``list-unindexed``, ``report`` and ``queue list`` are read-only**:
+``working.db`` is opened with ``mode=ro`` and no lock is taken, so they run beside a server.
 
 Everything printed here is for Lyle's terminal; none of it reaches the model. The run's model
 calls are the executor's own, unchanged.
@@ -51,7 +64,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from program import config  # noqa: E402
 from program.artifacts import indexing, kinds, research_note  # noqa: E402
-from program.memory import db  # noqa: E402
+from program.memory import db, research_candidates  # noqa: E402
+from program.memory.research_candidates import CandidateError  # noqa: E402
 from program.ops import store_lock  # noqa: E402
 from program.research import executor, report  # noqa: E402
 from program.research.executor import Bounds  # noqa: E402
@@ -76,6 +90,7 @@ STOP_WORDS = {
     "wall_clock": "The run reached its {wall_clock} s limit.",
     "empty_note": "The write call returned nothing.",
     "no_citations": "The note cited no source.",
+    "conversation_active": "A conversation was active.",
     "unexpected": "An unexpected error: {error_type}.",
 }
 
@@ -211,22 +226,48 @@ def cmd_dry_run(topic: str) -> int:
 
 def cmd_run(topic: str) -> int:
     refused = _prepare(topic)
+    return refused if refused is not None else _run(topic, executor.OPERATOR)
+
+
+def cmd_run_item(prefix: str) -> int:
+    """Run one approved item. Started by a person, so no flag and no switch applies (#4, R16)."""
+    refused = _take_store("run research", SERVER_LINE)
     if refused is not None:
         return refused
+    try:
+        topic, origin = executor.queue_item(prefix)
+        code = _run(topic, origin)
+    except CandidateError as exc:   # before any run: the item is as it was
+        _err(f"refused: {exc}. Nothing was run.")
+        return 1
+    if code != 0:
+        with db.connection() as conn:
+            status = research_candidates.by_prefix(conn, origin.candidate_id)["status"]
+        short = origin.candidate_id[:8]
+        _err(f"queue item {short} is now {status}. To run it again, approve it again:  "
+             f"python -m scripts.research queue approve {short}")
+    return code
+
+
+def _run(topic: str, origin: executor.Origin) -> int:
     bounds = Bounds()
     run_id = uuid.uuid4().hex
     print(f"research run {run_id}")
+    if origin.candidate_id is not None:
+        print(f"queue item: {origin.candidate_id}")
     print(f"topic: {topic}")
     print(f"bounds: {_bounds_summary(bounds)}")
     print("The server must stay stopped until this finishes. Nothing is indexed by this command.")
     sys.stdout.flush()
     try:
         with _Progress():
-            result = executor.run(topic, bounds, executor.OPERATOR, run_id=run_id)
+            result = executor.run(topic, bounds, origin, run_id=run_id)
     except KeyboardInterrupt:
         _err(f"interrupted: run {run_id} is recorded as failed (KeyboardInterrupt). "
              f"Nothing was stored.")
         return 130
+    except CandidateError:
+        raise
     except Exception as exc:  # noqa: BLE001 - recorded by the executor; its type only here (R6)
         words = _stop_words("unexpected", step=None, bounds=bounds,
                             error_type=type(exc).__name__)
@@ -264,6 +305,91 @@ def cmd_run(topic: str) -> int:
     print(f"artifact id: {stored.artifact_id}  (stored, NOT indexed)")
     print()
     print(WHAT_YOU_CAN_DO.format(run_id=run_id, artifact_id=stored.artifact_id))
+    return 0
+
+
+# --- the queue ------------------------------------------------------------------------------
+
+def _queue_store() -> int | None:
+    """A store that exists, at the code's schema. No lock: these are one short write each."""
+    working = db.working_path()
+    if not working.exists():
+        _err(f"no store at {working}; this command never creates one. "
+             f"Start the server once to create it.")
+        return 2
+    try:
+        db.require_store_not_migrating()
+    except db.StoreWouldMigrateError as exc:
+        _err(f"refused: {exc}")
+        return 2
+    return None
+
+
+def cmd_queue_add(topic: str) -> int:
+    try:
+        executor.check_topic(topic)
+    except ValueError as exc:
+        _err(f"refused: {exc}")
+        return 2
+    refused = _queue_store()
+    if refused is not None:
+        return refused
+    short = research_candidates.add(topic)[:8]
+    print(f"queue item {short}: {topic}")
+    print(f"It is proposed, not approved. Approve it:  "
+          f"python -m scripts.research queue approve {short}")
+    return 0
+
+
+def cmd_queue_approve(prefix: str) -> int:
+    refused = _queue_store()
+    if refused is not None:
+        return refused
+    try:
+        try:
+            item = research_candidates.approve(prefix)
+        except research_candidates.StillRunning as running:
+            try:
+                store_lock.hold_or_refuse("recover a research queue item")
+            except store_lock.StoreInUse as exc:
+                _err(str(exc))
+                _err(f"refused: {running}. If its run was killed, stop the server and approve it "
+                     f"again: only then is it certain that no run is in progress.")
+                return 1
+            item = research_candidates.approve(prefix, recovering=True)
+            print("Its last run never finished. No run is in progress, so it was marked failed.")
+    except CandidateError as exc:
+        _err(f"refused: {exc}. Nothing changed.")
+        return 1
+    short = item["id"][:8]
+    print(f"approved {short}: {report.one_line(item['topic'])}")
+    print(f"Run it once:  python -m scripts.research run --item {short}")
+    return 0
+
+
+def cmd_queue_reject(prefix: str, reason: str | None) -> int:
+    refused = _queue_store()
+    if refused is not None:
+        return refused
+    try:
+        item = research_candidates.reject(prefix, reason)
+    except CandidateError as exc:
+        _err(f"refused: {exc}. Nothing changed.")
+        return 1
+    print(f"rejected {item['id'][:8]}: {report.one_line(item['topic'])}. This is final.")
+    return 0
+
+
+def cmd_queue_list(include_closed: bool) -> int:
+    conn, refused = _open()
+    if refused is not None:
+        return refused
+    try:
+        lines = report.queue_lines(conn, ZoneInfo(config.timezone()), include_closed)
+    finally:
+        conn.close()
+    print("\n".join(lines) if lines else
+          "No research items." if include_closed else "No open research items.")
     return 0
 
 
@@ -499,8 +625,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Lyle's research command")
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="research one topic; store the note, do not index it")
-    run.add_argument("topic", help="the topic, one line, at most "
-                                   f"{research_note.TOPIC_MAX_CHARS} characters")
+    what = run.add_mutually_exclusive_group(required=True)
+    what.add_argument("topic", nargs="?", help="the topic, one line, at most "
+                                               f"{research_note.TOPIC_MAX_CHARS} characters")
+    what.add_argument("--item", metavar="ID", help="an approved queue item, by id or prefix")
     run.add_argument("--dry-run", action="store_true",
                      help="the plan call only: the queries a run would search; nothing written")
     show = commands.add_parser("show", help="one run and its note (read-only)")
@@ -514,7 +642,30 @@ def main(argv: list[str] | None = None) -> int:
     rep = commands.add_parser("report", help="print the research report for one night")
     rep.add_argument("date", nargs="?", help="the local date the night began, YYYY-MM-DD "
                                              "(default: last night)")
+    queue = commands.add_parser("queue", help="topics waiting to be researched")
+    actions = queue.add_subparsers(dest="action", required=True)
+    add = actions.add_parser("add", help="add a topic; it still needs approving")
+    add.add_argument("topic")
+    listed = actions.add_parser("list", help="open items (read-only)")
+    listed.add_argument("--all", action="store_true", help="done and rejected items too")
+    approve = actions.add_parser("approve", help="let an item be run once")
+    approve.add_argument("id", help="an item's id or a unique prefix of it")
+    reject = actions.add_parser("reject", help="refuse an item for good")
+    reject.add_argument("id", help="an item's id or a unique prefix of it")
+    reject.add_argument("--reason", help="kept in the approval log")
     args = parser.parse_args(argv)
+    if args.command == "queue":
+        if args.action == "add":
+            return cmd_queue_add(args.topic)
+        if args.action == "list":
+            return cmd_queue_list(args.all)
+        if args.action == "approve":
+            return cmd_queue_approve(args.id)
+        return cmd_queue_reject(args.id, args.reason)
+    if args.command == "run" and args.item is not None:
+        if args.dry_run:
+            parser.error("--dry-run takes a typed topic, not --item")
+        return cmd_run_item(args.item)
     if args.command == "run":
         return cmd_dry_run(args.topic) if args.dry_run else cmd_run(args.topic)
     if args.command == "show":

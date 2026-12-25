@@ -18,6 +18,11 @@ of the 103 labelled rows were sentences saying the sources agree, and none was l
 7 were dropped. Six of the seven real notes had such a line. The new wording was then run on five topics (R18, "The
 next check").
 
+**Piece 6, the queue** (2026-12-24): the plan was approved to build by the planning side, not Lyle, whose own
+word is that database changes land before go-live. Implementation choices: `queue add` still needs
+`queue approve`; a failed hand run uses up its approval, as R12 s says for unattended ones; and
+`research_runs` is rebuilt now for the stop reason `conversation_active`.
+
 **Status: PROPOSED, not approved, 2026-12-19.** Tier 3: research execution has an external effect
 (`AGENTS.md`, "Until go-live", item 1). Nothing here is built, and every constant and every
 model-facing string below is a **PLACEHOLDER** until Lyle approves it. Decisions of record: #3, #4,
@@ -140,6 +145,10 @@ outcome `no_text`.
 a bad port, not http or https) is dropped before the select call. `searches` counts it (`unusable`,
 `unusable_from`), and the fetch outcome `refused` is no longer written. A PDF fetch carries `kind`
 and, when it gave no text, `reason` (`too_large`, `encrypted`, `no_text_layer`, `unreadable`).
+
+*As built (piece 6, migration 17):* the row gains `candidate_id`, null for a typed topic and required for any
+other origin, and the stop reason `conversation_active` (R16), which nothing writes until piece 10. A queue
+item's origin is `{"kind": "queue_item", "started_by": "operator", "candidate_id", "approved_by", "approved_at"}`.
 
 ## R2 — The loop and its bounds
 
@@ -358,6 +367,7 @@ command next, the self-flag and mining after, the scheduler tick last.
 | 5 | #61 widened to a turn whose retrieved records include a `research_note` chunk; then `index` (one note, or `--night DATE` after the report is read) | **3** (posting authorization) | no |
 |   | **Built** on `cc/research-5`: the widening (a note retrieved for the turn, or returned by an earlier `memory_search` in it, refused with the existing untrusted text); notes hidden in the API trace like the entity's own writing; `index ID` and `index --night DATE` (the night's notes listed with verdicts, the date typed again) | | |
 | 6 | **The queue**: migration with `research_candidates` (topic, origin, source conversation and message ids, the speaker, the stated reason, whether outside text was read before it was proposed, status) and the approval log; `scripts.research queue` to list, approve and reject; `run --item ID` runs an approved item by hand (human-driven, no flag) | **3** (approval semantics) | no |
+|   | **Built** on `cc/research-6`: migration 17 (`research_candidates`, and `research_runs` rebuilt); `queue add`, `list`, `approve`, `reject`; `run --item`; the reason and the approval in `show` and the report. An item is `proposed`, `approved`, `rejected`, `running`, `done` or `failed`; starting a run uses up the approval | | |
 | 7 | **The self-flag tool**, with its reason (R15) and its frozen gate case (R7); proposes only | 2 (R12 j) | no |
 | 8 | **The mining pass** as `scripts.research mine` (R15); proposes only. The scheduler calls the same function later | 2 (R12 j) | no |
 | 9 | **The switch**: `[research]` in `config/defaults.toml`, the accessors in `program/config.py`, `config/local.example.toml`, the dated decision; each setting's absent behaviour and validation (R16) | **3** (`allow_*` semantics, #4) | no: built and tested before anything reads it to run |
@@ -373,7 +383,7 @@ index what he has read. That is the nightly loop with a person doing what the ti
 
 Designed here only to the depth R13 to R15 give, each to get its own design pass when its piece
 starts: the self-flag tool, the mining job and the `research_candidates` queue (`BUILD_PLAN.md`
-Phase 5 rows; `tests/test_db.py::test_later_phase_tables_are_absent`); propose-vs-execute
+Phase 5 rows; the queue is since built, piece 6); propose-vs-execute
 authorization and the `allow_*` flags (Phase 5 row, Phase 6 row; decision #4); the scheduler (Phase
 6). Out entirely: email, push or any delivery off the home network (R14); a UI panel for the report
 (Phase 9, later); a chat tool for the entity to start or ask for research
@@ -383,9 +393,10 @@ blocklist for trace files (Phase 5 row "Source trace collection"); Jodie startin
 round (R2); a `research_runs` table (R1). `ROADMAP.md` and `NOW.md` are not edited by this design;
 they change when a piece lands.
 
-## R11 — Every model-facing string the run would use (ALL PLACEHOLDER)
+## R11 — Every model-facing string the run would use
 
-None is approved. Each is shown verbatim; `{...}` is filled by code.
+Approved by Lyle as written, 2026-12-21 (S6 reworded with his approval, 2026-12-24). Each is shown verbatim;
+`{...}` is filled by code.
 
 **S1, the plan call's system text:**
 
@@ -657,7 +668,7 @@ an enforced requirement (#26), so this is a design choice, not a rule:
 - The same applies to Lyle's conversations as seen in the queue. It matters most for Jodie because
   she cannot see the queue or the report (#17).
 
-**Model-facing strings for R14 and R15 (ALL PLACEHOLDER), continuing R11:**
+**Model-facing strings for R14 and R15, continuing R11 (approved by Lyle as written, 2026-12-21):**
 
 **S10, added to the write call's block (S6), first sentence:**
 
@@ -749,6 +760,17 @@ the entity read in chat could choose what it reads at night with nobody looking.
 | the gate is unavailable | the note is stored with the verdict `unavailable`, not clean, and held for review as every note is |
 | the tick cannot write the report | logged as a fact, never with note text (#56); the rows remain, and `report DATE` renders it |
 | any check raises unexpectedly | the tick stops for the night; the exception kind, no text, in the log and the report |
+
+**Found while building piece 6 (2026-12-24): where this design and the code differ.**
+- *Before piece 7, a decision:* S1, S3 and S6 tell the model "Lyle asked you to look into" the topic, and S9
+  says "gathered at Lyle's request". That is true of a typed topic and of `queue add`. A topic the entity
+  proposed was only approved by Lyle. Either he rules that approving is asking, or those texts need new wording.
+- *Piece 7:* R15 says the conversation and message ids come from the turn "as `AttributionContext` does". That
+  carries a user id only, so the piece must pass them. And R16's outside-text rule counts tools that ran;
+  #61 as built also counts uploads and retrieved research notes, which is the test to use.
+- *Piece 10:* an unattended run has no approved header (S7 says "started by Lyle"), and an item stopped by a
+  conversation has no way back to `approved` (a trigger change). With `approval_required = false`, the tick can
+  log an approval that nobody made and set `approved`, as Moltbook posting does.
 
 ## R17 — What "both" does to the go-live split (options for Lyle; nothing is moved here)
 

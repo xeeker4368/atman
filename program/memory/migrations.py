@@ -1127,6 +1127,188 @@ def _v16_research_runs(conn: sqlite3.Connection) -> None:
             BEGIN SELECT RAISE(ABORT, 'research_runs keeps every run'); END;
     """)
 
+
+def _v17_research_queue(conn: sqlite3.Connection) -> None:
+    """Version 17 — the research queue, and ``research_runs`` rebuilt once to go with it.
+
+    Design of record: ``docs/RESEARCH_DESIGN.md`` R9 row 6, R12 s, R13, R15, R16; the plan was
+    approved 2026-12-24.
+
+    **``research_candidates``**, one row per proposed topic.
+
+    * ``proposed_by`` is ``operator`` (Lyle's ``queue add``), ``self_flag`` (piece 7) or ``mining``
+      (piece 8). Lyle's items have no reason and no source: a reason is printed as the entity's
+      words (S12). An entity's proposal must name its conversation, message and speaker and say
+      whether outside text was read first (R16), so an unknown can never pass as "no". A null
+      ``reason`` means none was given (R12 o).
+    * **Its life** (a trigger): ``proposed`` to ``approved`` or ``rejected``; ``approved`` to
+      ``running`` or ``rejected``; ``running`` to ``done`` or ``failed``; ``failed`` to
+      ``approved`` or ``rejected``. So starting a run uses up the approval, and a failed item runs
+      again only when it is approved again (R12 s). It starts ``proposed`` and is never deleted or
+      replaced, and what was proposed never changes.
+    * Who approved it and when is in ``approval_log``, not copied here.
+    * ``WITHOUT ROWID``: with no rowid there is no rowid to replace a row by (migration 8's cases).
+
+    **``research_runs`` is recreated rather than ALTERed**, because a CHECK cannot be altered
+    (migrations 6 and 14). It keeps every row and rowid, checked here before the old table is
+    dropped, and every index and trigger of migration 16 word for word. It gains:
+
+    * ``candidate_id``: null for an operator's run, required for any other origin;
+    * the stop reason ``conversation_active`` (R16), which nothing writes until piece 10;
+    * guards against REPLACE. SQLite fires no DELETE trigger for a row that ``OR REPLACE`` removes,
+      so a run could be overwritten through its id, its rowid or its unique ``artifact_id``.
+
+    Written through ``db.transaction()``: **no change to ``db.py``'s locking or atomicity.**
+    """
+    _execute_script(conn, """
+        CREATE TABLE research_candidates (
+            id                      TEXT PRIMARY KEY,
+            topic                   TEXT NOT NULL CHECK (
+                                        length(topic) BETWEEN 1 AND 300 AND trim(topic) <> ''
+                                        AND instr(topic, char(10)) = 0
+                                        AND instr(topic, char(13)) = 0),
+            proposed_by             TEXT NOT NULL
+                                    CHECK (proposed_by IN ('operator', 'self_flag', 'mining')),
+            reason                  TEXT CHECK (reason IS NULL OR trim(reason) <> ''),
+            source_conversation_id  TEXT REFERENCES conversations(id),
+            source_message_id       TEXT REFERENCES messages(id),
+            speaker_user_id         TEXT REFERENCES users(id),
+            after_outside_text      INTEGER CHECK (after_outside_text IN (0, 1)),
+            status                  TEXT NOT NULL CHECK (status IN
+                                        ('proposed', 'approved', 'rejected', 'running', 'done',
+                                         'failed')),
+            created_at              TEXT NOT NULL,
+            CHECK (CASE WHEN proposed_by = 'operator'
+                THEN reason IS NULL AND source_conversation_id IS NULL
+                     AND source_message_id IS NULL AND speaker_user_id IS NULL
+                     AND after_outside_text IS NULL
+                ELSE source_conversation_id IS NOT NULL AND source_message_id IS NOT NULL
+                     AND speaker_user_id IS NOT NULL AND after_outside_text IS NOT NULL END)
+        ) WITHOUT ROWID;
+        CREATE INDEX idx_research_candidates_status ON research_candidates(status, created_at);
+
+        CREATE TRIGGER research_candidates_start_proposed
+            BEFORE INSERT ON research_candidates
+            WHEN NEW.status <> 'proposed'
+            BEGIN SELECT RAISE(ABORT, 'a research item starts as proposed'); END;
+
+        CREATE TRIGGER research_candidates_no_replace
+            BEFORE INSERT ON research_candidates
+            WHEN EXISTS (SELECT 1 FROM research_candidates WHERE id = NEW.id)
+            BEGIN SELECT RAISE(ABORT, 'a research item is never replaced: its id exists'); END;
+
+        CREATE TRIGGER research_candidates_fixed_columns
+            BEFORE UPDATE OF id, topic, proposed_by, reason, source_conversation_id,
+                             source_message_id, speaker_user_id, after_outside_text, created_at
+            ON research_candidates
+            BEGIN SELECT RAISE(ABORT, 'what was proposed is fixed'); END;
+
+        CREATE TRIGGER research_candidates_one_way
+            BEFORE UPDATE ON research_candidates
+            WHEN NOT ((OLD.status = 'proposed' AND NEW.status IN ('approved', 'rejected'))
+                   OR (OLD.status = 'approved' AND NEW.status IN ('running', 'rejected'))
+                   OR (OLD.status = 'running' AND NEW.status IN ('done', 'failed'))
+                   OR (OLD.status = 'failed' AND NEW.status IN ('approved', 'rejected')))
+            BEGIN SELECT RAISE(ABORT, 'not a move a research item may make'); END;
+
+        CREATE TRIGGER research_candidates_no_delete
+            BEFORE DELETE ON research_candidates
+            BEGIN SELECT RAISE(ABORT, 'research_candidates keeps every item'); END;
+
+        CREATE TABLE research_runs_v17 (
+            id           TEXT PRIMARY KEY,
+            topic        TEXT NOT NULL CHECK (length(topic) BETWEEN 1 AND 300),
+            origin_kind  TEXT NOT NULL
+                         CHECK (origin_kind IN ('operator', 'queue_item', 'scheduler')),
+            origin       TEXT NOT NULL CHECK (json_valid(origin)),
+            status       TEXT NOT NULL
+                         CHECK (status IN ('running', 'written', 'stored', 'stopped', 'failed')),
+            stop_reason  TEXT CHECK (stop_reason IN (
+                             'ollama_unavailable', 'model_failed', 'output_truncated',
+                             'no_queries', 'no_search_ran', 'nothing_found', 'nothing_selected',
+                             'no_page_fetched', 'write_budget', 'wall_clock', 'empty_note',
+                             'no_citations', 'conversation_active', 'unexpected')),
+            bound_hit    TEXT CHECK (bound_hit IN
+                             ('max_queries', 'max_fetches', 'write_budget', 'wall_clock')),
+            record       TEXT CHECK (record IS NULL OR json_valid(record)),
+            artifact_id  TEXT REFERENCES artifacts(id),
+            started_at   TEXT NOT NULL,
+            finished_at  TEXT,
+            candidate_id TEXT REFERENCES research_candidates(id),
+            CHECK ((status = 'running') = (finished_at IS NULL)),
+            CHECK ((status = 'running') = (record IS NULL)),
+            CHECK ((status IN ('stopped', 'failed')) = (stop_reason IS NOT NULL)),
+            CHECK ((status = 'stored') = (artifact_id IS NOT NULL)),
+            CHECK ((origin_kind = 'operator') = (candidate_id IS NULL))
+        );
+        INSERT INTO research_runs_v17
+            (rowid, id, topic, origin_kind, origin, status, stop_reason, bound_hit, record,
+             artifact_id, started_at, finished_at)
+        SELECT rowid, id, topic, origin_kind, origin, status, stop_reason, bound_hit, record,
+               artifact_id, started_at, finished_at
+          FROM research_runs;
+    """)
+    columns = ("rowid, id, topic, origin_kind, origin, status, stop_reason, bound_hit, record, "
+               "artifact_id, started_at, finished_at")
+    old, new = (conn.execute(f"SELECT {columns} FROM {table} ORDER BY rowid").fetchall()
+                for table in ("research_runs", "research_runs_v17"))
+    if [tuple(row) for row in old] != [tuple(row) for row in new]:
+        raise RuntimeError("migration 17 did not copy research_runs exactly; nothing was changed")
+    _execute_script(conn, """
+        DROP TABLE research_runs;
+        ALTER TABLE research_runs_v17 RENAME TO research_runs;
+        CREATE INDEX idx_research_runs_started ON research_runs(started_at);
+        CREATE UNIQUE INDEX idx_research_runs_artifact ON research_runs(artifact_id)
+            WHERE artifact_id IS NOT NULL;
+
+        CREATE TRIGGER research_runs_fixed_columns
+            BEFORE UPDATE OF id, topic, origin_kind, origin, started_at ON research_runs
+            BEGIN SELECT RAISE(ABORT, 'a research run''s topic, origin and start are fixed'); END;
+
+        CREATE TRIGGER research_runs_one_way
+            BEFORE UPDATE ON research_runs
+            WHEN NOT ((OLD.status = 'running' AND NEW.status IN ('written', 'stopped', 'failed'))
+                   OR (OLD.status = 'written' AND NEW.status = 'stored'
+                       AND NEW.record IS OLD.record AND NEW.finished_at IS OLD.finished_at
+                       AND NEW.stop_reason IS OLD.stop_reason
+                       AND NEW.bound_hit IS OLD.bound_hit))
+            BEGIN SELECT RAISE(ABORT, 'a research run finishes once, then is stored at most once');
+            END;
+
+        CREATE TRIGGER research_runs_no_delete
+            BEFORE DELETE ON research_runs
+            BEGIN SELECT RAISE(ABORT, 'research_runs keeps every run'); END;
+
+        CREATE INDEX idx_research_runs_candidate ON research_runs(candidate_id);
+
+        CREATE TRIGGER research_runs_candidate_fixed
+            BEFORE UPDATE OF candidate_id ON research_runs
+            BEGIN SELECT RAISE(ABORT, 'a research run''s queue item is fixed'); END;
+
+        CREATE TRIGGER research_runs_no_replace
+            BEFORE INSERT ON research_runs
+            WHEN EXISTS (SELECT 1 FROM research_runs WHERE id = NEW.id
+                            OR (NEW.artifact_id IS NOT NULL AND artifact_id = NEW.artifact_id)
+                            OR (NEW.rowid <> -1 AND rowid = NEW.rowid))
+            BEGIN SELECT RAISE(ABORT, 'a research run is never replaced'); END;
+
+        CREATE TRIGGER research_runs_no_replace_by_update
+            BEFORE UPDATE ON research_runs
+            WHEN NEW.rowid <> OLD.rowid
+              OR (NEW.artifact_id IS NOT NULL AND EXISTS
+                  (SELECT 1 FROM research_runs WHERE artifact_id = NEW.artifact_id
+                                                 AND id <> OLD.id))
+            BEGIN SELECT RAISE(ABORT, 'a research run keeps its rowid, and one note has one run');
+            END;
+
+        -- -1 is what NEW.rowid reads as when none was given, as in migration 8.
+        CREATE TRIGGER research_runs_no_negative_rowid
+            AFTER INSERT ON research_runs
+            WHEN NEW.rowid < 0
+            BEGIN SELECT RAISE(ABORT, 'a negative rowid is refused'); END;
+    """)
+
+
 MIGRATIONS: list[Migration] = [
     Migration(version=2, name="artifacts_and_chunk_link", apply=_v2_artifacts),
     Migration(version=3, name="message_integrity_check", apply=_v3_integrity_check),
@@ -1143,6 +1325,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=14, name="moltbook_submitted_hidden", apply=_v14_moltbook_submitted_hidden),
     Migration(version=15, name="moltbook_verifications", apply=_v15_moltbook_verifications),
     Migration(version=16, name="research_runs", apply=_v16_research_runs),
+    Migration(version=17, name="research_queue", apply=_v17_research_queue),
 ]
 
 

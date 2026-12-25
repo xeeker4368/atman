@@ -500,6 +500,8 @@ def test_the_decision_vocabulary_is_validated_in_code(store):
                                     "refused_after_untrusted_read", "refused_ceiling",
                                     "submitted_hidden", "verify_reset",
                                     "refused_verify_stopped"}),
+        # The research queue (docs/RESEARCH_DESIGN.md R9 piece 6); tests/test_research_queue.py.
+        "research.queue": frozenset({"approved", "rejected"}),
     }
     for decision in sorted(NOTES_DECISIONS):
         with db.transaction() as conn:

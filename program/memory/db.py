@@ -1330,6 +1330,8 @@ APPROVAL_DECISIONS: dict[str, frozenset[str]] = {
         # Approval off, a post refused because answering is stopped (Job N): nothing reserved.
         "refused_verify_stopped",
     }),
+    # The research queue (docs/RESEARCH_DESIGN.md R9 piece 6): Lyle's decisions on an item.
+    "research.queue": frozenset({"approved", "rejected"}),
 }
 
 

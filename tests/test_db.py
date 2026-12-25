@@ -75,36 +75,16 @@ def test_working_has_the_expected_tables(store):
         "moltbook_drafts",
         "moltbook_verifications",
         "research_runs",
+        "research_candidates",
     }
-
-
-def test_later_phase_tables_are_absent(store):
-    """Tables deferred to a later phase of this build.
-
-    Distinct from `test_deferred_features_have_no_tables`, which covers features
-    that are out of this build entirely. Both were expected back — `artifacts`
-    in Phase 2, a research-candidate table in Phase 5 — just not designed at
-    Phase 1. `artifacts` has now landed (task 2.6, migration 2, designed in
-    `docs/INGESTION_DESIGN.md`); updating this assertion was part of that task.
-    `research_candidates` is still Phase 5's to design fresh.
-    """
-    with db.connection() as conn:
-        names = {
-            row["name"] for row in conn.execute("SELECT name FROM main.sqlite_master")
-        }
-    # `artifacts` arrived on schedule with task 2.6 (migration 2), which is what
-    # this test was waiting to see happen deliberately rather than by drift.
-    assert "artifacts" in names
-    assert "research_candidates" not in names
 
 
 def test_deferred_features_have_no_tables(store):
     """Tables belonging to features that are out of this build entirely.
 
-    Distinct from `test_later_phase_tables_are_absent`, which covers tables
-    deferred to a *later phase of this build*. These are not coming back at all
-    within it. Asserted rather than assumed, because a seam is easiest to add by
-    accident.
+    These are not coming back at all within it. Asserted rather than assumed, because
+    a seam is easiest to add by accident. (Any other unplanned table fails the exact
+    list in `test_working_has_the_expected_tables`.)
     """
     with db.connection() as conn:
         names = {

@@ -11,7 +11,7 @@ import sqlite3
 
 import pytest
 
-from program.memory import db, migrations, research_runs
+from program.memory import db, migrations, research_candidates, research_runs
 
 ORIGIN = {"kind": "operator", "started_by": "operator"}
 RECORD = {"run_id": "r", "searches": []}
@@ -199,6 +199,11 @@ def _insert(**overrides):
     # stored without an artifact; an artifact without stored
     {"status": "stored", "record": "{}", "finished_at": "f"},
     {"status": "written", "record": "{}", "finished_at": "f", "artifact_id": "a1"},
+    # an item without its origin kind; an origin kind without its item; no such item
+    {"candidate_id": "missing"},
+    {"origin_kind": "queue_item"},
+    {"origin_kind": "scheduler"},
+    {"origin_kind": "queue_item", "candidate_id": "missing"},
 ])
 def test_every_check_refuses_its_bad_value(store, entity_artifact, overrides):
     with pytest.raises(sqlite3.IntegrityError):
@@ -211,8 +216,10 @@ def test_the_check_lists_match_the_module(store):
                 finished_at="f")
     for bound in research_runs.BOUNDS_HIT:
         _insert(id=f"b-{bound}", bound_hit=bound)
+    item = research_candidates.add("t")
     for kind in ("operator", "queue_item", "scheduler"):
-        _insert(id=f"k-{kind}", origin_kind=kind)
+        _insert(id=f"k-{kind}", origin_kind=kind,
+                candidate_id=None if kind == "operator" else item)
 
 
 def test_one_artifact_belongs_to_one_run(store, entity_artifact):

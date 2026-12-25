@@ -55,7 +55,7 @@ from program import config
 from program.artifacts import extract, research_note
 from program.engine import history, loop, ollama, prompt
 from program.integrity import gate
-from program.memory import db, research_runs
+from program.memory import db, research_candidates, research_runs
 from program.research import claims, texts
 from program.settings import permissions
 from program.tools import brave, web_fetch, web_search
@@ -130,16 +130,62 @@ class Bounds:
 
 @dataclass(frozen=True)
 class Origin:
-    """Who or what asked (R13 b). Piece 2 accepts ``operator`` only."""
+    """Who or what asked (R13 b): ``operator`` for a typed topic, ``queue_item`` for an approved
+    item of the queue (:func:`queue_item` builds it). ``scheduler`` is not accepted yet."""
 
     kind: str
     started_by: str
+    #: ``queue_item`` only: the item, and the approval this run uses.
+    candidate_id: str | None = None
+    approved_by: str | None = None
+    approved_at: str | None = None
+    #: Who proposed the topic, for the note's header (S11, S12). ``None`` for a topic of Lyle's.
+    #: Not recorded: the item's row has it.
+    proposal: research_note.Proposal | None = None
 
     def to_json(self) -> dict[str, str]:
-        return {"kind": self.kind, "started_by": self.started_by}
+        found = {"kind": self.kind, "started_by": self.started_by}
+        if self.kind != "operator":
+            found.update(candidate_id=self.candidate_id, approved_by=self.approved_by,
+                         approved_at=self.approved_at)
+        return found
 
 
 OPERATOR = Origin("operator", permissions.OPERATOR_ID)
+
+
+def queue_item(prefix: str) -> tuple[str, Origin]:
+    """An approved item's topic and origin, for a run a person starts. Reads only.
+
+    Raises ``CandidateError`` for an item that is not approved, whose approval is not in the log,
+    or that :func:`run` would refuse. Taking the item is ``research_runs.begin``'s, in the run's
+    own transaction.
+    """
+    with db.connection() as conn:
+        item = research_candidates.by_prefix(conn, prefix)
+        approval = research_candidates.approval(conn, item["id"])
+        speaker = conn.execute("SELECT name FROM users WHERE id = ?",
+                               (item["speaker_user_id"],)).fetchone()
+    short = item["id"][:8]
+    if item["status"] != "approved":
+        raise research_candidates.CandidateError(
+            f"item {short} is {item['status']}; only an approved item is run")
+    if approval is None:
+        raise research_candidates.CandidateError(
+            f"item {short} is marked approved, but no approval is in the log")
+    proposal = None
+    if item["proposed_by"] != "operator":
+        proposed = datetime.fromisoformat(item["created_at"])
+        proposal = research_note.Proposal(
+            how="conversation" if item["proposed_by"] == "self_flag" else "mining",
+            on=proposed.astimezone(ZoneInfo(config.timezone())).date(),
+            name=speaker["name"], reason=item["reason"])
+    origin = Origin("queue_item", permissions.OPERATOR_ID, item["id"], approval["decided_by"],
+                    approval["created_at"], proposal)
+    try:
+        return _validate(item["topic"], origin), origin
+    except ValueError as exc:
+        raise research_candidates.CandidateError(f"item {short} cannot be run: {exc}") from exc
 
 
 @dataclass(frozen=True)
@@ -276,9 +322,18 @@ def _validate(topic: str, origin: Origin) -> str:
                          f"this one is {len(topic)}")
     if "\n" in topic or "\r" in topic:
         raise ValueError("a topic is one line")
-    if origin.kind != "operator" or origin.started_by != permissions.OPERATOR_ID:
-        raise ValueError(f"piece 2 runs only for the operator; origin {origin.kind!r} is not "
-                         f"accepted yet")
+    item = (origin.candidate_id, origin.approved_by, origin.approved_at)
+    if (origin.kind not in ("operator", "queue_item")
+            or origin.started_by != permissions.OPERATOR_ID):
+        raise ValueError(f"only the operator starts a run; origin {origin.kind!r} started by "
+                         f"{origin.started_by!r} is not accepted yet")
+    if origin.kind == "operator" and (any(item) or origin.proposal is not None):
+        raise ValueError("a typed topic has no queue item, approval or proposal")
+    if origin.kind == "queue_item":
+        if not all(item):
+            raise ValueError("a queue item's run names the item, who approved it and when")
+        # A header that cannot be written is refused now, not after the run has written its note.
+        research_note.header(origin.to_json(), datetime.now().date(), topic, origin.proposal)
     return topic
 
 
@@ -292,8 +347,9 @@ def run(topic: str, bounds: Bounds | None = None, origin: Origin = OPERATOR, *,
     """One run: one topic, at most one note. Records a ``research_runs`` row whatever happens.
 
     Raises ``ValueError`` before anything is recorded for a topic, origin or ``run_id`` it will
-    not run. ``run_id`` lets a caller print the id before the run starts (R1); it must be 32
-    lowercase hex characters, and a fresh uuid4 hex is made when it is omitted. An unexpected
+    not run, and ``CandidateError`` for a queue item that is not approved. ``run_id`` lets a
+    caller print the id before the run starts (R1); it must be 32 lowercase hex characters, and
+    a fresh uuid4 hex is made when it is omitted. An unexpected
     error, or an interrupt (``KeyboardInterrupt``), is recorded as ``failed`` / ``unexpected``
     (its type name only) and raised, except during the claim check, which keeps the note.
     """
@@ -642,16 +698,27 @@ def _check_claims(state: _Run, body: str, shown: list[tuple[dict[str, Any], str]
 
 def store(result: ResearchResult) -> StoredNote:
     """The one path from a result to an ``artifacts`` row: the header (S7), the model's text, the
-    source list (S8); the bytes, then the row and the run's ``stored`` link in one transaction.
+    source list (S8); the bytes, then the row and the run's ``stored`` link in one transaction. A
+    queue item becomes ``done`` in that transaction, or ``failed`` if storing does not succeed.
     Indexes nothing (R3: Lyle reads the note first)."""
     if result.status != "written" or not result.note_body:
         raise ValueError(f"only a written run is stored; run {result.run_id} is {result.status}")
     tz = ZoneInfo(config.timezone())
     local_date = datetime.fromisoformat(result.record["started_at"]).astimezone(tz).date()
-    note_header = research_note.header(result.origin.to_json(), local_date, result.topic)
-    text = research_note.compose(note_header, result.note_body, result.sources)
     verdict_json = result.verdict.to_json() if result.verdict is not None else None
-    stored = research_note.store_bytes(text, result.run_id, local_date, result.record,
-                                       verdict_json)
+    try:
+        note_header = research_note.header(result.origin.to_json(), local_date, result.topic,
+                                           result.origin.proposal)
+        text = research_note.compose(note_header, result.note_body, result.sources)
+        stored = research_note.store_bytes(text, result.run_id, local_date, result.record,
+                                           verdict_json)
+    except BaseException:   # an interrupt too: the item's approval is used up either way
+        if result.origin.candidate_id is not None:
+            try:
+                research_candidates.fail(result.origin.candidate_id)
+            except Exception as exc:  # noqa: BLE001 - never hides why storing failed
+                logger.warning("research run %s: its queue item was not marked failed: %s",
+                               result.run_id[:8], type(exc).__name__)
+        raise
     return StoredNote(stored.artifact_id, result.run_id, stored.filename, stored.storage_path,
                       stored.absolute_path, stored.characters, stored.sha256)

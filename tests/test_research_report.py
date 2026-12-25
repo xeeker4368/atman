@@ -256,14 +256,14 @@ def test_a_missing_store_is_refused_and_not_created(isolated_data_dir, capsys):
     assert not db.working_path().exists()
 
 
-def test_a_store_below_migration_16_is_refused(isolated_data_dir, capsys):
+def test_a_store_below_migration_17_is_refused(isolated_data_dir, capsys):
     working = db.working_path()
     working.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(working) as conn:
         conn.execute("CREATE TABLE schema_version (version INTEGER, name TEXT, applied_at TEXT)")
-        conn.execute("INSERT INTO schema_version VALUES (15, 'x', 'y')")
+        conn.execute("INSERT INTO schema_version VALUES (16, 'x', 'y')")
     assert research_cli.main(["report", "2026-12-21"]) == 2
-    assert "schema version 15" in capsys.readouterr().err
+    assert "schema version 16" in capsys.readouterr().err
 
 
 def test_a_bad_date_is_refused(store, capsys):

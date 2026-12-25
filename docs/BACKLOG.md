@@ -562,6 +562,9 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   time. A research note's first chunk carries S7's header with the research date; its middle and last chunks
   show only the indexing date, with no research date. Journal entries indexed late have the same gap.
   Implementation choice, not Lyle's.
+- **Before research piece 7: "Lyle asked you to look into" a topic he only approved** (2026-12-24;
+  `docs/RESEARCH_DESIGN.md`, end of R16, with the other points for pieces 7 and 10). S1, S3, S6 and S9 need Lyle's
+  ruling or new wording. Nothing can create an entity's proposal until then.
 - **The claim check held back ordinary claims: fixed, with no verdict from new notes** (2026-12-24; implementation
   choice, not Lyle's). A word right after a marker ("NREL [S2] observed that ...") held a sentence back: 16 of 119
   citations in validation. `claim-check-v2` holds 2 of those 16. The rule, what it still gets wrong, and the

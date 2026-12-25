@@ -340,9 +340,9 @@ confirm explicitly with Lyle before executing it.
 
 ## Deliberately absent
 
-Each of these is a decision, not an oversight, and each is pinned by a test so
+Each of these is a decision, not an oversight, and is pinned by a test so
 that re-adding one is a deliberate act with a failing test attached rather than
-drift. Two tests, covering two different kinds of absence:
+drift. `test_working_has_the_expected_tables` also fails on any table nobody planned.
 
 **Out of this build entirely** — asserted by
 `test_deferred_features_have_no_tables`:
@@ -361,15 +361,5 @@ drift. Two tests, covering two different kinds of absence:
 - **`channel_identifiers`** — one channel in this build; web credentials live on
   `users`.
 
-**Deferred to a later phase of this build** — asserted by
-`test_later_phase_tables_are_absent`. These two are expected back, just not
-designed here:
-
-- **`artifacts`** — belongs to Phase 2 (file/PDF ingestion) and Phase 4
-  (generated images). It was in an earlier draft of this schema and was removed
-  at the Phase 1 checkpoint: nothing in Phase 1 depends on it, and its shape
-  should be driven by a real ingestion design rather than guessed a phase ahead.
-- **`research_candidates`** — belongs to Phase 5 (self-flag tool, periodic
-  mining pass). Also removed at the Phase 1 checkpoint. **Phase 5 designs it
-  fresh**; the earlier draft's column shape is deliberately not recorded here
-  and should not be treated as a starting point.
+Two tables once listed here as deferred have since been designed and built:
+`artifacts` (migration 2) and `research_candidates` (migration 17).

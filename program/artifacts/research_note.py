@@ -124,7 +124,7 @@ def header(origin: dict, local_date: date, topic: str, proposal: Proposal | None
     """S7, then S11 and S12 when the topic was proposed rather than typed by Lyle.
 
     Refuses an origin not started by the operator: S7 says "started by Lyle", which is true only
-    of a run started from the shell (R12 c). No other origin exists yet.
+    of a run started from the shell (R12 c): a typed topic, or a queue item run by hand.
     """
     _check_texts()
     if origin.get("started_by") != permissions.OPERATOR_ID:

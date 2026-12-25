@@ -389,10 +389,19 @@ def test_a_topic_it_will_not_run_is_refused_before_any_row(world, topic):
     assert runs() == [] and world.model.calls == []
 
 
-def test_only_the_operator_origin_runs_in_piece_2(world):
-    with pytest.raises(ValueError, match="only for the operator"):
-        executor.run(TOPIC, origin=Origin("scheduler", "scheduler"))
-    assert runs() == []
+@pytest.mark.parametrize("origin", [
+    Origin("scheduler", "scheduler"),
+    Origin("scheduler", "operator", "c", "operator", "t"),
+    Origin("queue_item", "scheduler", "c", "operator", "t"),
+    Origin("operator", "jodie"),
+    Origin("queue_item", "operator"),                           # no item, no approval
+    Origin("queue_item", "operator", "c", "operator", None),
+    Origin("operator", "operator", "c"),                        # a typed topic with an item
+])
+def test_only_a_typed_topic_or_a_complete_queue_item_runs(world, origin):
+    with pytest.raises(ValueError):
+        executor.run(TOPIC, origin=origin)
+    assert runs() == [] and world.model.calls == []
     assert executor.OPERATOR == Origin("operator", permissions.OPERATOR_ID)
 
 

@@ -32,10 +32,11 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   merged (`1ba2b16`). A warning-only check of each cited claim against its page is
   merged (`0956e68`): it missed its measurement bars, Lyle approved it as an
   exception (decision #65), and it met R18's looser validation bars on four new real notes
-  (`docs/RESEARCH_DESIGN.md` R18). Built on `cc/research-note-wording`, not merged:
-  S6's new wording (Lyle, 2026-12-24) and the fix for the ordinary claims the check held back. Their check on
+  (`docs/RESEARCH_DESIGN.md` R18). S6's new wording (Lyle, 2026-12-24) and the fix for
+  the ordinary claims the check held back are merged (`36ef360`): their check on
   five new notes met S6's bar and gave no verdict on the fix.
-  Not built: research piece 6, the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
+  Piece 6, the queue (migration 17, `queue add`, `list`, `approve`, `reject`, `run --item`), is built on
+  `cc/research-6`, not merged. Not built: the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
   (the chat page). **Not started:** Phases 6, 7 and 10.
@@ -47,7 +48,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,738 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-24, on `cc/research-note-wording` (`changelog/2026-12-24-research-note-wording.md`).
+- **Last full suite on record:** 3,868 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-24, on `cc/research-6` (`changelog/2026-12-24-research-6.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -198,7 +199,7 @@ go-live starts with fresh databases, with no reset tooling.
   The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
   decision and no code yet.
 - **Phase 5's research pieces**: bounded research execution (option A: pieces 1 to 6 of
-  `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 to 5 and the page-limit fix merged), the self-flag tool,
+  `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 to 5 and the page-limit fix merged, piece 6 built), the self-flag tool,
   the mining job, propose-vs-execute authorization, source trace collection, then the phase gate. Research
   branches go ahead while `cc/fix-memory-notice` stays parked and unmerged (Lyle, 2026-12-21; the design's
   status lines).
