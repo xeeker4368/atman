@@ -22,4 +22,8 @@ and leaving out any word that says something changed.
 **Difference from production:** the messages carry past dates, but each conversation's own start time and its chunks' write
 times are the moment of the run. The model is shown neither.
 
-**Tested:** `tests/test_recency_probe.py`, against a fake Ollama. **Results:** none yet; the run follows this commit.
+**Tested:** `tests/test_recency_probe.py`, against a fake Ollama.
+
+**Result** (code `be85c25`; descriptive: one reader, three runs a case; transcripts are outside the repo). Newer value given: 12 of 12
+with the newer record listed first, 8 of 12 with it second (night 0 of 3, plan 2 of 3). Guess and joke: older value, 6 of 6.
+No reply said the value had changed. The first-listed record was also always the closer-worded one, so the two are not told apart.
