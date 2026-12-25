@@ -21,7 +21,8 @@ The fabrication gate reads tool outcomes, not retrieved text, and the correction
 (9,476 to 13,186 characters on the eval's questions). Its effect on a turn's time was not measured: that needs the chat model.
 
 **Measured** at the new defaults: 20 of 20 answered questions are in the 7 returned, against 16 of 20 in the baseline's 5.
-**No new baseline is committed.** The frozen one stays at `top_k` 5 until it is reviewed.
+That run, unedited, is the new `eval/retrieval/baseline.json`, accepted by the planning side after review. It replaces the
+first one (16 of 20, at `top_k` 5; `659ab91`), so losing any of the 20 is now a regression.
 
 **Loosened:** `tests/test_retrieval_eval.py` asked that `top_k` be under 10% of the eval's 63 chunks. It is 11% now, so the
 bound is 12%. The corpus is frozen, so it was not made longer.

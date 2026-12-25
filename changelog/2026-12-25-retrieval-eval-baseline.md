@@ -3,7 +3,7 @@
 Branch `cc/retrieval-eval`. Phase 7, Tier 3. Nothing about retrieval changed: `retrieval.top_k` stays 5.
 
 **What was added:** `eval/retrieval/baseline.json`, the unedited `results.json` of the one run taken, accepted by the
-planning side after review. `--compare eval/retrieval/baseline.json` measures a later change against it.
+planning side after review (replaced the same day: `changelog/2026-12-25-retrieval-top-k-7.md`). `--compare eval/retrieval/baseline.json` measures a later change against it.
 
 **The run** (code `d400cd7`, `nomic-embed-text`, checked-in defaults, scratch stores): 20 answerable questions; worst-case
 rank; two builds of the store, equal ranks in every case.

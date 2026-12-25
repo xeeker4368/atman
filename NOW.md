@@ -194,7 +194,7 @@ go-live starts with fresh databases, with no reset tooling.
 **Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
 - **Notes on or off by default** (`notes.enabled = false` today).
 - **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66, on
-  `cc/retrieval-fusion`, not merged; `changelog/2026-12-25-retrieval-top-k-7.md`); a new eval baseline is open;
+  `cc/retrieval-fusion`, not merged; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
 - **The correction candidate pool**, wider at top_k 7: an open question (`docs/BACKLOG.md`).
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.

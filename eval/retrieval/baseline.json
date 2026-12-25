@@ -6,7 +6,8 @@
     "retrieval": {
       "rrf_k": 60,
       "candidates_per_leg": 50,
-      "top_k": 5,
+      "top_k": 7,
+      "best_per_leg": 1,
       "vector_distance_floor": null,
       "lexical_score_floor": null,
       "expand_siblings": true,
@@ -21,16 +22,26 @@
   },
   "stable": true,
   "unstable_cases": [],
-  "top_k": 5,
+  "top_k": 7,
+  "best_per_leg": 1,
   "chunks": 63,
   "cases": {
     "RT01": {
       "kind": "direct",
       "first": "dishwasher#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         2
       ],
@@ -42,10 +53,19 @@
     "RT02": {
       "kind": "direct",
       "first": "allotment#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -57,10 +77,19 @@
     "RT03": {
       "kind": "direct",
       "first": "beehives#1",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -72,10 +101,19 @@
     "RT04": {
       "kind": "direct",
       "first": "wilf-hospital#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         2
       ],
@@ -87,10 +125,23 @@
     "RT05": {
       "kind": "paraphrase",
       "first": "dinner-guests#0",
+      "kept_by_place": [
+        "saturday#0"
+      ],
+      "pushed_out": [
+        "oskar-birthday#0"
+      ],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         2
       ],
@@ -102,10 +153,23 @@
     "RT06": {
       "kind": "paraphrase",
       "first": "telescope#1",
+      "kept_by_place": [
+        "dishwasher#0"
+      ],
+      "pushed_out": [
+        "museum#0"
+      ],
       "rank": 6,
       "ranks": [
         6
       ],
+      "returned_at": {
+        "1": false,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         27
       ],
@@ -117,10 +181,19 @@
     "RT07": {
       "kind": "paraphrase",
       "first": "sleep#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -132,10 +205,19 @@
     "RT08": {
       "kind": "paraphrase",
       "first": "swimming#1",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 2,
       "ranks": [
         2
       ],
+      "returned_at": {
+        "1": false,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -147,10 +229,25 @@
     "RT09": {
       "kind": "rare_term",
       "first": "spare-key#1",
-      "rank": 10,
-      "ranks": [
-        10
+      "kept_by_place": [
+        "hall-paint#0",
+        "train-trip#1"
       ],
+      "pushed_out": [
+        "dinner-guests#1",
+        "roof-quote#0"
+      ],
+      "rank": 6,
+      "ranks": [
+        6
+      ],
+      "returned_at": {
+        "1": false,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -162,10 +259,23 @@
     "RT10": {
       "kind": "rare_term",
       "first": "dishwasher#0",
+      "kept_by_place": [
+        "radio#1"
+      ],
+      "pushed_out": [
+        "quince-paste#0"
+      ],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -177,10 +287,23 @@
     "RT11": {
       "kind": "rare_term",
       "first": "kiln#1",
+      "kept_by_place": [
+        "portuguese#1"
+      ],
+      "pushed_out": [
+        "apples#1"
+      ],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -192,10 +315,19 @@
     "RT12": {
       "kind": "rare_term",
       "first": "radio#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -207,10 +339,19 @@
     "RT13": {
       "kind": "neighbour",
       "first": "touring-bike#1",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 3,
       "ranks": [
         3
       ],
+      "returned_at": {
+        "1": false,
+        "3": false,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         6
       ],
@@ -222,10 +363,19 @@
     "RT14": {
       "kind": "neighbour",
       "first": "bettina-birthday#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -237,10 +387,19 @@
     "RT15": {
       "kind": "neighbour",
       "first": "plum-jam#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 7,
       "ranks": [
         7
       ],
+      "returned_at": {
+        "1": false,
+        "3": false,
+        "5": false,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         22
       ],
@@ -252,10 +411,19 @@
     "RT16": {
       "kind": "neighbour",
       "first": "cat-ears#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -267,11 +435,20 @@
     "RT17": {
       "kind": "corrected",
       "first": "roof-quote#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 5,
       "ranks": [
         1,
         5
       ],
+      "returned_at": {
+        "1": false,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         3,
         23
@@ -285,11 +462,20 @@
     "RT18": {
       "kind": "corrected",
       "first": "telescope#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 7,
       "ranks": [
         2,
         7
       ],
+      "returned_at": {
+        "1": false,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         13,
         30
@@ -303,10 +489,19 @@
     "RT19": {
       "kind": "long_message",
       "first": "beehives#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 1,
       "ranks": [
         1
       ],
+      "returned_at": {
+        "1": true,
+        "3": true,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         1
       ],
@@ -318,10 +513,19 @@
     "RT20": {
       "kind": "long_message",
       "first": "spare-key#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "rank": 3,
       "ranks": [
         3
       ],
+      "returned_at": {
+        "1": false,
+        "3": false,
+        "5": true,
+        "7": true,
+        "10": true
+      },
       "lexical_ranks": [
         10
       ],
@@ -333,36 +537,57 @@
     "RT21": {
       "kind": "no_answer",
       "first": "beehives#1",
+      "kept_by_place": [
+        "swimming#1"
+      ],
+      "pushed_out": [
+        "quince-paste#1"
+      ],
       "best_distance": 0.5030179619789124,
       "best_bm25": -3.7643036274418282
     },
     "RT22": {
       "kind": "no_answer",
       "first": "letters#1",
+      "kept_by_place": [
+        "saturday#0"
+      ],
+      "pushed_out": [
+        "letters#4"
+      ],
       "best_distance": 0.4717620611190796,
       "best_bm25": -2.9906693992014084
     },
     "RT23": {
       "kind": "no_answer",
       "first": "optician#0",
+      "kept_by_place": [],
+      "pushed_out": [],
       "best_distance": 0.47355496883392334,
       "best_bm25": -3.2260498913173508
     },
     "RT24": {
       "kind": "no_answer",
       "first": "spare-key#1",
+      "kept_by_place": [
+        "cat-thyroid#1"
+      ],
+      "pushed_out": [
+        "optician-moved#0"
+      ],
       "best_distance": 0.5281899571418762,
       "best_bm25": -3.848237879529241
     }
   },
   "commonest_chunk": {
-    "chunk": "wilf-hospital#0",
-    "times": 5,
+    "chunk": "optician#0",
+    "times": 9,
     "of": 24
   },
   "mean_rendered_chars": {
-    "3": 5905,
-    "5": 9476,
-    "10": 19943
+    "3": 5799,
+    "5": 9224,
+    "7": 13186,
+    "10": 19605
   }
 }
