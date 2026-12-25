@@ -270,12 +270,15 @@ FIRST = CaseSet(CASES, HOW_TO_READ, tuple(schedule()), cases_sha256())
 
 
 def close_stores() -> None:
-    """Stop the finished stores' Chroma systems. Each holds about ten open files until stopped,
-    and thirty stores is more than the usual limit of 256 (``tests/conftest.py`` does the same)."""
+    """Stop the finished stores' Chroma systems and let their locks go. A system holds about ten
+    open files until stopped (``tests/conftest.py`` does the same) and a lock holds one, and the
+    usual limit is 256: the second set's first run stopped at its 235th store on the locks."""
     from chromadb.api.shared_system_client import SharedSystemClient
 
     from program.memory import vectors
+    from program.ops import store_lock
 
+    store_lock.release_for_process()
     vectors.reset_vector_store()
     for system in list(SharedSystemClient._identifier_to_system.values()):
         system.stop()

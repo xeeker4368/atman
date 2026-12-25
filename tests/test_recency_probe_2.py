@@ -101,7 +101,11 @@ def run(tmp_path):
         "recency_probe.main(sys.argv[1:])",
         "recency_probe.main(sys.argv[1:], __import__('scripts.recency_probe_2', "
         "fromlist=['SECOND']).SECOND)")
-    assert driver != DRIVER
+    driver = driver.replace("raise SystemExit(", "code = (") + (
+        "from program.ops import store_lock\n"
+        "print('locks held:', len(store_lock._held_for_process), file=sys.stderr)\n"
+        "raise SystemExit(code)\n")
+    assert driver.count("SECOND") == 2 and driver.count("code = (") == 1
 
     def go(*args, **extra):
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PROBE_TEST_LOG": str(log),
@@ -139,3 +143,5 @@ def test_the_order_check_lists_the_second_set(run):
     listed = [line.split(": ")[0] for line in done.stdout.splitlines()]
     assert listed == [case.id for case in probe.CASES], done.stderr
     assert not run.log.exists()
+    # One open file for each finished store is how a run of 280 ran out of them.
+    assert "locks held: 1\n" in done.stderr

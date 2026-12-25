@@ -20,3 +20,10 @@ passes, no question twice running. Estimated at 75 to 80 minutes, from the first
 **Implementation choices, not Lyle's:** the wording, both values in both places, ten runs where twenty were not asked for.
 
 **Tested:** `tests/test_recency_probe_2.py`, against the first set's fake Ollama.
+
+**Result** (code `de696c8`; descriptive: one reader, repeated runs of a few wordings; transcripts are outside the repo). The newer value
+was given in all 240 update answers, 160 of them with the newer record listed second; one also gave the old value, with both dated.
+Guesses and jokes: the older value stood, 40 of 40. Listing order alone caused no miss. Four of the 240 said the value had changed.
+
+**Fixed after the run:** the script kept one lock file open per finished store, and stopped at its 235th at `ulimit -n 256`. The run was
+continued on the same commit, 234 answers kept and 46 asked. `close_stores()` now lets the locks go; a test counts them.
