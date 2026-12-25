@@ -53,6 +53,7 @@ These need Ollama unless the line says otherwise. Raw output goes outside the re
 | `recency_probe_2.py` | The recency probe's second set, run the same way: 28 cases asked 280 times. Updates worded equally close, so only listing order varies; updates that say they are updates; and later guesses and jokes that are the closer match. |
 | `recency_probe_3.py` | The recency probe's third set, run the same way: the first set's four updates with the newer value only mentioned in passing and listed second, 20 times each. |
 | `correction_step_probe.py` | Whether production's correction step links a new value that is only mentioned in passing: seeds the older record, says the newer message in a real turn, records the link or why there was none, then asks in a new conversation. `--out FOLDER`, outside the repository; not scored. |
+| `candidate_limit_probe.py` | How often the statement a new message replaces is found by search and then cut by `corrections.MAX_CANDIDATES`, on scratch stores of growing size, and what ordering by search rank or a higher limit would have offered and cost. Embedding model only. `--out FOLDER`, outside the repository. |
 | `soul_states_replay.py` | Decision #35's replay of hedging turns, on `scratch_env`. |
 | `soul_diagnosis_b12.py` | B12: live soul-text arms through real turns, on a throwaway store under `--out`. `soul.md` is never written. |
 | `history_window_diagnosis_b21.py` | B21: whether a user message is dropped after tool rounds, on a temporary data directory, with a fake model. No Ollama. |

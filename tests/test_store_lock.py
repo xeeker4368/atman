@@ -33,6 +33,7 @@ SCRIPTS = ROOT / "scripts"
 #: store. Every other script that touches the chunking, indexing or reconcile
 #: modules is listed below with the reason it does not need the lock.
 VECTOR_WRITING_SCRIPTS = {
+    "candidate_limit_probe.py": "writes invented conversations into its own scratch stores",
     "close_idle_conversations.py": "final chunking embeds and upserts",
     "reconcile_vectors.py": "its whole job is writing vectors",
     "correction_step_probe.py": "indexes a new conversation in its own scratch stores",
