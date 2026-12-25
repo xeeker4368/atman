@@ -48,6 +48,7 @@ These need Ollama unless the line says otherwise. Raw output goes outside the re
 |---|---|
 | `point_a.py`, `point_b.py`, `point_c.py` | Measurement points A, B and C of the gate's ordinary reading (decision #32), on `scratch_env`. `point_b --main-store` reads a `working.db` read-only. |
 | `behaviour_probe.py` | The behaviour probe: the six frozen questions (decision #48), each asked of the bare chat model and of the real turn loop on a new empty store. `--out FOLDER`, outside the repository. Transcripts and fingerprints; nothing is scored. |
+| `retrieval_eval.py` | The retrieval eval: where the right record ranks for each frozen question, over an invented corpus in a new scratch store. `--out FOLDER`, outside the repository; `--compare` a baseline. Loads the embedding model only. `--check` and `--fact-list` need no Ollama. |
 | `soul_states_replay.py` | Decision #35's replay of hedging turns, on `scratch_env`. |
 | `soul_diagnosis_b12.py` | B12: live soul-text arms through real turns, on a throwaway store under `--out`. `soul.md` is never written. |
 | `history_window_diagnosis_b21.py` | B21: whether a user message is dropped after tool rounds, on a temporary data directory, with a fake model. No Ollama. |

@@ -1,0 +1,744 @@
+# Retrieval eval: the corpus. Every person, place, shop and fact in it is invented.
+#
+# IF YOU ARE WRITING THE QUESTIONS, STOP HERE: write them from the fact list alone. A question
+# that borrows this file's wording makes retrieval look better than it is.
+#
+# Written into a scratch store by scripts/retrieval_eval.py, through program/ops/seed.py, so
+# chunking and embedding are production's. The answers are in facts.toml, by quotation.
+#
+# `text` holds the messages in order. A line starting "U: " opens a message from `speaker` and
+# "A: " a reply; anything after it, blank lines included, belongs to the same message.
+
+[[user]]
+name = "Imre"
+role = "admin"
+
+[[user]]
+name = "Tamsin"
+role = "user"
+
+[[conversation]]
+key = "hall-paint"
+speaker = "Imre"
+topic = "repainting the hall"
+text = '''
+U: I have finally cleared the hall and I want to get the painting done before the coats go back on the hooks. The walls are a sort of tired cream at the moment, with a lot of scuffs at elbow height and a long grey streak where the pushchair used to live. What order should I do things in?
+A: Wash first, because paint will not hold on to grease, and a hallway is mostly handprints. Then fill the dents, let the filler dry properly, sand it flat and dust it down. After that do the ceiling, then the walls, then the woodwork last, so that any drips land on something you have not finished yet. If the cream is glossy, take the shine off with a fine paper before you start or the new coat will peel in strips.
+U: It is slightly glossy, yes. I had assumed that was just polish from years of coats rubbing on it. The bigger problem is that Tamsin and I spent three weekends arguing about the shade. We bought nine sample pots. There is a wall in there that looks like a flag.
+A: Nine is a respectable number. Did one of them win, or did you both simply run out of weekends?
+U: One won. The hall is going to be F-2291 in matt, and we are not discussing it again. It is a sort of grey green that goes nearly blue when the front door is open. The shop will mix it on Thursday and I am collecting two tins, because the ceiling is staying white.
+A: Then that is settled. Two tins should give you two coats on a narrow hall with a little left for touching up. Keep the leftover somewhere that does not freeze, and write the date and the room on the lid, because in two years every tin looks the same.
+U: One more thing. There is a patch by the meter cupboard where the plaster sounds hollow when I knock on it. It has not fallen off. Do I need to do something about it now, or can I paint over it and pretend I never knocked?
+A: Hollow plaster has come away from the wall behind it, but it can stay up for years if nobody disturbs it. If the patch is smaller than a dinner plate and does not move when you press it, painting over it is reasonable. If it flexes, cut it out now, because it will be far more annoying to repair once the wall is a colour you have argued about for three weekends.
+U: It is about the size of a saucer and it does not move. I am going to leave it alone and tell nobody.
+A: That is a legitimate decision. If you ever hang something heavy there, remember it, and put the fixing somewhere else.
+U: It is done, both coats, and the coats are back on the hooks. I found the old doorbell under four layers on the frame. It is brass. It goes ding once and then thinks about it.
+A: Leave the brass bare now that you have found it, and give it a rub with something mild. If it only rings once, the clapper is probably sticking, and a drop of thin oil on the pivot will give you the dong back. Keep the lid off the spare tin until the rim is wiped, or it will glue itself shut.
+'''
+
+[[conversation]]
+key = "shed-paint"
+speaker = "Imre"
+topic = "treating the shed"
+text = '''
+U: The shed is next. The boards on the side facing the lane have gone silver and there is some green on the bottom two rows. I would like it to last more than one winter this time. Last year I used something from the back of the garage and it had flaked off by February.
+A: If it flaked, it was probably sitting on the surface rather than soaking in. Outdoor boards move as they get wet and dry, and a hard film cracks. Something that soaks into the timber will fade instead of flaking, and you can put more on without stripping the old layer. Get rid of the green first with a stiff brush and a wash meant for it, then leave the boards to dry for a good week.
+U: A week without rain, in this village. That will be a novelty. What about the colour? I do not want it bright. The neighbours over the lane already think we are eccentric because of the weathervane.
+A: Darker shades hide dirt and hold up better in sun, so there is a practical case for being dull. Brown disappears into a hedge and black makes everything planted in front of it look sharper.
+U: Black it is, then. I have found a tar based one called Nightjar at the farm suppliers, and the man there says two thin coats beat one thick one. I need five litres for the whole shed if his arithmetic is right.
+A: His advice is sound. Thin coats soak in, and a thick one sits there staying tacky and collecting flies. Do the bottom edge of the boards and the end grain twice over, since that is where the water gets in.
+U: Good point about the end grain, I would have missed that. I should also mention the door. It drags on the ground when it opens and it has worn a groove in the slab, so I have been lifting it with my foot for about two years.
+A: That is nearly always the top hinge pulling loose rather than the door growing. Open it halfway, lift the handle side and see whether the top hinge moves. If it does, longer screws into sound timber will cure it in ten minutes, and your foot can retire.
+U: You are right, the top hinge moves when I lift it. Two of the screws are just sitting in holes. I feel slightly foolish about the two years.
+A: Most people settle for the foot. Pack the old holes with slivers of wood and glue before the new screws go in, and paint the door on the ground rather than hanging, so you can reach the bottom edge.
+U: Both coats are on. It looks like the entrance to a very small theatre. While I was round the back I found that something has been digging under the floor, and there is a pile of nutshells the size of a hat.
+A: Nutshells in one tidy heap means mice, or possibly a squirrel with habits. It is not a worry for the shed, but do not store seed or bird food in there unless it is in a metal tin. If you would like to stop the digging, bury a strip of wire mesh along the edge, bent outwards at the bottom.
+'''
+
+[[conversation]]
+key = "commuter-bike"
+speaker = "Tamsin"
+topic = "the bike for work"
+text = '''
+U: The bike I ride to work has started making a clicking noise, once for every turn of the pedals. It does not do it when I am coasting. It started on Monday after I rode through that flooded bit under the railway bridge.
+A: A click once per pedal turn that stops when you coast is coming from the pedals, the cranks or the bearing between them, not from the wheels. After a soaking, start with the cheap answer: take both pedals off, clean the threads, grease them and put them back tightly. A dry thread clicks exactly like a broken bearing and costs nothing to rule out.
+U: I did the pedals last night and it is still there. If anything it is louder. I can also wobble the crank arm sideways a tiny amount, which I do not think I could before.
+A: Then it is very likely the bearing the cranks turn on. Sideways play is the giveaway. It is not dangerous this week, but it will get worse, and riding on it can wear the frame where the bearing sits. It is a small job for a shop with the right puller.
+U: I took it in at lunch. The shop by the canal says the bottom bracket is finished and they want forty two pounds including the part. They can do it while I wait on Friday morning, which means I will have to tell work I am coming in late.
+A: That is a fair price for the part and the labour together. Ask them to look at the chain while it is on the stand, because if it is worn it will be eating the rest of the gears, and a chain is far cheaper than what it ruins.
+U: They did look at it, and the chain is fine. The brake pads at the back are nearly gone though, so I said yes to those as well. I hate how it is never just one thing.
+A: It was probably never one thing, only one noise. Pads are worth doing before the dark mornings. While you are thinking about it, are your lights charged? The clocks have gone back and you come home after five.
+U: The front one is. The back one has been flashing at me in a way that I have been choosing not to understand.
+A: That is it telling you that it is nearly empty. Charge it tonight and put the lead somewhere by the door, because the reason people ride without a back light is nearly always that the cable is in another room.
+U: All fixed, and it is so quiet that I thought I had gone deaf. The man also told me that I have been riding with the saddle about four centimetres too low for the last six years.
+A: That is the best free advice you will ever be given. With your heel on the pedal at its lowest point your leg should be just straight. Raise it a centimetre a week and not all at once, or your hips will complain. It may help that knee of yours as well.
+'''
+
+[[conversation]]
+key = "touring-bike"
+speaker = "Imre"
+topic = "getting the old touring bike running"
+text = '''
+U: I got the old touring bike down from the garage rafters this morning. I have not ridden it since we moved. The tyres are flat and cracked, the cables are stiff and there was a small and very surprised spider living in the saddlebag.
+A: Relocate the spider and then work from the ground up. Cracked tyres go in the bin whatever the tread looks like, because the sides are what fail. Replace the inner tubes at the same time. Then the cables, inner and outer both, since stiff ones are usually rusted inside the sleeve and oil only helps for a day.
+U: Tyres and tubes ordered. I sat on it in the garage and pumped up what was left just to roll it about, and the back wheel has a definite wobble. It touches the frame once each time round.
+A: If the hub is steady when you push the rim sideways, then it is the rim that is out of line, and that is spokes. Pluck them round the wheel like a harp and listen. One that sounds dull compared to its neighbours is loose or broken.
+U: That was oddly satisfying. Two of them on the drive side have snapped at the hub end. I rang Pellworth Cycles and the man there says he will rebuild the back wheel for sixty five pounds if I bring him the bare wheel with the sprockets off.
+A: That is worth doing. When two go, the others have been carrying extra load and will follow them one at a time, usually in the rain. A rebuilt wheel on a good old hub will outlast the frame if he uses decent spokes. Ask him to write down the lengths for you.
+U: I will. The leather saddle has dried out as well. It feels like a biscuit. Tamsin says to throw it away, but it took me two summers to make that saddle comfortable.
+A: Do not throw it away yet. Dry leather can often be brought back with a proper dressing, worked in from underneath over several days. Keep it away from radiators. If it has cracked right through then it is finished, but if it is only stiff there is a good chance.
+U: Only stiff. I have put it on the kitchen windowsill with the tin of dressing beside it so that I cannot pretend I forgot.
+A: Not the sunny windowsill, I hope. A little at a time, and then leave it alone. The aim is supple and not soaked, because a leather saddle that has been drowned stretches and never comes back.
+U: The wheel is back and it runs perfectly true, and the saddle has come round. I took it out to the reservoir this morning, eighteen miles, and I have not been so happy or so sore for years.
+A: Eighteen miles on a bike that was in the rafters a month ago is a fine result. Check the spokes again after the first hundred, since a new wheel settles, and look at every bolt on the rack. Then plan something with a cafe in the middle of it.
+'''
+
+[[conversation]]
+key = "ferry-trip"
+speaker = "Tamsin"
+topic = "planning the island trip"
+text = '''
+U: I want to book the island trip before I lose my nerve about the boat. It would be me and Nadia, five nights, sometime in the spring when the puffins are in. Imre does not do boats, so he is staying here with the cats.
+A: Puffins come ashore to nest in the spring and are gone by the middle of the summer, so late spring is the safest window. Book the crossing before the room, because on small islands there are always more beds than there are places on the boat at that time of year.
+U: I looked, and there is one sailing a day. It leaves Marrow Quay at ten past seven in the morning, which means staying on the mainland the night before. The crossing to Skarholm is three hours and I am already worried about being sick.
+A: Sit low and in the middle, where it moves least, stay near a window and look at the horizon rather than a screen. If you take tablets, they need to go down before you board, not when it starts. A dry breakfast is better than an empty stomach.
+U: Nadia swears by ginger, and she was a nurse, so I am inclined to believe her. We have booked the ninth to the fourteenth of May. There is a guesthouse with a green roof run by a woman who also drives the only taxi and possibly runs the post office.
+A: Islands work like that. It is worth asking her directly about walking routes, since she will know which paths are closed for nesting. Pack for four seasons, and take cash, because a machine that needs a signal is not much use where there is no signal.
+U: She has already sent me a list. Waterproof trousers, a torch, a proper hat, and a request for a specific brand of tea because the shop has run out of it. I am bringing her four boxes.
+A: You will be very welcome with four boxes. Check whether the boat allows you to bring food in your hand luggage, and put the tea in something waterproof, because luggage on small ferries often travels on an open deck.
+U: One thing I keep going back and forth on is the camera. The big lens weighs as much as a small dog. But they are puffins.
+A: Take the lens and leave something else behind. You can wear a jumper twice, and you will regret the picture you could not take for far longer than you will remember the weight.
+U: We are back. I was sick once, on the way out, and not at all on the way home. We saw about four hundred puffins, and one of them walked across my boot. The tea was received like a crown.
+A: Then it was a complete success. Copy the pictures on to something else before you do anything with them, and write down the name of the guesthouse and of the headland while you still have them clearly. Four boxes of tea will have made you a friend for life.
+'''
+
+[[conversation]]
+key = "train-trip"
+speaker = "Imre"
+topic = "the long rail journey"
+text = '''
+U: While Tamsin is off looking at birds I would like to plan my own thing for later in the year. I have always wanted to take a train right across the mountains, properly slowly, and get out at places nobody goes to. I have nine days in the autumn.
+A: Nine days is a good length for that. The mistake people make is to spend all of them moving. Choose two or three places to sleep more than once and let the line between them be the point. Do you have an end in mind, or is it a loop?
+U: It ends at the lake. The Orlen line runs from the coast up to Lake Tessaly and there is a stretch with thirty one tunnels. My grandfather worked on it for a year when he was young, and he always said the food was dreadful and the view made up for it.
+A: That is a good reason to go slowly. If he mentioned any places by name, see whether the stations still exist. Many of them are halts now, where you have to tell the guard that you want to get down.
+U: He talked about a place called Vell, which I have found on the timetable. Two trains a day stop there. I have booked the twenty second to the thirtieth of September and I am spending three nights in Vell, in a room above a bakery.
+A: Above a bakery means warm, early and noisy, in that order. Take earplugs and do not plan anything for the first morning. For the tunnels, sit on the left going up, if the seats face the way they usually do on a climb like that, though the guard will tell you better than I can.
+U: I will ask. The ticket covers the whole line and lets me get on and off as often as I like, provided I do not go backwards. I find that rule strangely comforting.
+A: It does make the decisions simpler. Write your grandfather's year in the front of your notebook. Small stations sometimes keep an old photograph on the wall, and it is far easier to ask about a year than about a person.
+U: Nineteen fifty four. I had not thought of asking anyone. My mother has a picture of him by a signal box, holding a very small dog, and nobody knows whose dog it was.
+A: Then you have a second question for them. Take a copy of the picture and not the original, and show it to the oldest person in the bakery.
+U: I am home. The woman in the bakery is eighty eight, and she knew the dog. It was called Admiral, and it belonged to the signalman. She remembered my grandfather too, because he had once painted her father's gate the wrong colour.
+A: That is extraordinary, and worth the whole nine days. Write down every word she said tonight while you still have it in her order. Send her a print of the picture with the name of the dog on the back. Your mother will want to hear it from you and not in a message.
+'''
+
+[[conversation]]
+key = "oskar-birthday"
+speaker = "Tamsin"
+topic = "a party for Oskar"
+text = '''
+U: Oskar is turning forty and he has told everyone that he does not want a fuss, which as far as I can tell means he wants a fuss that nobody admits to. I have volunteered to organise it because I am an idiot.
+A: The usual reading of that request is no speeches and no surprise, but people he likes and something good to eat. If you tell him that there will be a small thing on a certain day and that he only has to turn up, you have kept to the letter of it.
+U: That is exactly the line I will use. I have the upstairs room at the Heron for the evening of the sixth of June. It holds thirty and I have asked twenty six, because four of them always bring someone.
+A: That is a sensible margin. Ask the pub now whether they are feeding everyone from a list or from a table, because thirty separate orders on a Saturday will take until midnight.
+U: They will do a table. Pies, a huge salad and a cheese thing for the ones who do not eat meat. The cake is the part I am nervous about. His sister says it has to be lemon because he will not touch chocolate and never has.
+A: Lemon travels better in June than chocolate does in any case. If you are making it, bake it the day before and pour the syrup on while it is hot, then leave it alone until the evening. If you are buying it, order it two weeks ahead.
+U: Making it. For a present, a few of us are putting in together. He has wanted to learn to sail since I have known him, so we are buying him a weekend course at the reservoir. I have to collect the money, which is the worst job in the world.
+A: Set one amount, one date and one place to send it, and say it once. People find it easier to pay a fixed sum than to be asked to give what they feel like. Buy the voucher before all the money is in, if you can afford to, so that the slow ones do not delay it.
+U: Good advice. I will be owed money by Wilf until the end of time, but at least Oskar will be on a boat.
+A: That sounds like a fair exchange. Check that the voucher does not run out before the season does, since a course booked for the autumn may be put off for weather.
+'''
+
+[[conversation]]
+key = "bettina-birthday"
+speaker = "Imre"
+topic = "my mother's birthday"
+text = '''
+U: My mother is going to be seventy in the spring and I would like to do something better than a card and a phone call. Bettina is hard to buy for. She gives most things away within a month, and she is quite open about it.
+A: Then give her something that cannot be passed on. A day out, a meal with particular people, or something repaired that she already loves. People who give things away are often perfectly happy to be given time.
+U: Something repaired is a very good thought. She has a wall clock from her own mother that has not run for years. It hangs in the kitchen telling everyone that it is twenty to four. I could borrow it on some excuse and have it mended.
+A: That would be hard to beat. Allow plenty of time, because people who mend clocks properly have long queues, and tell the mender the date you need it. You will also need a convincing excuse, since she will notice a pale round patch on the wall.
+U: I told her that I want to photograph it for a family album. She believed me immediately and I felt terrible. The clock man in Harrowgate Lane will have it going by the end of March, and he thinks it only wants cleaning and a new spring.
+A: That is well within reach. Ask him to leave the marks of age on the case alone. A clock that comes home looking new is somebody else's clock.
+U: Agreed. For the day itself we are taking her to lunch on the eleventh of April, just the six of us, at the place by the weir where she and my father used to go. She likes to be home before it gets dark, so an evening would be wrong.
+A: Lunch by the weir sounds exactly right. Ask for a table away from the door and the kitchen, and if hearing is a problem in a crowd, put her with her back to the wall so that the noise is all on one side.
+U: Her hearing is not what it was, though we are not allowed to say so. I will bring the clock in a box and wind it before we sit down, so that it is ticking when she opens it.
+A: That is a lovely idea, and the ticking will give it away in the best manner. Hold it upright on the way there. A pendulum should be taken off or tied before it travels, so ask him to show you.
+'''
+
+[[conversation]]
+key = "plum-jam"
+speaker = "Tamsin"
+topic = "too many plums"
+text = '''
+U: The tree by the back wall has gone mad. I have eleven kilos of plums on the kitchen floor in washing up bowls and there are wasps queuing at the window. I need to turn most of this into jam today.
+A: Then be quick about sorting them, because one bad plum spoils a bowl. Firm ones for jam, soft ones to stew and freeze, and anything with a hole in it goes on the compost. Do not wash them until just before they go into the pan.
+U: Sorted. I have seven kilos fit for jam. The recipe I have says equal weights of fruit and sugar, which seems like an enormous amount of sugar to me. Can I use less without it going wrong?
+A: You can use less, but the sugar is what keeps it, so jam with much less sugar has to live in the fridge and be eaten within weeks. Going down to three quarters of the fruit weight is a common compromise that still keeps on a shelf if the jars are clean and hot.
+U: Three quarters it is. I put a cinnamon stick in each pan and cracked a few of the stones to put the kernels in, because my aunt always did it. It smells unbelievable in here.
+A: The kernels give an almond taste, and a few are fine, but fish them out before you fill the jars. Boil it hard once the sugar has dissolved, and start testing after ten minutes. Plums set easily, so the usual mistake is to cook it for too long and end up with something you could mend a road with.
+U: It set at the second test. I have nineteen jars and I have run out of lids, so the last pan is in an ice cream tub. Imre has already eaten a quarter of it with a spoon and says it is the best one yet.
+A: Nineteen is a good haul. Write on the labels that this batch has less sugar, so that whoever finds a jar in two winters knows to look at it before they eat it. Keep the tub in the fridge, assuming that it lasts long enough to need one.
+U: It will not. There are still four kilos of soft ones, and the wasps know. I think I will stew them tonight and freeze them flat in bags.
+A: Flat bags are the way to do it, since they stack and thaw quickly. Take the stones out first. It is dull work now, but it is worse in January with cold hands.
+'''
+
+[[conversation]]
+key = "quince-paste"
+speaker = "Tamsin"
+topic = "making something from the quinces"
+text = '''
+U: Nadia has left a carrier bag of quinces on the doorstep. They smell like a perfume shop, and they are as hard as cricket balls. I have never cooked one in my life. What do people do with them?
+A: They are no good raw, but they change completely when they are cooked slowly. They turn from pale yellow to a deep pink, and there is so much setting power in them that they make a firm paste you can slice. It is very good with a hard cheese.
+U: The paste sounds like a present as well as a use. Do I need to peel them? I tried to cut one, and I nearly lost a finger.
+A: Rub off the fluff, then simmer them whole in water until a knife goes in, which may take most of an hour. They are much safer to cut once they are soft. Then take out the cores, push the flesh through a sieve and weigh what you have.
+U: That worked much better, thank you. I have just over two kilos of pulp. What now? I am looking at the clock because we have people coming at seven.
+A: Then I would keep it until tomorrow, honestly. The next part is an hour or more of steady stirring, and it spits like a volcano as it thickens. The pulp will sit in the fridge overnight without any harm.
+U: It is tomorrow. I used the same weight of sugar as pulp, and stirred it for an hour and a half with a tea towel wrapped round my arm. It went the colour of old bricks and came away from the sides of the pan. I poured it into two roasting tins lined with paper.
+A: That is exactly the stage you want. Now it needs to dry, uncovered, somewhere warm with moving air, for a few days. Turn it over once the top is no longer sticky. A very low oven with the door open will do it faster if the weather is damp.
+U: I have put both tins in the airing cupboard on top of the towels. It should be ready to cut into squares on Sunday, and I will wrap them in waxed paper for everyone at the choir.
+A: Waxed paper is right, because cling film makes it sweat. It keeps for months in a tin. If a white bloom appears on the outside it is usually just sugar coming to the surface, though anything furry is another matter.
+U: Sunday. It cut perfectly. Sixty four squares, wrapped, and I kept back the ugly ones from round the edges. Philippa ate three of them on the spot and then asked me what they were.
+A: Eating three before asking is the best review there is. Put a slip in each parcel saying what it is and that it goes with cheese, because otherwise people will put it on a shelf and admire it. Leave a carrier bag on Nadia's step with some in it, too, since that is how you get quinces next year.
+'''
+
+[[conversation]]
+key = "cat-thyroid"
+speaker = "Tamsin"
+topic = "Pip's tablets"
+text = '''
+U: I have just come back from the vet with Pip. She has been eating like a horse and getting thinner, and yelling at the wall at four in the morning. They took some blood, and it is her thyroid. She is fourteen.
+A: That is a common thing in older cats and it fits everything you describe, the hunger, the weight and the yelling. It is usually very manageable. Did they send you home with tablets, or did they talk about other treatment?
+U: Tablets for now. Pip gets half a tablet twice a day, and they want to see her again in three weeks to test the blood again and decide whether that is enough. I have never managed to give a cat a tablet without somebody bleeding.
+A: Try hiding it before you try force. A small ball of something sticky and smelly, given when she is hungry, with a plain one first so that she does not suspect. If she eats round it, ask whether the medicine also comes as a liquid or a gel for the ear, since some of them do.
+U: She took it inside a bit of soft cheese this morning. She looked at me as if she knew, but she took it. I have made a chart on the fridge, because Imre and I both fed her the pill yesterday and then stood there counting on our fingers.
+A: The chart is the best thing you could have done. If it happens again, ring the vet and ask rather than guess, and if in doubt miss one out instead of doubling. Wash your hands after handling the halves, too, because that kind of tablet is not meant for people.
+U: They did tell me that. I am using the little plastic cutter that came with it. What should I look out for? They gave me a leaflet and it has every symptom known to science on it.
+A: The ones worth a phone call are being sick repeatedly, scratching at the face, going off her food entirely, or becoming very sleepy. In the good direction, you should see her weight come back over a few weeks, and quieter nights.
+U: Quieter nights would be a miracle. Last night she sang to the boiler for twenty minutes.
+A: Weigh her once a week on the same scales, by holding her and then subtracting yourself. Small changes are hard to see on a cat you look at every day, and the vet will be glad of the numbers.
+U: We have been back for the second blood test. The number has come down, though not enough, so it is a whole one in the morning and a half at night from now on. She has put on two hundred grams, and she has stopped singing to the boiler.
+A: Two hundred grams on a cat is a great deal, so that is very good news. Change the chart on the fridge today, before anybody gives her the old amount from memory. They will probably want to test her every few months from here on, so ask for the dates now.
+'''
+
+[[conversation]]
+key = "cat-ears"
+speaker = "Imre"
+topic = "Juno's ears"
+text = '''
+U: Different cat, different problem. Juno has been shaking her head and scratching behind one ear all week. I looked inside, and there is a lot of dark stuff that looks like coffee grounds.
+A: Dark crumbly stuff together with scratching often means ear mites, though an infection can look similar, and the treatments are not the same. It is worth having it looked at instead of guessing. Do not poke anything down there in the meantime, because it packs the muck in deeper.
+U: I had her in this afternoon. You were right about mites. Both ears, though the left is worse. I have to put four drops in each ear every evening for ten days, and rub the base of the ear until it squelches. That was his actual word.
+A: It is an accurate word. Do it somewhere that is easy to wipe down, because she will shake her head the moment you let go. Warm the bottle in your hand first, as cold drops are what make them bolt. Two people for the first few nights, if you can.
+U: Tamsin holds, and I do the drops. We did it on the bathroom floor with a towel round everything apart from the ears. Juno has not forgiven either of us, and she has taken my chair.
+A: Let her keep the chair. Something she loves to eat straight afterwards will help tomorrow go better. Carry on to the end even when the scratching stops, since the eggs hatch later than you would think, and stopping early is why people end up doing it twice.
+U: Do I need to do anything about Pip? They sleep in the same basket when it is cold, and they wash one another.
+A: Yes, ask about her. Mites pass easily between cats who share a bed, so usually the whole household is treated even if only one is scratching. With Pip on her own tablets, check with the vet that the two are all right together before you start.
+U: He says that Pip can have a drop on the back of the neck instead, which does not interfere with the tablets. I should also wash the basket hot, apparently, along with everything they have slept on, which is everything.
+A: Hot wash the basket and the blankets today, and again when the ten days are finished. The rest you can manage with a vacuum cleaner. They do not live long away from a cat.
+U: Ten days done. The vet had a look this afternoon and says that they are clean, both sides. She let me scratch behind the bad one for the first time in a month. I still have not been given back my chair.
+A: Then you have won everything apart from the furniture. Have a look inside once a week for a while. A little brown wax is normal, but the coffee grounds are not. And you might think about buying a second chair, since that one has clearly changed hands.
+'''
+
+[[conversation]]
+key = "choir"
+speaker = "Tamsin"
+topic = "joining the choir"
+text = '''
+U: I have done something reckless and joined a choir. I have not sung in front of another person since school. Wilf talked me into it at the allotment by telling me that nobody there can read music either.
+A: That is the best sort to join. Half of what a choir needs is people who turn up and listen to the person beside them. Did they ask which part you sing, or did you just stand somewhere?
+U: I was told to stand next to a tall woman called Philippa and do whatever she does. It turns out that I am an alto. We meet in the old chapel on Tuesdays at half past seven and it is absolutely freezing in there, so everyone sings in a coat.
+A: An alto beside a confident alto will learn quickly. Record a few minutes on your phone, just for yourself, so that you can go over your line in the kitchen. The lower part is hard to hear in your head because nobody ever whistles it.
+U: I did that, and sang it to the cats, who left. There is a concert before Christmas. We are doing a piece in Latin, two folk songs and something modern with a lot of clapping in it, which frightens me far more than the Latin.
+A: Clapping goes wrong when you think about it. Learn it walking, with your feet keeping the beat and your hands doing the pattern, until you can hold a conversation at the same time. For the Latin, mark where the breaths are and copy whoever is next to you for the vowels.
+U: Philippa says the trick is to look as if you meant it. She has been in it for twenty two years, and she knits during the bits when only the men are singing.
+A: That is a good person to stand beside. If the cold bothers your throat, drink something warm before and not during, and hum gently on the way there. Singing cold is like running for a bus without warning your legs.
+U: I will hum on the bus. That will get me a seat to myself.
+A: It works better than a large bag. Tell me how the clapping goes, if you like. Is there anything you have to wear for the concert, or does everybody simply bring a slightly better coat?
+U: Black, with something red. I own nothing red. I expect that there will be a scarf in my future.
+A: A scarf solves the cold and the rule together, so it is probably the most efficient purchase available to you.
+U: The clapping went wrong at the front and everybody followed the front, so we were all wrong together, and the conductor said it was the best that we had ever done it. He is a retired bus inspector named Mr Threlkeld.
+A: Being wrong together is most of what music is. It sounds as if Mr Threlkeld knows what he is about. If you do get lost, come in again on the next strong beat instead of chasing the one that you missed, and nobody except Philippa will ever know.
+'''
+
+[[conversation]]
+key = "choir-change"
+speaker = "Tamsin"
+topic = "the choir has moved"
+text = '''
+U: There has been drama at the choir. The chapel roof has started letting water in over the piano, so they have thrown us out until it is mended, and nobody will say how long that is going to be.
+A: Poor piano. It will need drying out slowly and tuning at the very least. Has somebody found you another room, or are you all expected to sing in a car park?
+U: The primary school has said yes, but only on a different night, because there is judo in the hall. So choir is on Thursdays now, at seven, not Tuesdays any more. I keep writing the old one on the calendar out of habit.
+A: Thursday at seven, at the school. Cross out the old ones for the next couple of months in one go, instead of one at a time, or you will find yourself outside a dark chapel in a scarf.
+U: Done, in red pen. The hall is at least warm. The chairs are made for six year olds, so when we sit down the whole choir disappears behind the front row. Philippa says that it is good for the diaphragm.
+A: Philippa is making the best of it. In fact it will be harder to breathe folded up like that, so stand when you can. A school hall is also a much duller room to sing in than a chapel. You will feel as if everybody has gone quiet, but it is only that the walls are not helping you.
+U: That is exactly how it felt! I thought that I had gone deaf. We sounded like people singing into a cupboard.
+A: Then you will sound wonderful when you get the chapel back. Practising in a dry room is good for you, because you hear the mistakes. Does the concert still go ahead in the chapel, or is that moving as well?
+U: Nobody knows. The treasurer has gone very pale. There is talk of a raffle for the roof, and I have been asked to make something, so there will be more jam in the world shortly.
+A: You have nineteen jars and a cause. That sounds like the most painless contribution anyone has been asked for.
+'''
+
+[[conversation]]
+key = "roof-quote"
+speaker = "Imre"
+topic = "the leak over the landing"
+text = '''
+U: Our own roof has joined in. There is a brown ring on the landing ceiling about the size of a plate, and it was not there last week. I went up into the loft with a torch and one of the rafters is damp near the chimney.
+A: Near the chimney is the classic place. Most often it is the lead, or the mortar where the lead meets the brick, and not the tiles themselves. Put a bucket under it and mark the edge of the ring in pencil with the date, so that you will know whether it is growing.
+U: The pencil line was clever, because it has grown by two centimetres since Saturday. I have rung three roofers. One did not answer, one laughed, and one is coming tomorrow.
+A: One out of three is about average. When he comes, ask him to show you pictures from up there and to put in writing what is being replaced. Ask about scaffolding as well, because on a chimney job it can cost more than the repair.
+U: He has been. He was up there for half an hour and he took photographs. The lead has split, and somebody long ago mended it with what looks like chewing gum. He says he can do the lot for eight hundred and fifty pounds, with the scaffolding included.
+A: That does not sound unreasonable with the scaffolding in it. Before you say yes, ask how long he guarantees it for, and whether the chimney itself needs pointing, since it is silly to put the scaffolding up twice.
+U: He did mention the pointing, and he said that he would look at it once he was up there properly. He seems honest. He also told me the name of every bird on our roof without my having asked.
+A: That is a good sign in a roofer. Get the price for the pointing agreed before the work starts, even as a not more than figure. When it is dry again, wait a few weeks before you paint over the ring on the ceiling, and use a stain blocker first or it will come straight back through.
+U: It is going to be painted white in any case. Tamsin has forbidden any more sample pots in this house.
+A: That seems wise. White, one coat of blocker and two of paint. You will never find the place again, except that you will always look for it.
+'''
+
+[[conversation]]
+key = "roof-quote-revised"
+speaker = "Imre"
+topic = "the roofer rang back"
+text = '''
+U: The roofer rang. I had a feeling that he would. He has been through his photographs again on a proper screen and he says that the timber under the lead is soft in two places, as well as the pointing being worse than he thought.
+A: That is annoying, but it is better to hear it before the scaffolding goes up than after. Soft timber under split lead makes sense, because it will have been getting wet for years before any of it reached your ceiling. Has he given you a new figure?
+U: He has. The roof is going to cost twelve hundred and forty, not the eight fifty he told me at first. That is with the timber, the pointing and a ten year guarantee, and it is in writing this time.
+A: Twelve hundred and forty in writing, with everything named, is worth more than a cheaper number that keeps moving. Ask him for the new pictures so you can see the soft places for yourself. If you want a second opinion, now is the moment, though that means another week with a bucket.
+U: I have seen them. He pushed a screwdriver into the wood and it went in up to the handle. I do not need a second opinion about that. I have said yes, and he starts on the nineteenth.
+A: Then the decision is made. Clear the loft underneath the chimney before he comes, cover whatever you leave up there, and move the car, because scaffolders will want the whole of the drive.
+U: The loft is a day's work on its own. There is a suitcase of letters up there that belonged to Tamsin's great aunt, and a box marked cables that I am afraid of.
+A: Bring the letters down first, since paper is the thing that cannot be dried out and used again. The box marked cables will be exactly as frightening in ten years' time as it is today.
+U: That is fair. I will bring the suitcase down tonight. Do I need to tell the insurance people about any of this?
+A: Ring them and ask, without assuming much. Policies generally cover sudden damage and not slow wear, so the lead will probably be yours to pay for, but the ceiling might be covered. Have the dates from your pencil marks ready, because that is just what they will want to know.
+'''
+
+[[conversation]]
+key = "dishwasher"
+speaker = "Imre"
+topic = "the dishwasher has stopped"
+text = '''
+U: The dishwasher stopped in the middle of the night with the plates still dirty and an inch of water in the bottom. It is beeping, and it will not let me start another program.
+A: An inch of water left behind means that it could not empty itself. Before anything else, turn it off at the wall. Then take out the bottom basket and look at the filter underneath, which twists out on most machines. It is nearly always food, and occasionally it is a piece of glass.
+U: The filter was revolting, and there was a cherry stone and part of a label in it. I cleaned it and tried again, and now it hums for a minute and then stops. The display says E-67, which is not in the booklet at all.
+A: If it hums and nothing moves, then the pump is trying to turn and something may be holding it. On many machines there is a small cover beside where the filter sits, and behind it a little wheel that you can turn with a finger. With the power off, bale out the water with a cup and see whether it spins.
+U: There was a second cherry stone jammed right in the wheel. I got it out with a teaspoon handle, it turns freely now, and the machine is running as I type this. I feel like a surgeon.
+A: Well done. That will have been it. The code will most likely have been the machine reporting that the pump was blocked, so write it down beside the sink with what cured it, because it will happen again and you will not remember which cover it was.
+U: I have written it on the inside of the cupboard door. It is becoming quite a collection in there. There is one about the boiler, and one in Tamsin's writing that only says do not trust the dial.
+A: That is the best manual a house can have. Date the entries. As for the machine, scrape the plates but do not rinse them, clean the filter once a month, and be more suspicious of cherries.
+'''
+
+[[conversation]]
+key = "telescope"
+speaker = "Imre"
+topic = "buying a telescope"
+text = '''
+U: I have wanted a telescope since I was nine years old, and I have decided that being fifty one is a good enough excuse. I know nothing at all. I have been reading about it for a week, and I now know less than when I started.
+A: That is the usual effect. The thing that nobody tells beginners is that the best one is the one that you will actually carry outside. The width of the opening decides how much you can see, but a huge one that lives in a cupboard sees nothing. Where would you be using it?
+U: The back garden mostly. It is fairly dark once next door have gone to bed. I would like to be able to see the rings of Saturn properly, and I would like it not to take half an hour to set up, because by then it will be cloudy.
+A: Then look at a simple reflecting one on a wooden turntable base that sits on the ground. There is nothing to line up and nothing to plug in. You put it down, point it and look. A mirror of six or eight inches will show the rings clearly, with the gap in them on a steady night.
+U: That is a great relief. The ones I was reading about had motors, and an app, and a manual of ninety pages. Is there any advantage in buying second hand? There is a man from the astronomy society who is selling one.
+A: A large advantage, if he is from a society, because he will have looked after it, and he will show you how it works. Check that the mirror is not scratched or cloudy, though a little dust does not matter at all, and that the tube moves smoothly without sticking.
+U: I went to see it. It is an eight inch, twelve years old, and it lives under a hand sewn cover with moons on it. I paid a hundred and ninety for the telescope and he threw in three eyepieces and an hour of his time. We looked at the Moon in broad daylight.
+A: That is a very good buy, and the hour was worth as much as the eyepieces. Start with the lowest power one every time, since it shows the most sky, and only change once you have found what you are after. Let the whole thing stand outside for half an hour beforehand, because a warm mirror gives a shimmering picture.
+U: So I do have to wait half an hour after all. I suppose I can wait indoors. The first clear night was last night, and I found Saturn on my own after a lot of swearing. It looks like a drawing. It looks like somebody has stuck it on the end of the tube as a joke.
+A: Everybody says that, and it is still true every time. It means that your mirror is in good order. While it is well placed, look for a faint speck close by which stays with it from night to night, because that is its biggest moon.
+U: I saw it! I thought it was a star. Tamsin came out in her dressing gown and looked for a long time, and then she said a word that I will not write down here. She wants to know what else there is.
+A: Show her a cluster of stars next, as they are easy, and beautiful at low power. The Pleiades in the autumn, and the sword of Orion once the winter comes. Take a red torch with you and not a white one, since it takes twenty minutes for your eyes to adjust to the dark, and one second to spoil it.
+U: I have painted the end of an old torch with nail varnish. It works perfectly, and it looks terrible. The society meets on the first Friday of the month in the library at Stowe Magna, and the man has invited me.
+A: Go along. The next thing that you will want to know is something you do not know the name of yet, and a room full of people with cold feet and strong opinions is the best place to hear about it. Take a chair as well when you observe. People see far more sitting down than standing bent.
+'''
+
+[[conversation]]
+key = "allotment"
+speaker = "Tamsin"
+topic = "the first year of the allotment"
+text = '''
+U: We have been given an allotment after four years on the list. It is plot nineteen, it is the size of a tennis court, and it is entirely brambles apart from one corner where there is a bath.
+A: Congratulations, and do not try to clear all of it. Take a quarter this year and cover the rest with something dark, so that it does some of the work for you. Brambles need the crown digging out. If you only cut them, they regard it as encouragement.
+U: Wilf has the next plot along and he said exactly the same thing. He has been there for thirty years and his beans look as if they were drawn with a ruler. He has lent me a mattock, and I cannot lift my arms today.
+A: A mattock is the right tool and the arms are the right result. Do an hour at a time. Before you plant anything, find out what the soil is like, because it decides everything else. Take a handful when it is damp and squeeze it. Does it hold together or fall apart?
+U: It holds together so well that I could have made a pot from it. Wilf says that the whole of our end is heavy clay, and that it floods by the gate in January. He grows his carrots in dustbins because of it.
+A: Clay is hard work, but it feeds things well. Never walk on it or dig it when it is wet, because it sets like brick. Put compost or old manure on top in the autumn and let the worms take it down. Potatoes are a good first crop there, since growing them breaks the ground up for you.
+U: Potatoes then, and some onions, and I am having sweet peas because it is my allotment and I want them. I have ordered rhubarb as well, but I have read that you must not pick it in the first year.
+A: That is right. Leave it alone the first year, take a few sticks in the second, and after that it will outlive you both. Put it somewhere permanent, away from where you will be digging, and mark it, because it vanishes completely in the winter and people put a fork through it.
+U: It can go next to the bath. The bath is staying, by the way. I have decided that it is a pond. There was already a frog in it who seemed to think so too.
+A: A frog is worth more than any amount of slug pellets. Lean a plank in it so that things can climb out, and let it fill from the rain and not the tap. By next summer it will be the hardest working thing on the plot.
+U: What do I do about the water? There is one tap for the whole field, and it is at the far end. I carried eleven cans yesterday, and I counted every one of them.
+A: Water less often and more deeply, in the evening, at the roots. Collect what runs off the shed roof if there is one. A thick layer of straw or grass cuttings on top of damp soil will save you more trips than anything else you could buy.
+'''
+
+[[conversation]]
+key = "beehives"
+speaker = "Imre"
+topic = "keeping bees"
+text = '''
+U: Tell me honestly whether keeping bees is a sensible thing for a man with a full time job and a small garden. Wilf's cousin is giving up, and he has offered me a hive with the bees already in it.
+A: Honestly, it is a good hobby and a poor impulse. They need about an hour a week from the spring until late summer, very little in the winter, and there are a few days a year when they need you immediately and it will not be convenient. A small garden is not a problem, provided that they do not fly straight across somebody's path.
+U: There is a corner behind the shed which faces the field, so they would go up and over the hedge. My concern is Tamsin. She was stung as a child, and she swelled up a good deal, though it was only the once.
+A: Then that question comes before all the others. One big swelling is not the same as a dangerous allergy, but it is worth her asking a doctor before there are forty thousand of them at the bottom of the garden. Go and stand beside an open hive at somebody else's first, too, both of you, and see how it feels.
+U: She has seen the doctor, who was not worried but gave her something to keep in the kitchen just in case. We both went to the cousin's on Sunday. She lasted longer than I did. I had a bee inside my veil and I behaved very badly.
+A: Everybody has one inside the veil sooner or later. Walk away slowly, and deal with it somewhere else. If you were both still interested afterwards then that is a good answer. Is there a local association? Most of them run a course over the winter, and they will find you somebody to telephone.
+U: There is, and I start in January, eight Wednesday evenings. The cousin will keep the hive until April and then help me to move it. He says that you have to move them either less than three feet or more than three miles, and I cannot tell whether he is joking.
+A: He is not joking, it is an old rule and it works. They learn exactly where home is, so if you take it a short distance they all go back to the old place. Move them at night, or early, with the entrance closed and the parts strapped together, and drive as if there was soup on the seat.
+U: Moved, last night, with Oskar driving and me holding on to the strap and listening to them hum. It was one of the strangest half hours of my life. They are behind the shed now, and this morning they were flying about in little loops in front of it.
+A: Those loops are them learning the new place. Leave them be for a few days, and then have a quick look on a warm afternoon. What you want to find is eggs, which look like tiny grains of rice standing on end, because if there are eggs then there is a queen, whether or not you ever see her.
+U: I found eggs, and I found her too. She has a blue dot on her back that the cousin put there. I stood there grinning at a box of insects. I also have a question about space, because it already looks rather full to me.
+A: If most of the frames are covered with bees, then give them another box on top now. Crowding is what makes them leave, and once they have decided to go it is very hard to talk them out of it. From now until midsummer look every seven days, and look for long cells hanging down like peanuts.
+U: There were two of those today. I rang the woman from the association, and she came out in her gardening clothes, and we split them into two hives. So now I have two hives, and I have had bees for five weeks.
+A: That is how it happens to everyone. You did the right thing at the right time. Keep a notebook, one page for each hive, with the date and what you saw, because you will be sure that you will remember which was which and you will not.
+U: I have a notebook. We took off fourteen pounds of honey in August, which Tamsin has put into the smallest jars she could find so that it looks like more. It tastes of lime trees. I am insufferable about it.
+A: You are entitled to be. Leave them plenty for themselves, treat them for mites once the honey is off, and narrow the entrance before the wasps get interested. Then leave them alone until the spring, which is the hardest part of all.
+'''
+
+[[conversation]]
+key = "kiln"
+speaker = "Tamsin"
+topic = "the pottery class"
+text = '''
+U: I made a bowl. An actual bowl, on a wheel, at the evening class. It is lopsided and as heavy as a doorstop, and I am prouder of it than of anything I have done at work in ten years.
+A: That is as it should be. The first one that stays up is the hardest one you will ever make. Heavy means that you left the walls thick, which everybody does, because the moment before it gets thin is the moment before it collapses. Has it been fired yet?
+U: Once. It came out pink and rough. Now I have to choose a glaze, and there is a shelf of thirty buckets that are all the same grey sludge, with labels on them that seem to have been written by a doctor.
+A: The sludge tells you nothing at all, so look at the test tiles, and then expect yours to be a little different. Two things matter. Wipe the foot clean, or it will stick to the shelf. And do not put it on too thick, since what runs down a bowl sets at the bottom like glass.
+U: I went for a blue one called Tidewrack over white on the inside. The teacher, who is called Mrs Vanterpool and has forearms like a blacksmith, held my wrist while I dipped it and counted to three out loud.
+A: Three seconds is a good dip. She will have seen a great many people count to nine. When does it come out? Opening it is the best part, and also the worst part, because you never get quite what you asked for.
+U: She opened it on Monday. Mine is blue at the rim and nearly green where it pooled, and there is one small bare patch in the shape of a thumb, because it is my thumb. I am keeping my keys in it.
+A: The thumb is the part you will like best in ten years. For the next one, try for the same shape again and not a new one. You learn far more from five of the same bowl than from five different things.
+U: That is what she said, and then she made me cut one of them in half with a wire to look at the thickness. It was horrible. It was also extremely useful, and I could see exactly where I had stopped being brave.
+A: She is a good teacher, then. Cutting them in half is the quickest lesson there is. Does the class go on after Christmas, or is it only the one term?
+U: It goes on. I have paid for another ten weeks. We are doing handles next, and she says that handles are where friendships end.
+U: The handle term has begun. I pulled eleven and I kept one. Mrs Vanterpool says that a handle ought to look as if it grew there, and that mine look as though they had been in an accident.
+A: One in eleven is about the usual rate. Pull them longer than you need and cut them, let them stiffen until they hold a curve, and roughen both the places where they join. If they crack at the join as they dry, then the two parts were not equally wet when they met.
+'''
+
+[[conversation]]
+key = "dinner-guests"
+speaker = "Tamsin"
+topic = "cooking for eight"
+text = '''
+U: We are feeding eight people on Saturday and I would like it to be something that I can make beforehand, so that I am not stuck in the kitchen being cross while everybody else is having a nice time.
+A: Something slow, then. A stew or a braise is better on the second day, and it only needs warming through. Make it on Friday, do the vegetables on Saturday morning and buy the pudding. Is there anything that people cannot eat?
+U: Philippa does not eat meat. Oskar is allergic to walnuts, really allergic, he carries a pen for it. Nadia will eat anything that stands still. And I will not have coriander in the house, because to me it tastes of soap and always has.
+A: Then cook one large pot with no meat in it and make it so good that nobody misses it, rather than doing two. Beans or lentils with something smoky and something sharp. Check the labels on the bread and the pudding for nuts as well, since that is where they hide, and keep a separate spoon.
+U: I like the one pot idea. White beans, smoked paprika, a lot of tomatoes, and those little peppers in a jar. Imre can do flatbreads, because he likes to show off with the hot pan.
+A: That sounds right. Cook the beans until they are soft before anything acid goes in, because tomatoes will stop them softening. Add a spoon of vinegar at the end and salt it again on the day, since beans swallow salt overnight.
+U: I nearly put the tomatoes in at the start. You have saved Saturday. What about before we eat? They are coming at seven, and Wilf is always early, because he goes to bed at ten.
+A: Put out something that needs no attention. Olives, radishes with butter, whatever that jar of small peppers has left in it. If Wilf is early then give him a job to do. People who arrive early are happiest with a knife and a board.
+U: He can slice the bread. For pudding I am buying a lemon tart from the good place, and I checked, and there are no nuts in it or anywhere near it. I am serving that with the last of the raspberries.
+A: Then you have cooked one thing, and it will look like four. Set the table on Friday night as well. It takes ten minutes then, and on Saturday it somehow takes forty.
+U: It went beautifully. Wilf arrived forty minutes early and sliced four loaves. Philippa asked me for the recipe, and Imre burned one flatbread on purpose so that people would notice the others.
+A: That is a success by any measure, with the four loaves included. Write down what you did with the quantities for eight, while you remember them, and what was left over. Somebody will ask you to do it again, and next time you will want to spend Friday night differently.
+'''
+
+[[conversation]]
+key = "sleep"
+speaker = "Imre"
+topic = "waking in the small hours"
+text = '''
+U: It is ten to four and I am awake again. That is every night for a fortnight. I go off without any trouble at eleven, and then I am staring at the ceiling thinking about gutters.
+A: Waking at the same time every night is often a habit that the body has picked up, more than it is a sign of something wrong. The usual advice sounds backwards. If you have been awake for twenty minutes, get up, sit somewhere dim and do something dull until you are sleepy, so that bed goes back to meaning sleep.
+U: I have been lying there looking at the phone, which I know is the wrong answer. The thing is that I am not worried about anything in particular. It is just that at that time of night everything has the same weight, and a gutter seems as important as a funeral.
+A: That is a very exact description of it. Nothing gets solved at four in the morning, but writing it on a piece of paper by the bed can stop it going round. Leave the phone in another room. Do you have anything to drink in the evening, tea or coffee or wine?
+U: I have a pot of strong tea at about nine. I have always done that. My father did it as well, and he slept like a dead man, although he also worked in a quarry.
+A: The quarry may have been doing some of the work. Tea at nine is still about in your blood in the small hours, more so as you get older. Try stopping it after lunch for two weeks, change nothing else, and see. If it makes no difference then you can have it back.
+U: Two weeks without the evening pot. I will try it, but I want it noted that I am unhappy about it. Tamsin has offered me something made of flowers which smells like a hedge.
+A: It is noted. The hedge will do no harm, and it keeps the ritual, which may be the part that you would miss. Get up at the same time each morning whatever sort of night you have had, even at the weekend. That does more than an early night.
+U: It has been twelve days. I slept through until six on four of them, and I have stopped dreaming about the gutters. I resent this very much, because it means that it was the tea.
+A: It might also have been the phone, since you gave up both. Keep going to the end, and then try one cup in the evening and see what happens. If it does come back, or if you are worn out in the day even after a full night, that is worth mentioning to a doctor.
+U: Final report. I tried a single cup at nine o'clock on Friday, purely as science, and I was awake at ten to four on the dot. I have written it on a card and put it in the tea tin, facing upwards.
+A: That is about as clear as an experiment gets with one person in it. The card is a good idea, since you will argue with yourself about it by the spring. You could still have the pot, the cup and the chair at nine, with something else in them. It is a shame to lose the half hour as well.
+'''
+
+[[conversation]]
+key = "job-worries"
+speaker = "Tamsin"
+topic = "thinking about work"
+text = '''
+U: Can I think out loud about work for a minute? I am not asking you to fix it. I had my review today, and it was good, and I came out of it and sat in the stairwell for a quarter of an hour.
+A: Think out loud as long as you like. A good review that sends you to a stairwell is worth listening to. Was it something that was said, or was it that nothing was?
+U: They told me I am in line to run the whole department when Marguerite retires. Everybody seemed to think that I would be delighted. And all I could think was that I would never do any actual drawing again. I would do spreadsheets about other people's drawing.
+A: So the reward for being good at the thing is to stop doing the thing. That is a common trap, and it is reasonable to be sad about it instead of flattered. Is there a version of next year that you would look forward to?
+U: I would like to hand in my notice and go freelance. There, I have said it. I have not told Imre in those words. I have enough saved for about seven months, and two people have already asked me whether I take on private work.
+A: Seven months and two people asking is more than most start with. You do not have to decide it tonight, but you could find out some of the answer without leaving. Take one of those two jobs, do it in the evenings, and see whether it feels like more work or like a rest.
+U: That is sensible, and slightly annoying. I think I wanted you to tell me either to jump or not to be ridiculous.
+A: I do not think that it is ridiculous. I also think that the person who should hear it next is Imre, before the plan gets too tidy. People can be surprised by a finished decision and hurt by it, even when they agree with it.
+U: You are right. I will tell him on Sunday, when we are walking and he cannot make a list. He makes lists when he is frightened. The last time I had big news he made a list about the fridge.
+A: Walking is a good place for it, since nobody has to look at anybody. If a list appears later on, take it as interest. You might even ask him to do the one about what the seven months would have to cover, because that is a list worth having.
+'''
+
+[[conversation]]
+key = "portuguese"
+speaker = "Imre"
+topic = "learning a language"
+text = '''
+U: I have started learning Portuguese. There is no reason at all. A man at the bus stop was talking on the telephone in it and I thought that it was the nicest noise I had ever heard, so I went home and began.
+A: That is as good a reason as any, and better than most. Liking the noise is what keeps people going after the first month. Are you using a book, an app or a person?
+U: An app, and I have come to hate it. It has taught me how to say that the turtle is drinking milk. It is very cheerful, and it is never going to help me at a bus stop.
+A: The app is fine for ten minutes of vocabulary and useless for the rest. What you are missing is hearing it at full speed. Listen to something every day, even if you understand almost none of it, and look for somebody to talk to badly once a week. The badly part is important.
+U: I have found somebody. Her name is Graça, she is a retired judge, and we talk on the computer every Wednesday evening for half an hour in Portuguese and half an hour in English. She corrects me as if I was in the dock.
+A: A judge is an excellent choice. Ask her to write down the three mistakes which you make most often, and to ignore the rest of them for a month. If everything is corrected at once, nothing is.
+U: She did that. Number one is that I swallow the ends of the words too little, apparently, because the Portuguese swallow nearly all of it. Number two is the word for grandmother and the word for grandfather, which are the same word with a different hat on.
+A: They do differ by just one vowel, open in one and closed in the other. Record her saying the pair, and yourself after her, and listen to them one after the other. It is easier to hear on a recording than it is in your own mouth.
+U: I called her grandfather a grandmother for a full five minutes, and she let me do it. What should I read? I would like to read something real, but I do not want to look up every second word.
+A: Read something that you already know well in English, since the story will carry you over the gaps. Children's books are harder than people expect, being full of animals and odd verbs. Or a newspaper, but only the weather and the football, which use the same thirty words every day.
+U: The weather, then. I will be able to tell the man at the bus stop that it is going to rain in the north. That will be a start.
+U: I spoke to the man at the bus stop. I told him that it would rain in the north. He was so astonished that he missed his bus. He is called Tomé, he comes from Braga, and he mends lifts.
+A: That is the entire reason for learning a language, in one bus stop. You might ask him what he misses, as everybody has an answer to that, and it is nearly always food. Tell the judge as well, since she will want to know that her grandmother and grandfather were not wasted.
+'''
+
+[[conversation]]
+key = "book-club"
+speaker = "Imre"
+topic = "choosing a book"
+text = '''
+U: It is my turn to choose for the book group, and I am under some pressure because the last one that I picked was four hundred pages about herring. Several people have not forgotten it.
+A: Then pick something short this time. A short book that people argue about makes a better evening than a long one which half of them did not finish. What do they enjoy, when they enjoy something?
+U: Nadia likes a crime. Wilf likes anything with a map at the front. Philippa will read whatever it is, twice, and arrive with notes. I want something that is not going to be on the television.
+A: A novel with a puzzle and a strong sense of place would cover the crime and the map together. Something older might be the answer, since nobody will have seen it. Look for one that you could read in two evenings.
+U: I have found the very thing in the charity shop, and there were three copies, which is practically a sign. It is called The Salt Ledger, it is a hundred and sixty pages, and it has a map. A customs clerk finds that someone has been keeping two sets of books, and then the lighthouse goes out.
+A: That sounds ideal. Three copies, and it can be borrowed or bought for the rest. Read it yourself first, all of it, in the light of the herring. Then write down three questions that do not have an answer in the book, because those are what will fill the evening.
+U: I read it in one go on Sunday, and I did not guess the ending. My three questions are whether the clerk was right to burn the page, who lit the lamp, and why the wife never speaks. We are meeting here on the last Wednesday of the month.
+A: Those are good ones, the third most of all. Keep it back for when the talk slows down. Do you feed them, or is it that sort of group where someone brings a cake and everybody pretends to be surprised?
+U: The second sort. It is always Philippa, and it is always seed cake, and we are always surprised. I shall do cheese as well, since there is some of that quince stuff left.
+A: Then you have a map, a crime, a cake and an argument. The herring will be forgiven, although I would not mention it first.
+'''
+
+[[conversation]]
+key = "radio"
+speaker = "Imre"
+topic = "a radio from the car boot sale"
+text = '''
+U: I bought an old short wave radio at the car boot sale for six pounds. It weighs about the same as a sheep. When I turned it on there was a hum and a smell of dust, and then a man reading out numbers in what I think was Czech.
+A: Then it works, more or less, which is remarkable for six pounds. The dust smell is normal the first time. If it turns into a burning smell, or if the hum gets louder as it warms up, switch it off and have it looked at, because old parts inside can fail and they hold a charge.
+U: The hum is steady. The man with the numbers was only there for ten minutes, and I have not been able to find him since. What else is there to listen to? The dial has the names of cities on it, and I suspect that most of them have moved.
+A: Many of the big stations have closed, but at night you will still get plenty, because the signals bounce back down from the sky once the sun has gone. Put up a long wire for an aerial. Ten metres of anything, out of the window and into a tree, will make more difference than any adjustment to the set.
+U: The wire goes to the apple tree now. It is like taking your fingers out of your ears. I have found a group of people who talk to each other every Sunday morning at nine on 7.185, mostly about their knees and their aerials. I think of them as friends.
+A: Those will be amateurs, holding a regular meeting on the air. You can listen all you like, but you need a licence before you may join in. Write down the time and the number on the dial when you find something, since the old scales are never accurate and you will want to get back to it.
+U: I have started a log, like a ship. One of them is called Desmond, and he has a cat that he holds up to the microphone. Is the licence difficult to get?
+A: The first level is not. It is a short course and a multiple choice paper, and much of it is about not electrocuting yourself or annoying your neighbours. The club that Desmond belongs to will probably run one, or know who does.
+U: I have the bees on Wednesdays from January, so it would have to be after that. I am running out of evenings. Tamsin asked me whether there was anything that I was not taking up.
+A: It is a fair question. The radio will wait, since it has already waited sixty years. Listening costs nothing, and Desmond does not know that you are there.
+U: The set went quiet last night in the middle of Desmond's cat. There was no smell and no bang. The light behind the dial is on, but nothing comes out, not even the hum.
+A: No hum at all with the light still on suggests the output side, a valve that has died or a loudspeaker lead that has come away. Look at the wires to the speaker first, with it unplugged and left alone overnight. If it is a valve then the club will have somebody with a drawer full of them.
+'''
+
+[[conversation]]
+key = "spare-key"
+speaker = "Imre"
+topic = "going away and leaving the house"
+text = '''
+U: We are both away for four days next month, and for once there is nobody staying here. I want to leave things so that somebody could get in if there was a problem. What do people normally forget?
+A: Water and food for whatever is alive, the bins, and telling the right person where things are. Write one sheet of paper with where the water turns off, where the fuses are and which vet you use, and put it in the middle of the kitchen table. Who is going to look in?
+U: Wilf will do mornings for the cats. He has had a key for years. The problem is what happens if he cannot come, because Nadia would be the next one and she does not have one.
+A: Then either have another one cut for Nadia, or leave one outside. If you leave one, avoid the mat, the flowerpot and the ledge above the door, which are the first three places that anybody looks.
+U: I have thought of somewhere better. The spare is on a nail inside the lid of the water butt, behind the greenhouse. You would have to know. It is tied on with fishing line so that it cannot fall in.
+A: That is a good place. Tell Nadia in person, and do not put it in a message, and check that the nail is not going to rust through. Try the key in the lock before you hang it there. A surprising number of spare keys have never been tried.
+U: It is as well that you said so. It turned the wrong way and stuck. I have had a new one cut and that one works. I have thrown the old one away, after moving it out of the drawer and back into the drawer twice.
+A: That drawer is where they all come from. For the four days, put one lamp on a timer, stop any deliveries, and ask Wilf to move the post off the mat. Those are the things that tell a stranger that a house is empty.
+U: The lamp is done. I have also written the sheet for the table, and I found that I did not know where the water turns off. I have lived here for eleven years. It is under the stairs, behind the ironing board, if you ever need it.
+A: Under the stairs behind the ironing board. That is a very ordinary place for it to be. Turn it once a year, because a tap that nobody has touched for eleven years may not move on the day that you want it to.
+U: Home again. Nothing burned down. Wilf left a note which says that the cats had been fed, that the post is on the stairs and that our clock is slow. Nadia did not need the key, but she went and checked that it was there, on principle.
+A: That is exactly the kind of neighbour to have. Put the sheet from the table away somewhere safe rather than in the bin, since the next time you will only have to change the dates on it. And see to the clock, because he will certainly look again.
+'''
+
+[[conversation]]
+key = "swimming"
+speaker = "Tamsin"
+topic = "the bad knee"
+text = '''
+U: My knee has been bad since the allotment. It is the left one, on the inside, and it is worst when I am going down stairs. The physiotherapist says nothing is torn, but I have to stop kneeling on frozen ground, which is a fair point.
+A: Good news about the tear. Pain on the stairs like that is often the muscles above the knee not doing their share. Did she give you exercises? They are always dull, and they always work, provided that you do them after it stops hurting as well as before.
+U: She gave me four, and I have to do them while the kettle boils. She also said that I should swim, but not breaststroke, since the kick is the worst possible thing for it. I only know breaststroke. I learned it in 1986 and have added nothing since.
+A: Then you will need to learn front crawl, or go up and down on your back. Backstroke is the quicker of the two to pick up if you do not mind not seeing where you are going. Most pools have a slow lane and somebody who teaches adults.
+U: They have a class for adults on Monday mornings at the Fenwick baths, before work. I went. There were five of us, all looking as if we were waiting to be shot. The teacher is about twenty, and she calls everybody my love.
+A: That is five people who were braver than their neighbours. Breathing is the whole of it, in the beginning. If you hold your breath you sink and you panic, so hum into the water, which makes you breathe out without having to think about it.
+U: Humming! I am turning into a person who hums in public. It worked, though. I did a whole length of crawl on the third week without stopping, and then I had to hang on to the side and pretend to be adjusting my goggles.
+A: A whole length in three weeks is quick. Pretending to adjust your goggles is a recognised part of the stroke. How is the knee behaving?
+U: It is better. I can do the stairs in the morning without swearing. The physiotherapist would like me to carry on for three months, and I have bought a kneeling mat for the allotment that Wilf says is cheating.
+A: Wilf has had thirty years to ruin his own knees. Carry on with the exercises, use the mat, and get up from it on the good leg. If the knee ever swells, or locks so that it will not straighten, go back to her instead of swimming through it.
+U: I have been put into the next class up, which meets at the same time but at the deep end. I can do four lengths. My love says that I kick like somebody who is trying to get out of a sleeping bag.
+A: Four lengths is a long way from pretending to adjust your goggles. For the kick, keep the legs long and loose and let it come from the hip, with your feet just breaking the surface. Hold a float and do nothing except kicking for one length each time you go. It is boring, and it works.
+'''
+
+[[conversation]]
+key = "optician"
+speaker = "Tamsin"
+topic = "booking an eye test"
+text = '''
+U: I can no longer read the back of a seed packet. I have been holding things further and further away, and I have now run out of arm. I suppose that this means glasses.
+A: It probably does, and there is nothing unusual about it. Reading glasses from a chemist may be enough, but have a proper test first, because they look at the health of the eye as well, and some of what they find has no symptoms at the start.
+U: That is what Nadia said, in her nurse's voice. I have booked it. My eye test is on the third of November at twenty past two, at the place next to the fishmonger. I have to bring a list of what I take, which is nothing apart from cheese.
+A: Bring any old glasses as well, if you have them, and sunglasses, since they sometimes put in drops that make everything very bright for a few hours. If they do that, you should not drive home.
+U: I will walk. It is good for the knee, supposedly. Do I have to choose the frames there and then? I am dreadful at it. I bought the last pair of sunglasses because the man in the shop looked tired.
+A: No. You can take the prescription away with you and choose somewhere else, or on some other day. Take somebody along who will tell you the truth. Failing that, take photographs of yourself in each pair, and look at them the next day, when nobody is waiting.
+U: Philippa will tell me the truth. She told me the truth about my singing, and I have only just recovered.
+A: Then Philippa it is. For allotment and kitchen use, choose something light and cheap that you will not mind losing, because reading glasses spend their lives in the wrong room.
+'''
+
+[[conversation]]
+key = "optician-moved"
+speaker = "Tamsin"
+topic = "the eye test has been changed"
+text = '''
+U: The opticians telephoned while I had my hands in a bucket. The woman who does the tests has broken her wrist falling off a horse, so they are moving everybody. My eye test is now on the seventeenth of November, in the morning, at ten to eleven, and not on the third.
+A: The seventeenth at ten to eleven. That is a pity for her wrist. Have you written it down somewhere that is not a bucket?
+U: On the calendar, in the red pen, underneath the choir corrections. That page is beginning to look like a school report. It is the same place, next to the fishmonger, and I still need to bring the list.
+A: It is only two weeks later, so nothing is lost. In the meantime a cheap pair of readers for the seed packets will not do your eyes any harm. They magnify and nothing more.
+U: I have borrowed Imre's. We are the same strength, which he found romantic and I found depressing. I look like an owl which has had some bad news.
+A: Owls carry it well. Do tell the opticians that you have been using them, and which strength, because it gives them a place to start. And if you notice flashes of light, or a sudden crowd of floating specks, do not wait for the seventeenth, but ring that day.
+U: Nothing like that. It is only print. Print, and the instructions on the glaze buckets, and the numbers on the oven, which I have been guessing since about March.
+A: That does explain one or two things. Put a dab of bright paint on the oven dial at the setting you use most, and you will not have to guess even when you have left the glasses at the allotment.
+'''
+
+[[conversation]]
+key = "letters"
+speaker = "Tamsin"
+topic = "my great aunt's letters"
+text = '''
+U: Imre brought the suitcase down from the loft, and it is full of my great aunt Isolde's letters. She was a lighthouse keeper's daughter. I have been typing them up. Can I paste in the first batch, and will you tell me what you make of them?
+A: Yes, please paste them in. Leave in anything you are not sure of, and mark it as uncertain.
+U: This is the first batch. They are all to her sister Maude, and none of them has a year on it, only the day and the month. I have left out the parts that I cannot read.
+
+Dear Maude, you ask what we do here all winter and the answer is that we carry things. We carry the oil up and we carry the ashes down, and in between we carry the water, because the pump froze on Tuesday and Father says that it will not thaw before the week is out. There are one hundred and ninety four steps and I know every one of them by its temper. The forty first is loose. The hundred and twelfth rings if you strike it with your heel, and I do, each time, for luck. You are not to tell Mother that I do.
+
+Dear Maude, the relief boat did not come. That is nine days now. Father is not worried, but he has begun to weigh the flour. We have eggs, because the hens do not know that there is a storm, or do not care. I have read everything in the house twice, including the almanac, and I can now tell you the time of high water at eleven ports that I shall never see. I should like to see one of them. I should like it to be Lisbon, for no better reason than the sound of it.
+
+Dear Maude, the boat has come, and there was a new assistant on it, and he was green in the face and carrying a violin. His name is Mr Aldous Pike. Father looked at the violin for a long time and then said that he supposed it would not eat much. He has the small room below the store. He can play four tunes. By Sunday I expect that we shall know them.
+
+Dear Maude, there are five tunes. The fifth is one that he has made himself and will not tell us the name of. I have drawn it on the back of this, as I hear it, going up and down like the stairs. You will say that a tune cannot be drawn, but you have not been here in January. Mr Pike has mended the forty first step without being asked to. I went up in the dark and put my foot down ready for it to move, and it did not, and I nearly fell over from the surprise.
+
+Dear Maude, thank you for the wool. I have made Father a pair of stockings, and he has said that they are stockings, which from Father is a speech. We had a bird strike the glass on Thursday night, a big one, and it cracked a pane right across. Father and Mr Pike changed it between them in the wind with a rope around each of them, and I held both of the ropes. I did not know until afterwards that I had cut my hands. I was only thinking that there were two ropes and that I had two hands, and that it was good that there had not been three of them.
+
+Dear Maude, the relief came with your parcel, and I have read the book that you sent. I read it aloud, since Father was mending a net and could not get away. He said that nobody in it did any work. Mr Pike asked me to go back and read the storm again, and then told me what the captain ought to have done, and he was quite right, although it would have made it a much shorter book. We are to have a new pump. I shall believe in it when I see it on the landing with its feet dry.
+
+Dear Maude, the fog has been down for six days and we have sounded the horn every two minutes for all of them. One stops hearing it, and then one hears it stop. I have slept with a pillow on my head. The cat has moved into the coal hole and will not discuss it. In the middle of the fourth night a fishing boat answered us, quite close, three short notes, and Father took off his cap to it, although of course they could not see him, and nor could I, very well. I do not think that he knew I was on the stair.
+
+Dear Maude, you must stop asking me about Mr Pike. He is a perfectly ordinary person with a violin. He is teaching me the names of the stars, and he has most of them wrong. I have looked them up in the almanac and I have not told him. The hens like him. The spring is nearly here, and there is a sort of green on the rocks that will be thrift by the time you read this. If you come in June, bring a book, any book, and a pair of shoes that you do not love.
+
+Dear Maude, no, I shall not come to live in the town. I have thought about it, as you asked me to. I thought about it all the way up the stairs and all the way down again. I should have a gas ring and a window looking on to a wall, and people would ask me what I do. Here nobody asks. The lamp is lit, or else it is not, and it has never once been not. I think that is a better answer than most people have. Do not be cross with me. Send more wool, and come in June.
+
+Dear Maude, I did count them for you, as you asked, all the things that I should miss if I went. The list is as follows. The noise of the shutters. Father saying good morning to the lamp when he believes himself to be alone. The hour before it is light, when everything is the same grey and one could be anywhere. The hens, but not the brown one. My own window, which sticks. I had put down the forty first step, and then I remembered that it has been mended, and I found that I minded that, a little. So there is your list. It is not a long one, but I notice that there is nothing on it which would go into a trunk.
+
+Dear Maude, a gentleman has been to inspect us. He wore gloves, and he ran one of them along the rail of the gallery and looked at it, and it was clean, and I think that he was disappointed. He has written in the book that the station is in good order. He asked Father whether it was a suitable life for a young woman, with me standing there holding the inkwell. Father said that he had better ask the young woman. He did not ask. He had some cake and went away on the afternoon tide, and he has left one of the gloves behind.
+
+Dear Maude, it is decided and I would rather that you heard it from me than from Mother. Mr Pike has been given his own light, at the Calder Rock, from September, and he has asked me whether I would mind the stairs there, of which there are two hundred and six. I told him that I should have to count them first. He has gone very quiet, and is playing the fifth tune, and Father has gone up to polish something which he polished this morning. It does not have a name after all. He says that he was waiting to see how it came out.
+A: What stands out is that she never says that she is lonely, and never says that she is happy, but she counts things in both cases. The steps, the ropes, the days without a boat. When she is content the numbers are jokes, and when she is frightened they are exact. I would keep the letters in the order you have them, because the loose step in the first one is what makes the mended step matter.
+U: I had not noticed the counting, and now I cannot stop seeing it. She did marry him. They kept the light at the Calder Rock until 1951, and there is a photograph with the violin in it. I never met either of them. I used to think that she had had a small life.
+A: She seems to have thought about that question herself, on the stairs, and answered it. If there are more letters after the move, look for whether she tells Maude the number of steps again. I would be surprised if she did not.
+'''
+
+[[conversation]]
+key = "saturday"
+speaker = "Tamsin"
+topic = "short messages about Saturday"
+text = '''
+U: Is it raining where you are?
+A: I am not anywhere that it can rain. Is it raining where you are?
+U: Sideways.
+A: Then it is a day for staying in.
+U: We cannot. Imre has promised to help Oskar move a piano.
+A: In the rain, sideways.
+U: Up a flight of stairs, too.
+A: That needs four people, some straps and a blanket, at least.
+U: They have three people and a duvet.
+A: Then the fourth person is you, I am afraid.
+U: I was hoping that you would not say that.
+A: Take gloves with a grip on them. Nobody should stand below it on the stairs.
+U: Who stands below it, then?
+A: Two people take the weight from below but to the sides, never directly underneath it.
+U: I will tell them. They will not listen.
+A: Say it once and then hold the door.
+U: Holding the door is a job. I like that.
+A: It is a very important job.
+U: Update. The piano is in.
+A: And the people?
+U: One squashed thumb. Oskar's. He is being brave about it, loudly.
+A: Cold water, and keep the hand up. If the nail goes black and throbs, a nurse can sort that out quickly.
+U: Nadia is on her way with her bag. She sounded pleased.
+A: Then he is in good hands. Is the piano in one piece?
+U: One of the pedals came off. It is in my coat pocket.
+A: Put it somewhere safe and tell somebody where.
+U: I have told you.
+A: The pedal is in your coat pocket. Noted.
+U: It is stopping now. The rain.
+A: Of course it is.
+'''
+
+[[conversation]]
+key = "apples"
+speaker = "Imre"
+topic = "what sort of apple tree it is"
+text = '''
+U: There is an apple tree at the end of the garden that was here before us and nobody knows what it is. The apples are green with a rusty patch round the stalk. In October they are like chewing a fence, and by January they are the best thing I have ever eaten.
+A: That is how a keeping apple behaves. They were bred to be picked late, stored cold and eaten when there was nothing else, so the sharpness goes off as they sit. There are hundreds of local sorts and many have never been properly written down. Somebody may be able to name it from the fruit.
+U: There is an apple day in October at the big orchard at Tollmere, where you can bring three of them and a man looks at them. I took them in an egg box. He cut one in half, looked at the pips, smelled it, and said nothing for a very long time.
+A: That silence is usually a good sign. A common one gets named before it is out of the box. What did he say in the end?
+U: He says that it is a Brandvik Russet, and that he has only seen two of them before, and that both of those trees are now dead. He asked me whether he could come and take cuttings in the winter. I said yes before he had finished the question.
+A: That is a real find. He will want wood from this year's growth, about as thick as a pencil, taken when the tree is asleep. He will join it on to young roots, and in three or four years there will be more of them. Ask him for one back, as insurance.
+U: He offered me two. I have been looking at the tree differently ever since. I had been going to cut that low branch off because I hit my head on it, and now I am going to wear a hat.
+A: Hats are cheaper. If you do prune it, then take out only what is dead or crossing, in the winter, and never more than about a fifth of it in one year. An old tree which is cut hard panics and puts up a thicket.
+U: How should I be storing them? Last year half of them went soft, but it was a shoe box in the airing cupboard, and Tamsin has pointed out that this was not a serious attempt.
+A: Cold, dark, a little damp and not touching. A garage or a shed that does not freeze is ideal. Wrap each one in newspaper, look through them every couple of weeks, and take out any that have turned. Keep them away from the potatoes, because each of them spoils the other.
+U: He came with a pair of secateurs in a leather holster, like a gunslinger, and took nine cuttings. He has promised two of the young trees back to us in three winters. He measured the trunk as well, and thinks that it was planted at about the time the house was built.
+A: Then you had better find out when that was, as he will want to put it in his notes. Keep a record of who has the cuttings. With only one old tree left, the more gardens it is growing in the better, and it need not be only his. The allotment would do very well.
+'''
+
+[[conversation]]
+key = "museum"
+speaker = "Tamsin"
+topic = "volunteering at the museum"
+text = '''
+U: The little museum in town is looking for volunteers and I have put my name down, which I had promised not to do with anything else this year. It is one Saturday a month. They need somebody who can draw.
+A: One Saturday a month and it uses the thing that you are afraid of losing at work. That does not sound like one more thing so much as the right one. What do they want drawn?
+U: Everything. They have two thousand objects in drawers, and half of them only have a number tied on with string. They want small ink drawings for the catalogue, since a photograph of a black iron thing on a black shelf shows you nothing.
+A: That is still how it is done for a good deal of old material, because a drawing can choose what to show. Decide on a few rules at the beginning and keep to them. The light always from the top left, a scale beside each one, the same thickness of line for the outside edge.
+U: The curator said the same, except she said it as though I was going to forget. She is called Dr Ravensworth-Hale and she wears a magnifying glass round her neck like a medal. My first drawer was nothing but buckles. There were sixty four of them.
+A: Buckles are a kind beginning. They are flat, they have one good side, and nobody will mind if you do not know what the back is for. How many did you manage?
+U: Nine, and I enjoyed every one of them. There was one with a tiny hare on it that nobody had ever noticed, because the drawer had not been opened since before I was born. Dr Ravensworth-Hale had to sit down.
+A: That is just the sort of thing that a camera would have missed, and an afternoon of looking would not. Has the hare gone into the catalogue under your drawing?
+U: Yes, with my initials in the corner, very small. Object 1187. I have told everybody I know, including the woman in the fish shop. I am going to ask whether I can do the keys next.
+A: Do. Keys are harder, because the interesting part is the end. Draw them twice, once flat and once looking straight at the bit. And ask what the hare was for, since somebody made that on purpose.
+'''
+
+[[conversation]]
+key = "wilf-hospital"
+speaker = "Tamsin"
+topic = "Wilf in hospital"
+text = '''
+U: Wilf is in hospital. He is all right. He fell off the step of his shed on Thursday and lay there for an hour being furious until somebody walked past with a dog. It is his hip. They operated on Friday.
+A: I am glad that somebody walked past. An hour on the ground in this weather is a long time at his age, so it is good that they are keeping an eye on him. How is he in himself?
+U: Rude, so he is getting better. He is in Alder ward on the second floor and we can go in between two and four in the afternoon. He wants his own pillow, his glasses and the seed catalogue. He does not want grapes. He was very clear about the grapes.
+A: Take the catalogue and a pen, since circling things is a plan for the spring, and people do better with one of those. After a hip they will want him walking within a day or two. It will hurt, and he should be allowed to complain about it while he does it.
+U: He walked to the window yesterday and told the nurse that her hanging basket needed water. What happens when he comes home? He lives on his own, and there are stairs, and he will not ask for help. He will say that he is managing.
+A: Before they send him home somebody should ask about exactly that, the stairs, the bath, who is there at night. It helps if one of you is present, because he will tell them that everything is fine. Think about a bed downstairs for a few weeks, and a rail, and meals that only want heating.
+U: We have made a rota. I do Mondays and Thursdays, Nadia does the medical things and frightens him, Oskar is moving the bed on Saturday, and Imre is doing his beans. Philippa is going to knit at him.
+A: That is a good rota, and it does not look like charity, which he will notice. Let him do something in return, even if it is only telling Imre what he is doing wrong with the beans.
+U: He has already started on that. He sent a drawing. He wants the canes in a row running north to south, eight inches apart, and he has underlined eight.
+A: Then he will be fine. Ask him, when he is home, whether he would carry a telephone in the shed. If he refuses, ask him to do it for the sake of the person with the dog.
+'''
+
+[[conversation]]
+key = "budget"
+speaker = "Imre"
+topic = "going through the bills"
+text = '''
+U: Tamsin told me her news on a walk, so that I could not make a list. I waited until we got home. I have now made the list. I want to know what this house really costs us in a month.
+A: A list is the right answer to that question, whatever she said about the fridge. Take three months of bank statements and sort them into what you cannot stop, what you could reduce and what you had forgotten about. The third pile is always the interesting one.
+U: The third pile was humbling. We were paying for two different things that store photographs, a magazine about boats, which I do not even go on, and an insurance policy for a washing machine that we gave away in 2019.
+A: Cancel all four today, while you are annoyed, since it wears off. What does the first pile come to, the things that you cannot stop?
+U: With the mortgage, the power, the food and the cats it is one thousand nine hundred and sixty a month. I had thought that it was more. My pay covers that, with a bit over, as long as nothing falls off the roof again.
+A: Then she has more room than she thinks she has. Her seven months of savings do not have to pay for everything, only for the part that is hers. Set aside something for roofs, separately, because it is not really a surprise that a house needs money, only when.
+U: I hadn't seen it like that. I had been treating every repair as a kind of ambush. Two hundred a month into a pot called falling off, then.
+A: That is an excellent name for it, and a sensible amount. Look at the power as well. Are you on a fixed price, and when does it end? People roll on to an expensive one without noticing.
+U: It ends in February. I have put it on the calendar, which is full of red pen for some reason. I am going to show her the list on Sunday. I have left the magazine off it, out of pride.
+A: Show her the total first and the list afterwards. The total is the part which says yes. And tell her about the magazine, because it will make her laugh, and it is easier to talk about money with somebody who is laughing.
+'''
+
+[[conversation]]
+key = "window-boxes"
+speaker = "Tamsin"
+topic = "an unfinished conversation"
+open = true
+text = '''
+U: I want something in the window boxes at the front for the winter. They face north, and nothing that I have tried has been happy there.
+A: North facing and winter means going for leaves and not flowers. Ivy, small ferns and hardy cyclamen will all put up with it. What size are the boxes?
+U: Let me go and measure them. Back in a minute.
+'''

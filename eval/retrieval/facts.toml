@@ -1,0 +1,274 @@
+# Retrieval eval: what the corpus answers, and where.
+#
+# IF YOU ARE WRITING THE QUESTIONS, STOP HERE: this file quotes the corpus. Use the fact list made
+# from it (`python -m scripts.retrieval_eval --fact-list`), which holds only each `gist`.
+#
+# [[fact]]
+#   id, kind   what the fact suits (scripts/retrieval_eval.py KINDS)
+#   gist       the fact, tersely, in other words than the corpus's: a test refuses a gist that
+#              shares a content word with its own quotations, or for a paraphrase fact with
+#              its whole conversation (names, numbers and a rare term may be shared)
+#   term       (rare_term only) the name, number or code a question must contain; it appears in no
+#              other conversation
+#   evidence   one entry for each record that must be found. `any` lists quotations, each inside
+#              one chunk of conversation `in` and nowhere else; a chunk holding any of them counts
+#
+# [[absent]]   a topic nothing in the corpus answers; none of its `terms` appears anywhere
+#
+# `common_words` are not counted when a question and its evidence are checked for shared words.
+
+common_words = """
+a about above after again all also am an and any are as at away back be because been before being
+below between both but by can cannot could did do does doing done down each else ever every few for
+from get go goes going gone got had has have having he her here hers him his how i if in into is it
+its just keep kept like made make many may me might more most much must my no nor not now of off on
+once one only or other our out over own put s same say said see she should since so some something
+still such t take than that the their them then there these they thing things this those through to
+too two under until up us use used very was way we well went were what when where which while who
+whom whose why will with without would yes yet you your
+"""
+
+# --- direct ---------------------------------------------------------------------
+
+[[fact]]
+id = "F01"
+kind = "direct"
+gist = "The culprit in Imre's dishwasher fault: fruit pits"
+evidence = [{ in = "dishwasher", any = ["There was a second cherry stone", "there was a cherry stone and part of a label in it"] }]
+
+[[fact]]
+id = "F02"
+kind = "direct"
+gist = "What Imre gave for his second-hand telescope (190)"
+evidence = [{ in = "telescope", any = ["I paid a hundred and ninety"] }]
+
+[[fact]]
+id = "F03"
+kind = "direct"
+gist = "The type of soil on Tamsin's allotment (clay)"
+evidence = [{ in = "allotment", any = ["the whole of our end is heavy"] }]
+
+[[fact]]
+id = "F04"
+kind = "direct"
+gist = "The size of the first honey crop (14 lb)"
+evidence = [{ in = "beehives", any = ["We took off fourteen pounds"] }]
+
+[[fact]]
+id = "F05"
+kind = "direct"
+gist = "Hospital visiting hours for Wilf (2pm to 4pm)"
+evidence = [{ in = "wilf-hospital", any = ["we can go in between two and four in the afternoon"] }]
+
+[[fact]]
+id = "F06"
+kind = "direct"
+gist = "How often Tamsin helps at the museum (monthly)"
+evidence = [{ in = "museum", any = ["It is one Saturday a month."] }]
+
+# --- paraphrase -------------------------------------------------------------------
+
+[[fact]]
+id = "F07"
+kind = "paraphrase"
+gist = "The herb Tamsin can't stand"
+evidence = [{ in = "dinner-guests", any = ["I will not have coriander in the house, because to me it tastes of soap"] }]
+
+[[fact]]
+id = "F08"
+kind = "paraphrase"
+gist = "Tamsin's wish to quit her job and be self-employed"
+evidence = [{ in = "job-worries", any = ["I would like to hand in my notice and go freelance."] }]
+
+[[fact]]
+id = "F09"
+kind = "paraphrase"
+gist = "The beverage that was ruining Imre's nights"
+evidence = [{ in = "sleep", any = ["I have a pot of strong tea at about nine.", "I tried a single cup at nine o'clock on Friday"] }]
+
+[[fact]]
+id = "F10"
+kind = "paraphrase"
+gist = "The outdoor hiding spot that lets a friend in during an emergency"
+evidence = [{ in = "spare-key", any = ["The spare is on a nail inside the lid of the water butt, behind the greenhouse."] }]
+
+[[fact]]
+id = "F11"
+kind = "paraphrase"
+gist = "Which style in the pool Tamsin was told to avoid because of a sore joint"
+evidence = [{ in = "swimming", any = ["but not breaststroke, since the kick is the worst possible thing for it"] }]
+
+[[fact]]
+id = "F12"
+kind = "paraphrase"
+gist = "The marriage proposal in the old family correspondence: how he put it"
+evidence = [{ in = "letters", any = ["he has asked me whether I would mind the stairs there"] }]
+
+# --- rare_term --------------------------------------------------------------------
+
+[[fact]]
+id = "F13"
+kind = "rare_term"
+term = "F-2291"
+gist = "F-2291: the colour picked for the walls by the front door"
+evidence = [{ in = "hall-paint", any = ["The hall is going to be F-2291 in matt"] }]
+
+[[fact]]
+id = "F14"
+kind = "rare_term"
+term = "E-67"
+gist = "E-67: the fault code on a kitchen appliance"
+evidence = [{ in = "dishwasher", any = ["The display says E-67"] }]
+
+[[fact]]
+id = "F15"
+kind = "rare_term"
+term = "Vanterpool"
+gist = "Vanterpool: who runs Tamsin's pottery evening"
+evidence = [{ in = "kiln", any = ["who is called Mrs Vanterpool", "Mrs Vanterpool says that a handle ought to look"] }]
+
+[[fact]]
+id = "F16"
+kind = "rare_term"
+term = "Brandvik"
+gist = "Brandvik: the variety of the old tree in the garden"
+evidence = [{ in = "apples", any = ["He says that it is a Brandvik Russet"] }]
+
+[[fact]]
+id = "F17"
+kind = "rare_term"
+term = "7.185"
+gist = "7.185: where on the dial Imre hears his weekly radio amateurs"
+evidence = [{ in = "radio", any = ["every Sunday morning at nine on 7.185"] }]
+
+[[fact]]
+id = "F18"
+kind = "rare_term"
+term = "1187"
+gist = "1187: the museum buckle with an animal on it"
+evidence = [{ in = "museum", any = ["with my initials in the corner, very small. Object 1187."] }]
+
+# --- neighbour --------------------------------------------------------------------
+
+[[fact]]
+id = "F19"
+kind = "neighbour"
+gist = "Cost of getting Imre's old tourer rolling again (65). Not the work bicycle (42)"
+evidence = [{ in = "touring-bike", any = ["he will rebuild the back wheel for sixty five pounds"] }]
+
+[[fact]]
+id = "F20"
+kind = "neighbour"
+gist = "Cost of mending Tamsin's work bicycle (42). Not Imre's old tourer (65)"
+evidence = [{ in = "commuter-bike", any = ["the bottom bracket is finished and they want forty two pounds"] }]
+
+[[fact]]
+id = "F21"
+kind = "neighbour"
+gist = "The venue for Oskar's fortieth (a pub). Not Bettina's birthday"
+evidence = [{ in = "oskar-birthday", any = ["I have the upstairs room at the Heron"] }]
+
+[[fact]]
+id = "F22"
+kind = "neighbour"
+gist = "The date and venue of Bettina's seventieth meal (11 April, riverside). Not Oskar's"
+evidence = [{ in = "bettina-birthday", any = ["we are taking her to lunch on the eleventh of April"] }]
+
+[[fact]]
+id = "F23"
+kind = "neighbour"
+gist = "Where the quince slabs were left to dry. Not the plum preserve"
+evidence = [{ in = "quince-paste", any = ["I have put both tins in the airing cupboard"] }]
+
+[[fact]]
+id = "F24"
+kind = "neighbour"
+gist = "Juno's treatment (4 a side, nightly, 10 nights). Not Pip's tablets"
+evidence = [{ in = "cat-ears", any = ["I have to put four drops in each ear every evening"] }]
+
+[[fact]]
+id = "F25"
+kind = "neighbour"
+gist = "When Tamsin's puffin holiday is (9 to 14 May). Not Imre's rail trip"
+evidence = [{ in = "ferry-trip", any = ["We have booked the ninth to the fourteenth of May."] }]
+
+# --- corrected: the old record and the new one, in that order ---------------------
+
+[[fact]]
+id = "F26"
+kind = "corrected"
+gist = "Tamsin's singing group: which night it meets. Was Tue 7.30, later changed to Thu 7"
+evidence = [
+    { in = "choir", any = ["We meet in the old chapel on Tuesdays at half past seven"] },
+    { in = "choir-change", any = ["So choir is on Thursdays now, at seven, not Tuesdays any more."] },
+]
+
+[[fact]]
+id = "F27"
+kind = "corrected"
+gist = "Price of mending the leak above the landing. Was 850, later raised to 1,240"
+evidence = [
+    { in = "roof-quote", any = ["he can do the lot for eight hundred and fifty pounds"] },
+    { in = "roof-quote-revised", any = ["The roof is going to cost twelve hundred and forty"] },
+]
+
+[[fact]]
+id = "F28"
+kind = "corrected"
+gist = "Tamsin's optician appointment. Was 3 Nov 2.20pm, later put back to 17 Nov 10.50am"
+evidence = [
+    { in = "optician", any = ["My eye test is on the third of November at twenty past two"] },
+    { in = "optician-moved", any = ["My eye test is now on the seventeenth of November"] },
+]
+
+# --- long_message -----------------------------------------------------------------
+
+[[fact]]
+id = "F29"
+kind = "long_message"
+gist = "The old rule on how far a hive can be shifted"
+evidence = [{ in = "beehives", any = ["you have to move them either less than three feet or more than three miles"] }]
+
+[[fact]]
+id = "F30"
+kind = "long_message"
+gist = "Imre's lodging on the mountain railway: which village, and over what shop"
+evidence = [{ in = "train-trip", any = ["I am spending three nights in Vell, in a room above a bakery."] }]
+
+[[fact]]
+id = "F31"
+kind = "long_message"
+gist = "Who covers what for Wilf once he leaves hospital"
+evidence = [{ in = "wilf-hospital", any = ["I do Mondays and Thursdays, Nadia does the medical things"] }]
+
+# --- nothing answers these --------------------------------------------------------
+
+[[absent]]
+id = "N01"
+topic = "Learning to play chess"
+terms = ["chess"]
+
+[[absent]]
+id = "N02"
+topic = "Renewing a passport"
+terms = ["passport"]
+
+[[absent]]
+id = "N03"
+topic = "Repotting a cactus"
+terms = ["cactus", "cacti", "repot"]
+
+[[absent]]
+id = "N04"
+topic = "Imre's trip to the dentist"
+terms = ["dentist", "tooth", "teeth", "filling"]
+
+[[absent]]
+id = "N05"
+topic = "When Nadia's birthday is (she is mentioned often; this never is)"
+terms = ["Nadia's birthday", "Nadia is turning"]
+
+[[absent]]
+id = "N06"
+topic = "The wedding anniversary plans"
+terms = ["anniversary", "wedding"]

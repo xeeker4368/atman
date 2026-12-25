@@ -39,8 +39,9 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   merged (`98a2e45`). Not built: the self-flag tool, periodic mining. **Also in progress:** Phase 8, Moltbook posting
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
-  (the chat page), and Phase 7's behaviour probe with its raw control arm (`scripts/behaviour_probe.py`), built
-  on `cc/behaviour-probe`, not merged. **Not started:** the rest of Phase 7, and Phases 6 and 10.
+  (the chat page), and Phase 7: the behaviour probe with its raw control arm is merged (`7355edd`,
+  `scripts/behaviour_probe.py`), and the retrieval eval's harness and corpus are built on `cc/retrieval-eval`, not
+  merged, with no questions and no measurement yet. **Not started:** Phases 6 and 10.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
 - **Built, and added to `ROADMAP.md` on 2026-12-08** (it did not list them): retrieval capture per turn (#33), piece 3.5's turn locks
@@ -49,7 +50,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,875 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-24, on `cc/behaviour-probe` (`changelog/2026-12-24-behaviour-probe.md`).
+- **Last full suite on record:** 3,921 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-24, on `cc/retrieval-eval` (`changelog/2026-12-24-retrieval-eval-step-1.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 

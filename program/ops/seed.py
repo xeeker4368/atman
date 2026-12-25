@@ -413,8 +413,16 @@ def _existing_conversation_count() -> int:
         return conn.execute("SELECT COUNT(*) FROM conversations").fetchone()[0]
 
 
-def seed(allow_existing: bool = False) -> SeedResult:
+def seed(
+    allow_existing: bool = False,
+    *,
+    conversations: tuple[SeedConversation, ...] = CONVERSATIONS,
+    users: tuple[tuple[str, str], ...] = USERS,
+) -> SeedResult:
     """Write the corpus. Additive; never deletes or overwrites anything.
+
+    ``conversations`` and ``users`` are this module's own unless given: the retrieval eval
+    (``scripts/retrieval_eval.py``) writes its frozen corpus through this same path.
 
     Requires a reachable Ollama instance — chunking embeds every sealed group,
     and a corpus of chunks with no vectors would be useless to the retrieval
@@ -437,11 +445,11 @@ def seed(allow_existing: bool = False) -> SeedResult:
 
     result = SeedResult()
 
-    for name, role in USERS:
+    for name, role in users:
         found = db.get_user_by_name(name)
         result.users[name] = found["id"] if found else db.create_user(name, role=role)
 
-    for spec in CONVERSATIONS:
+    for spec in conversations:
         user_id = result.users[spec.user]
         conversation_id = db.start_conversation(user_id)
         result.conversations[spec.key] = conversation_id
