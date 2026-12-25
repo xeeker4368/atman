@@ -98,7 +98,7 @@ query = "Where did we leave the fruit slabs to dry out?"
 id = "RT16"
 kind = "neighbour"
 fact = "F24"
-query = "How often does the cat need her treatment, and for how long?"
+query = "How often does Juno need her treatment, and for how long?"
 
 [[case]]
 id = "RT17"

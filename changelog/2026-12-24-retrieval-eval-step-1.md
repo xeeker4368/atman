@@ -10,7 +10,8 @@ Branch `cc/retrieval-eval` from `7355edd`. Phase 7, Tier 3 (a frozen case set an
 - `eval/retrieval/corpus.toml`: 38 invented conversations between two invented people, about 94,000 characters, 63 chunks.
 - `eval/retrieval/facts.toml`: 31 facts it answers, each placed by quotation, and 6 topics it does not.
 - `eval/retrieval/cases.toml` (step 2): 24 questions, written by the planning side from the fact list alone and added word
-  for word. None was refused. The whole set is pinned by fingerprint (`d4656bd6…`).
+  for word. None was refused. The planning side reworded `RT16` before any run, to name which cat it means. The whole
+  set is pinned by fingerprint (`03124033…`).
 - `program/ops/seed.py`: `seed()` takes optional `conversations` and `users`. Its own corpus is still the default.
 
 **Rules built in** (implementation choices, not Lyle's)

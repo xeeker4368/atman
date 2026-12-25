@@ -45,7 +45,7 @@ def stub_embedder(isolated_data_dir, monkeypatch):
 #: The frozen set: corpus, quotations and questions. **If this fails, an input changed**, and no
 #: run before it is comparable. A question is not edited because retrieval missed its answer; a
 #: change or a new one is reviewed first (AGENTS.md B1), and this is re-pinned in the same commit.
-FROZEN_FINGERPRINT = "d4656bd6c45835f8a0a9b4a494c18d4bb1640947f26739610ceee84c86aa31d9"
+FROZEN_FINGERPRINT = "03124033f77af788acd629ab0e668ff90b04a22d506b3deebffa003b28cd28a6"
 
 
 def test_the_frozen_set_has_not_moved():
