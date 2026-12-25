@@ -15,3 +15,9 @@ fixed before this set's first run and are pinned by fingerprint in `tests/test_r
 
 **Also:** two notes in `docs/BACKLOG.md`: a failed rollback in `db.py` hides the error behind it (low priority, `db.py` not
 changed), and the second set's replies that opened with the speaker's label, under the existing speaker item.
+
+**Result** (code `8c3cdc5`; descriptive: one reader; transcripts are outside the repo). The old value was given in 34 of 80 answers:
+night 20 of 20, plan 14 of 20, appointment and price 0 of 20. No reply said that another value existed. "Book group" was not the cause.
+
+**A limit of all three sets:** the records are written straight into the store, so production's correction step, which could have
+linked the newer statement to the older one when it was said, never ran. They measure what happens when no link was made.

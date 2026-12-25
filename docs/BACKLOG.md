@@ -464,6 +464,8 @@ and in C13 it spoke to Lyle about "Lyle" in the third person. **Priority: medium
 the speaker's own label ("Maren: Monday nights, at half past seven.") and 11 spoke of the person asking in the third
 person ("Maren said it is on Monday nights"). 27 of the 30 answered one question, "Which night is book club?", and all
 30 came where two records said the same thing in the same words, value apart. Nothing was changed.
+*Third set (2026-12-25, same terms):* 20 of 20 book club answers opened with the label, each the older record's own
+first line copied with the label on it; 0 of 60 on the other three questions.
 
 **`creative_write` is not understood as a real, visible save** (filed 2026-10-14, run 4 review). In C7 it
 said it would save the poem, never called the tool, and told Lyle he could not see it as a separate file,
