@@ -1,7 +1,7 @@
 # Retrieval eval, steps 1 and 2: the harness, its corpus and its questions (2026-12-24)
 
 Branch `cc/retrieval-eval` from `7355edd`. Phase 7, Tier 3 (a frozen case set and its harness). No new model-facing text.
-**Nothing has been measured:** a run and its baseline are step 3.
+The run and its baseline are step 3 (`changelog/2026-12-25-retrieval-eval-baseline.md`).
 
 **What was added**
 - `scripts/retrieval_eval.py`: writes a corpus into a new scratch store through the real pipeline, asks each question of

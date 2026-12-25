@@ -40,8 +40,8 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
   (the chat page), and Phase 7: the behaviour probe with its raw control arm is merged (`7355edd`,
-  `scripts/behaviour_probe.py`), and the retrieval eval's harness, corpus and 24 frozen questions are built on
-  `cc/retrieval-eval`, not merged, with no measurement yet. **Not started:** Phases 6 and 10.
+  `scripts/behaviour_probe.py`), and the retrieval eval, its 24 frozen questions and its first baseline (16 of 20
+  answerable cases in the top 5) are on `cc/retrieval-eval`, not merged (`changelog/2026-12-25-retrieval-eval-baseline.md`). **Not started:** Phases 6 and 10.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
 - **Built, and added to `ROADMAP.md` on 2026-12-08** (it did not list them): retrieval capture per turn (#33), piece 3.5's turn locks
@@ -50,7 +50,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 3,922 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-24, on `cc/retrieval-eval` (`changelog/2026-12-24-retrieval-eval-step-1.md`).
+- **Last full suite on record:** 3,923 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-25, on `cc/retrieval-eval` (`changelog/2026-12-25-retrieval-eval-baseline.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -194,6 +194,7 @@ go-live starts with fresh databases, with no reset tooling.
 **Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
 - **Notes on or off by default** (`notes.enabled = false` today).
 - **The retrieval decision**: `top_k` is 5, provisional (`changelog/2026-12-01-retrieval-top-k-5.md`);
+  the retrieval eval put 4 of 20 cases at rank 6 to 10, so by Lyle's rule raising it is a question for Lyle, open;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
 - **The correction candidate pool at top_k 5**: an open question (`docs/BACKLOG.md`).
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.

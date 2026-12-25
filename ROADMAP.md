@@ -215,8 +215,10 @@ Open:
   uncalibrated (`docs/BACKLOG.md`, "Retrieval floor calibration"); it needs real conversation volume.
 - [ ] **[before go-live]** The retrieval decision, `top_k`: 5, provisional (checked above), settled by the
   retrieval eval under Lyle's rule, set before any run (2026-12-25): if 3 or more of the 20 answerable cases
-  rank 6 to 10 (worst-case rank), raising `top_k` goes to him as a question; otherwise 5 stays. The longest record header fits at `top_k` 5 (242 of 400 characters) but not at
-  `top_k` 10, so the header allowance must scale if `top_k` changes
+  rank 6 to 10 (worst-case rank), raising `top_k` goes to him as a question; otherwise 5 stays.
+  The first run put 4 there (`changelog/2026-12-25-retrieval-eval-baseline.md`), so the question is open with Lyle.
+  The longest record header fits at `top_k` 5 (242 of 400 characters) but not at `top_k` 10, so the
+  header allowance must scale if `top_k` changes
   (`tests/test_record_origin.py::test_the_longest_upload_header_fits_the_allowance`).
 - [ ] **[after go-live]** The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
   (`program/tools/note_texts.py:50`, still there at `a53ca04`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
@@ -285,8 +287,9 @@ Open:
 
 The behaviour probe is merged. The retrieval eval is part built.
 
-- [ ] **[before go-live]** Retrieval eval harness. Steps 1 and 2 of 3, the script, the corpus and the frozen
-  questions, are built on `cc/retrieval-eval`, not merged (`tests/test_retrieval_eval.py`). Open: a run and its baseline.
+- [ ] **[before go-live]** Retrieval eval harness. The script, the corpus, the frozen questions and the
+  first baseline are on `cc/retrieval-eval` (`tests/test_retrieval_eval.py`,
+  `changelog/2026-12-25-retrieval-eval-baseline.md`). Open: the merge.
 - [x] **[before go-live]** Behavioural probe harness (`7355edd`, `scripts/behaviour_probe.py`,
   `tests/test_behaviour_probe.py`)
 - [ ] **[before go-live]** Raw-gemma control arm, with its day-zero baseline captured. The arm is merged

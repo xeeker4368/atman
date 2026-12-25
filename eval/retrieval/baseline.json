@@ -1,0 +1,368 @@
+{
+  "fingerprint": "03124033f77af788acd629ab0e668ff90b04a22d506b3deebffa003b28cd28a6",
+  "settings": {
+    "embedding_model": "nomic-embed-text",
+    "embedding_digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "retrieval": {
+      "rrf_k": 60,
+      "candidates_per_leg": 50,
+      "top_k": 5,
+      "vector_distance_floor": null,
+      "lexical_score_floor": null,
+      "expand_siblings": true,
+      "max_siblings_per_hit": 3,
+      "render_corrections": true
+    },
+    "chunking": {
+      "target_chars": 2500,
+      "max_turns": 8
+    },
+    "embedding_max_input_chars": 5000
+  },
+  "stable": true,
+  "unstable_cases": [],
+  "top_k": 5,
+  "chunks": 63,
+  "cases": {
+    "RT01": {
+      "kind": "direct",
+      "first": "dishwasher#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        2
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT02": {
+      "kind": "direct",
+      "first": "allotment#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT03": {
+      "kind": "direct",
+      "first": "beehives#1",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT04": {
+      "kind": "direct",
+      "first": "wilf-hospital#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        2
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT05": {
+      "kind": "paraphrase",
+      "first": "dinner-guests#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        2
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT06": {
+      "kind": "paraphrase",
+      "first": "telescope#1",
+      "rank": 6,
+      "ranks": [
+        6
+      ],
+      "lexical_ranks": [
+        27
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT07": {
+      "kind": "paraphrase",
+      "first": "sleep#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT08": {
+      "kind": "paraphrase",
+      "first": "swimming#1",
+      "rank": 2,
+      "ranks": [
+        2
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        2
+      ],
+      "shared_words": 0
+    },
+    "RT09": {
+      "kind": "rare_term",
+      "first": "spare-key#1",
+      "rank": 10,
+      "ranks": [
+        10
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        46
+      ],
+      "shared_words": 2
+    },
+    "RT10": {
+      "kind": "rare_term",
+      "first": "dishwasher#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        4
+      ],
+      "shared_words": 2
+    },
+    "RT11": {
+      "kind": "rare_term",
+      "first": "kiln#1",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        6
+      ],
+      "shared_words": 1
+    },
+    "RT12": {
+      "kind": "rare_term",
+      "first": "radio#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 2
+    },
+    "RT13": {
+      "kind": "neighbour",
+      "first": "touring-bike#1",
+      "rank": 3,
+      "ranks": [
+        3
+      ],
+      "lexical_ranks": [
+        6
+      ],
+      "vector_ranks": [
+        2
+      ],
+      "shared_words": 0
+    },
+    "RT14": {
+      "kind": "neighbour",
+      "first": "bettina-birthday#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT15": {
+      "kind": "neighbour",
+      "first": "plum-jam#0",
+      "rank": 7,
+      "ranks": [
+        7
+      ],
+      "lexical_ranks": [
+        22
+      ],
+      "vector_ranks": [
+        2
+      ],
+      "shared_words": 0
+    },
+    "RT16": {
+      "kind": "neighbour",
+      "first": "cat-ears#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT17": {
+      "kind": "corrected",
+      "first": "roof-quote#0",
+      "rank": 5,
+      "ranks": [
+        1,
+        5
+      ],
+      "lexical_ranks": [
+        3,
+        23
+      ],
+      "vector_ranks": [
+        2,
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT18": {
+      "kind": "corrected",
+      "first": "telescope#0",
+      "rank": 7,
+      "ranks": [
+        2,
+        7
+      ],
+      "lexical_ranks": [
+        13,
+        30
+      ],
+      "vector_ranks": [
+        2,
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT19": {
+      "kind": "long_message",
+      "first": "beehives#0",
+      "rank": 1,
+      "ranks": [
+        1
+      ],
+      "lexical_ranks": [
+        1
+      ],
+      "vector_ranks": [
+        1
+      ],
+      "shared_words": 0
+    },
+    "RT20": {
+      "kind": "long_message",
+      "first": "spare-key#0",
+      "rank": 3,
+      "ranks": [
+        3
+      ],
+      "lexical_ranks": [
+        10
+      ],
+      "vector_ranks": [
+        3
+      ],
+      "shared_words": 0
+    },
+    "RT21": {
+      "kind": "no_answer",
+      "first": "beehives#1",
+      "best_distance": 0.5030179619789124,
+      "best_bm25": -3.7643036274418282
+    },
+    "RT22": {
+      "kind": "no_answer",
+      "first": "letters#1",
+      "best_distance": 0.4717620611190796,
+      "best_bm25": -2.9906693992014084
+    },
+    "RT23": {
+      "kind": "no_answer",
+      "first": "optician#0",
+      "best_distance": 0.47355496883392334,
+      "best_bm25": -3.2260498913173508
+    },
+    "RT24": {
+      "kind": "no_answer",
+      "first": "spare-key#1",
+      "best_distance": 0.5281899571418762,
+      "best_bm25": -3.848237879529241
+    }
+  },
+  "commonest_chunk": {
+    "chunk": "wilf-hospital#0",
+    "times": 5,
+    "of": 24
+  },
+  "mean_rendered_chars": {
+    "3": 5905,
+    "5": 9476,
+    "10": 19943
+  }
+}

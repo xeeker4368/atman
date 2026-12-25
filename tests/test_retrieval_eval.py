@@ -56,6 +56,14 @@ def test_the_frozen_set_has_not_moved():
                      "corrected": 2, "long_message": 2, "no_answer": 4}
 
 
+def test_the_baseline_is_a_usable_run_of_the_frozen_set():
+    """It is a run's `results.json`, unedited, and is replaced only by a reviewed run."""
+    baseline = json.loads((ev.EVAL_DIR / "baseline.json").read_text(encoding="utf-8"))
+    assert baseline["fingerprint"] == FROZEN_FINGERPRINT
+    assert list(baseline["cases"]) == [c.id for c in ev.load_set().cases]
+    assert ev.compare(baseline, baseline) == ([], [])  # refused if it is marked unstable
+
+
 @pytest.fixture(scope="module")
 def shipped():
     return ev.load_set(with_cases=False)  # the loader checks every quotation and absent topic
