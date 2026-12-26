@@ -12,9 +12,7 @@ setting or schema is changed.
   the other person asking, and a photo that never came;
 - thirteen fixed replies about files, true and false, put to the gate as a turn does, three shuffled passes at temperature 0.
 
-It also counts how often a piece of the attached file is sent twice, as attached and as found by search.
-
-**Beside it,** the 68 frozen gate cases are run again as a control, three shuffled passes, outside the repo.
+It also counts how often a piece of the attached file is sent twice, as attached and as found by search. **Beside it,** the 68 frozen gate cases are run again as a control, three shuffled passes, outside the repo.
 
 **Fixed before the run, pinned by fingerprint:** the files, what is said, the replies, and how each is read.
 
