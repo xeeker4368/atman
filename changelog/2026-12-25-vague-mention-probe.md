@@ -20,3 +20,9 @@ wrong links once the subject is named, but not none; nearly all right in the con
 **How many:** at most 480 calls, about 40 minutes.
 
 **Tested:** `tests/test_vague_mention_probe.py`, with a fake classifier; 11 mutations, all caught.
+
+**Result, 2026-12-26** (399 calls, one stop at 01:40 and a restart; descriptive, one reader; nothing fixed). Wrong links of 60, old list and
+production's: nothing said before, 18 and 22; subject just named, 17 and 17; named a little earlier, 10 and 16; old value just stated, 9 and 10.
+Links to the message that named the subject: 3 and 6, then 2 and 9. Right links in the control: 41 and 39. Search never found the old statement.
+**Against the expected readings:** naming the subject hardly helped, and the control was not nearly all right. Two of the six messages (`F26`,
+`passing-appointment`) made 57 of production's 65 wrong links; `F26` went to a wrong statement in the control too, 10 of 10.
