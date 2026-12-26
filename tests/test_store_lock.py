@@ -41,6 +41,7 @@ VECTOR_WRITING_SCRIPTS = {
     "research.py": "index embeds a research note (and run makes model calls)",
     "retrieval_eval.py": "writes its corpus into its own scratch stores",
     "seed_dataset.py": "seeding chunks and embeds",
+    "upload_probe.py": "uploads its invented files into its own scratch store",
     "write_journal.py": "--index embeds the entry",
 }
 
