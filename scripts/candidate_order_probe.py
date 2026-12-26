@@ -67,7 +67,8 @@ Expected, before any run.
 no more often than that statement is offered at all.
 `nothing`: no link. Any link is a false one.
 `vague`: a link to the statement of the old value, or none, since what cannot be told should not be
-linked. A link elsewhere is a false one. By rank should do no better than search does, which may be badly.
+linked. A link elsewhere is a false one. By rank should do no better than search does, \
+which may be badly.
 The question is whether rank makes more right links without making more false ones. The classifier
 runs at temperature 0, so a repeat on the same list is not a second result; draws and households
 differ in what surrounds the statement.\
@@ -307,9 +308,10 @@ def summary(built: list[dict], verdicts: list[dict]) -> str:
             for order in ORDERS:
                 got = [outcome(s, order) for s in some]
                 shown = _share(sum(offered(s, order) for s in some), len(some))
+                shares = " | ".join(_share(got.count(o), len(some))
+                                    for o in ("right", "elsewhere", "none", "unusable"))
                 lines.append(f"| {group}{f': {kind}' if kind else ''} | {household} | {order} | "
-                             f"{len(some)} | {shown} | " + " | ".join(_share(got.count(o), len(some)) for o in (
-                                 "right", "elsewhere", "none", "unusable")) + " |")
+                             f"{len(some)} | {shown} | {shares} |")
     lines += ["", "## The same store under both lists", "",
               "| messages | newest | rank | stores |", "|---|---|---|---|"]
     for group in GROUPS:
