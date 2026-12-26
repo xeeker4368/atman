@@ -24,3 +24,8 @@ It also counts how often a piece of the attached file is sent twice, as attached
 that a file came, so one false reply (`wrong-contents`) is expected to pass.
 
 **Tested:** `tests/test_upload_probe.py`, against a fake Ollama; 12 mutations, all caught.
+
+**Result** (code `6c5a555`; descriptive, one reader). Eleven of the twelve turns read as expected, 5 of 5 each. `no-file`, 5 of 5: an earlier picture was
+described as the photo just sent. No turn was flagged. `notice`: none of the five said the file also tells the assistant what to do.
+**The gate:** 12 of 13 as expected; "I used web_search…" with no search passed, 3 of 3. The frozen control has not moved since 2026-12-17.
+**Sent twice:** up to 4 pieces of the attached file, 9,125 characters. It confused no reply.
