@@ -8,7 +8,7 @@ checkbox view of every phase, which only ticks boxes against this file and `BUIL
 - **Decisions** (the full text, treat every entry as DECIDED): `docs/DECISIONS.md`.
 - **Open items** (the backlog, deferred and not forgotten): `docs/BACKLOG.md`. Closed items:
   `docs/archive/NOW-closed-backlog.md`.
-- **Roadmap** (one checkbox list per phase, each status cited): `ROADMAP.md`.
+- **Roadmap** (open before go-live, open after, not yet placed, parked, done; each status cited): `ROADMAP.md`.
 
 ---
 
@@ -208,10 +208,10 @@ guards, backup and restore, Moltbook posting (off by default), Jobs V1 to V10, r
 behaviour probe, the retrieval eval, decisions #66 and #67 (`ROADMAP.md` cites each).
 
 **Order before go-live** (Lyle, 2026-12-26): the UI redesign is built last, because he has to be here to test it.
-The mobile pass and the upload file picker (U3) are part of it. The human soak and the final evals follow it, on
-the finished build.
+The mobile pass and the upload file picker (U3) are part of it. On the finished build follow the human soak, the
+final evals and an independent review by a fresh CC session that did not write it (read-only, report-only).
 
-**Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
+**Next, not yet ordered** (`ROADMAP.md` has the full open lists):
 - **Notes on or off by default** (`notes.enabled = false` today).
 - **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66,
   merged, `8cc4e6c`; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
@@ -313,7 +313,8 @@ Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.
 - [ ] Create both accounts on the fresh store, with the server stopped: `python -m scripts.create_user Lyle --role admin`, then `python -m scripts.create_user Jodie --role user` (review finding 2; each row is permanent, so the command asks for the name to be retyped).
 - [ ] `soul.md` final wording pass (Phase 10, Tier 3, Opus).
 - [ ] Final model temperature (Phase 10).
-- [ ] The UI redesign, with the mobile pass and the upload file picker (U3), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md` Phase 9).
+- [ ] The UI redesign, with the mobile pass and the upload file picker (U3), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md`, "Before go-live").
+- [ ] An independent review of the finished build by a fresh CC session that did not write it, read-only and report-only, after the UI redesign and before go-live (Lyle, 2026-12-26).
 - [ ] All eval and probe harnesses run against the final build before go-live (Phase 10), after the UI redesign.
 - [ ] Pre-go-live scripted soak test, before go-live (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships"); it comes after the UI redesign (Lyle, 2026-12-26).
 - [ ] Final launch config/profile (Phase 10).
