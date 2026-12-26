@@ -9,8 +9,9 @@ How to read it:
 - **Unchecked lines** say how they were found open: a test that asserts the absence, a search of
   `program/`, or a record that names the item as open. A line that could not be confirmed open is
   marked **(unverified)**.
-- **Verified** against main `bf9ce07` (after Jobs V1 to V6) on 2026-12-21. Earlier checks: `a53ca04`
-  on 2026-12-18 and `2b30710` on 2026-12-08.
+- **Verified** against main `ca40070` on 2026-12-26: every cited commit is on main and every cited test
+  exists (by script), and each open line was read against the code or the record it names. What could not
+  be checked says so. Earlier checks: `bf9ce07` on 2026-12-21, `a53ca04` on 2026-12-18, `2b30710` on 2026-12-08.
 - **Reported by Lyle, 2026-12-18** marks a fact only Lyle can see (his machine, his Moltbook
   account). It is recorded, not verified, and such a line stays unchecked.
 - **[before go-live]** and **[after go-live]** mark Lyle's split of the open work (2026-12-15; uploads
@@ -20,35 +21,41 @@ How to read it:
 
 ## At a glance
 
-Verified against `85a0e63`, 2026-12-21.
+Verified against `ca40070`, 2026-12-26.
 
 | | lines |
 |---|---|
-| Done (checked, each cited) | 37 |
-| Open before go-live | 17 |
+| Done (checked, each cited) | 43 |
+| Open before go-live | 14 |
 | Open after go-live | 20 |
-| Open, before/after not decided, waiting on Lyle, or (unverified) | 9 |
+| Open, before/after not decided, waiting on Lyle, or (unverified) | 13 |
 | Reported done by Lyle, not verifiable here | 3 |
 | Deferred by Lyle, 2026-12-18 (the styling pass and re-design; U2b and U3 sit inside the uploads line) | 1 |
 | Parked until the current phase is done | 18 |
 
 Counted by a script over this file: every line that starts `- [ ]` or `- [x]` at column 0, sub-bullets
 not counted, sorted by its marker (checked; **[before go-live]**; **[after go-live]**; "Reported by
-Lyle"; "Deferred"; the Parked section; anything else). The same script gives the 2026-12-18 table
-on that version of the file. Since then: the tested restore is checked (open before go-live, 18 to
-17; done, 36 to 37), and the research design line is new (undecided, 8 to 9). The uploads line is one
-open line.
+Lyle"; "Deferred"; the Parked section; anything else). The same rule gives the 2026-12-21 table
+(37, 17, 20, 9, 3, 1, 18) on that version of the file. Since then:
+- **Ticked, four that were open before go-live:** `top_k`, the behaviour probe, the retrieval eval, and
+  research pieces 1 to 6.
+- **New and done, two:** decision #67, and the recency and correction probes.
+- **New and open before go-live, one:** creating both accounts, from `NOW.md`'s go-live checklist.
+- **New and undecided, four:** three found by measurement on 2026-12-25 and 26, and asking for research in
+  chat, split from the research line when it was ticked.
+
+The uploads line is one open line.
 
 Review findings, from the table below (counted per finding, one status each, not per checkbox): 15
 fixed, 1 held for Lyle (6), 8 open with no job yet (11, 12, 14, 16, 18, 19, 20, 22), 2 partly fixed
-(13, 21), 1 a description and not a defect (17). 15 + 1 + 8 + 2 + 1 = 27.
+(13, 21), 1 a description and not a defect (17). 15 + 1 + 8 + 2 + 1 = 27. Unchanged since 2026-12-21.
 
 **Next item:** none ordered. The items waiting on Lyle are listed in "Review findings" below and in
 `docs/BACKLOG.md`.
 
 ## Review findings 1 to 27, and the jobs that fixed them
 
-Merged jobs, each an ancestor of main (checked with `git merge-base --is-ancestor`, 2026-12-21):
+Merged jobs, each an ancestor of main (checked with `git merge-base --is-ancestor`, 2026-12-26):
 
 | job | what | main after it |
 |---|---|---|
@@ -58,6 +65,12 @@ Merged jobs, each an ancestor of main (checked with `git merge-base --is-ancesto
 | V4 | finding 2: `scripts.create_user` | `abd0a8c` |
 | V5 | finding 9 (one chat call in flight), the prompt-size warning | `726f995` |
 | V6 | finding 10, the five switches, C4's test, `seed_dataset`'s scratch default, the truncation signature | `bf9ce07` |
+| V7, V8 | docs syncs | `85a0e63`, `1f77053` |
+| V9 | `restore_check`'s half of finding 13; `permissions.py`'s docstring (21) | `b844399` |
+| V10 | findings 4 and 27 | `482b839` |
+| upload in search | the rest of finding 4: an upload returned by `memory_search` | `a8aacc8` |
+
+V11 (finding 6) is built on `cc/fix-memory-notice`, parked and not merged.
 
 What each finding is comes from the review report of 2026-12-20 (outside the repository); its
 status, from the code, tests and xfail markers on main and the job reports (outside the repo).
@@ -67,9 +80,9 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 | 1 | the first message after a break could not retrieve the last conversation's tail | fixed, V1 |
 | 2 | no way to create real accounts | fixed, V4 (`scripts.create_user`) |
 | 3 | a model failure after a tool round lost the tool trace | fixed, V2 |
-| 4 | an attached or retrieved upload does not stop an immediate Moltbook post | fixed, V10 (`061088b`); the new refusal sentence awaits Lyle's approval. `memory_search` results are not covered (`docs/BACKLOG.md`) |
+| 4 | an attached or retrieved upload does not stop an immediate Moltbook post | fixed, V10 (`061088b`), and for `memory_search` results `a5cecb0` (`tests/test_permission_matrix.py::test_an_uploaded_files_text_in_the_turn_stops_an_immediate_post`). Lyle approved the refusal sentence, 2026-12-21, as the planning side told CC when it asked for V10's merge |
 | 5 | re-uploading a file whose indexing failed never indexed it | fixed, V1 |
-| 6 | a rejected FTS query degrades the lexical leg silently | **held for Lyle**: its fix needs prompt text he approves |
+| 6 | a rejected FTS query degrades the lexical leg silently | **held for Lyle**: he approved the sentence (2026-12-21, told to CC as above). V11 built it, and it had no measured effect, so its branch is parked by the planning side until he decides (V11 report, outside the repo) |
 | 7 | an upload could forge a record frame line | fixed, V2 |
 | 8 | a failed backup left its folder behind | fixed, V2 |
 | 9 | overlapping turns timed out the gate and correction calls | fixed, V5 |
@@ -90,7 +103,7 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 | 24 | an `ANAM_*` refusal showed the value | fixed, V2 |
 | 25 | a bare `RequestException` escaped as a non-Ollama error | fixed, V2; `_post` follow-up V3 |
 | 26 | a backup `OSError` escaped as something other than `BackupError` | fixed, V2 |
-| 27 | the Moltbook key can appear in error text | fixed, V10 (`899eb90`); its one new reason phrase awaits Lyle's approval |
+| 27 | the Moltbook key can appear in error text | fixed, V10 (`899eb90`). Lyle approved its one new reason phrase, 2026-12-21, told to CC as for finding 4 |
 
 ## Phase 0: Scaffolding
 
@@ -133,6 +146,10 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 - [ ] **[before go-live]** **Owed:** the `db.py` write-contention task, partly done.
   - Done: a retry on every writer (`tests/test_db_contention.py::test_every_write_in_db_carries_the_retry`).
   - The rest (unverified). A read-only check of what is actually left comes first.
+- [ ] **Open, split undecided:** a `memory_search` result is cut at 4,000 characters
+  (`agent.max_tool_result_chars`), about 3 records, before the model reads it. On the retrieval eval the
+  whole result holds the answer to 20 of 20 questions and the cut one 13 (`docs/BACKLOG.md`, "A
+  `memory_search` result is cut after about 3 records"). No fix chosen.
 
 ## Phase 3: Memory integrity
 
@@ -150,10 +167,17 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 - [x] Decision #32: the gate's ordinary reading, the speaker line on every turn and the earlier-tools
   list (`b4eab13`; `tests/test_gate.py::test_the_prompt_reads_the_statement_the_ordinary_way`,
   `tests/test_speaker_line.py`, `tests/test_earlier_tools.py`)
+- [x] The correction step's twelve statements are chosen by search rank, the current conversation first,
+  decision #67 (`d60b99d`; `changelog/2026-12-25-candidate-rank.md`;
+  `tests/test_corrections.py::test_the_best_ranked_records_are_kept_however_old_they_are`). The entity's
+  own statements follow the same rule, which no probe has measured.
+- [ ] **Open, split undecided:** a message with no hint of its subject ("It's Mondays now") can mark a wrong
+  statement as corrected: 16 to 22 of 60 in a probe, with or without the subject named first
+  (`docs/BACKLOG.md`; `changelog/2026-12-25-vague-mention-probe.md`; descriptive, one reader). No fix chosen.
 - [ ] **[after go-live]** **Open:** CO10.2, a false link after a "nothing found" claim (`docs/BACKLOG.md`, "Notes must
   be tested against CO10.2").
 - [ ] **Open, split undecided:** the classifier's "no usable verdict" error quotes up to 120
-  characters of its raw reply (`program/integrity/classifier.py:126`, read 2026-12-18), which can
+  characters of its raw reply (`program/integrity/classifier.py:130`, read 2026-12-26), which can
   repeat the entity's words into the gate log (`docs/BACKLOG.md`, "The gate's \"no usable verdict\"
   warning").
 - [ ] **[after go-live]** **Open:** PN9. `corrections.person_corrects_entity` stays `false` in
@@ -220,7 +244,7 @@ Open:
   the question to him. The longest record header fits at 7 (241 of 285 characters); 8 needs a shorter chat
   message cap.
 - [ ] **[after go-live]** The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
-  (`program/tools/note_texts.py:50`, still there at `a53ca04`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
+  (`program/tools/note_texts.py:50`, still there at `ca40070`; `changelog/2026-11-24-note-pass-v2-4-measured.md`, open
   follow-ups).
 - [ ] **Open, split undecided:** `note_search`'s framing line still carries the note id only
   `note_propose` used (`program/tools/note_search.py:62`; `docs/BACKLOG.md`, "`note_search`'s framing
@@ -228,13 +252,16 @@ Open:
 - [ ] **Open, split undecided:** storage rights for Brave results. `search.store_snippets = false` in
   `config/defaults.toml`; the question is unresolved (`docs/BACKLOG.md`, the Brave entry and "Store
   search snippets in measurement runs").
+- [ ] **Open, split undecided:** replies that open with the speaker's own label ("Maren: Monday nights…"): 19
+  of 280 and 20 of 80 in two probes, nearly all on one question (`docs/BACKLOG.md`, "The speaker is not
+  linked to the same person named in its records"; descriptive, one reader). No fix chosen.
 - [ ] **(unverified)** The entity's temporal slip in C11: no record of it was found in the repo
   (searched `docs/BACKLOG.md`, `NOW.md` and the December changelogs); it is from the planning
   brief.
 - [ ] **(unverified)** Dev doc regeneration: no record in the repo; a `dev-doc` folder exists in the
   measurements folder outside it.
 - [ ] **(unverified)** Moving `~/anam-measurements` to Dock Storage: outside the repo. On
-  2026-12-18 `~/anam-measurements` was still a plain folder in the home directory, not a link.
+  2026-12-26 `~/anam-measurements` was still a plain folder in the home directory, not a link.
 - [ ] **[before go-live]** Misreporting its own past actions, under decision #23's stage 2 (`docs/BACKLOG.md`, "A
   plain-language action claim with no tool call is not flagged"): the measurement and design before
   go-live; any gate code is undecided. Done so far: the candidate pass
@@ -243,11 +270,12 @@ Open:
   - If it is not fixed by go-live, it is recorded as a known limitation Lyle accepts.
 - [ ] **Open, waiting on Lyle:** the research design, `docs/RESEARCH_DESIGN.md` (`48b11e4`, `b27d036`,
   `70fb3f7`, 2026-12-19; Tier 3, external effect). Lyle chose go-live option A and approved the strings S1
-  to S15 as written on 2026-12-21 (its status line, `9031830`); its other picks and its constants are
-  still proposed.
-- [ ] **[before go-live]** Bounded research execution: the entity runs it when asked, and each run records only
-  the sources it used (full trace collection stays after go-live; see the source trace line below).
-  Option A builds pieces 1 to 6 of the design's R9 before go-live. **Piece 1 is merged** (`aad7f5a`):
+  to S15 as written on 2026-12-21 (its status line, `9031830`), and on 2026-12-24 the claim check, S16, S17
+  (decision #65) and new wording for S6. Its other picks and its constants are still proposed. Before
+  piece 7 he rules on "Lyle asked you to look into" a topic he only approved (`docs/BACKLOG.md`).
+- [x] **[before go-live]** Bounded research execution, go-live option A: pieces 1 to 6 of the design's R9, all
+  merged. Lyle starts a run with a command, and each run records only the sources it used (full trace
+  collection stays after go-live; see the source trace line below). **Piece 1 is merged** (`aad7f5a`):
   the `research_note` kind, its label, and the note's header and source list
   (`tests/test_research_note.py`). **Piece 2 is merged** (`7d56d02`): the executor
   `run(topic, bounds, origin)` and `store(result)`, and the `research_runs` table, migration 16
@@ -265,26 +293,32 @@ Open:
   Three topics were run once each in a scratch store on 2026-12-22 (descriptive; nothing indexed).
   S6's new wording and the claim check's held-back fix are merged (`36ef360`). **Piece 6 is
   merged** (`98a2e45`): the queue, migration 17 (`tests/test_research_queue.py`).
+- [ ] **Open, split undecided:** research asked for in chat. The line above said until 2026-12-26 that the entity
+  runs research "when asked"; only `scripts.research` can start a run, and no chat tool does
+  (`program/tools/catalog.py`). Whether option A meets those words is Lyle's to say.
 - [ ] **[after go-live]** The self-flag tool and the mining job, part of the autonomous research
-  machinery (no code for either in `program/`).
+  machinery. No tool or job exists; the queue's table and texts already name both origins
+  (migration 17, `program/research/executor.py`).
 - [ ] **[after go-live]** Propose-vs-execute authorization and the `allow_*` flags. No `allow_*` key exists in
   `config/defaults.toml` or `program/settings/permissions.py`.
 - [ ] **[after go-live]** Source trace collection, and the ingestion blocklist for trace files (no code in `program/`).
   Full trace collection stays after go-live; the bounded research line above records only the
   sources each run used.
-- [ ] **[after go-live]** The phase gate. It needs a real research task, and none can run without research execution.
+- [ ] **[after go-live]** The phase gate (`BUILD_PLAN.md`, Phase 5). Research can now run, but the gate also needs a
+  self-flagged and a mined candidate, and neither can be made yet.
 
 ## Phase 6: Scheduling (not started)
 
 - [ ] **[after go-live]** The scheduler core: background model work never overlaps a turn, and turns take priority.
   `tests/test_no_person_present.py::test_b5_did_not_build_a_session_mode` asserts there is no
   session mode.
-- [ ] **[after go-live]** launchd automation for the scheduler (no plist or launchd code in the repo)
+- [ ] **[after go-live]** launchd automation for the scheduler (none; `ops/launchd/` holds the backup job's
+  template only)
 - [ ] **[after go-live]** Confirm the `allow_*` flags gate exactly the unattended path (no `allow_*` flag exists)
 
 ## Phase 7: Eval and observability (in progress)
 
-The behaviour probe and the retrieval eval are merged.
+The behaviour probe, the retrieval eval and eight scratch-store probes of memory and corrections are merged.
 
 - [x] **[before go-live]** Retrieval eval harness: the script, the corpus, the frozen questions and the
   first baseline (`659ab91`, `tests/test_retrieval_eval.py`,
@@ -292,6 +326,17 @@ The behaviour probe and the retrieval eval are merged.
   (`changelog/2026-12-25-retrieval-top-k-7.md`).
 - [x] **[before go-live]** Behavioural probe harness (`7355edd`, `scripts/behaviour_probe.py`,
   `tests/test_behaviour_probe.py`)
+- [x] Probes on scratch stores; each result is in its changelog, and all are descriptive:
+  - whether the newer of two memories is treated as current: `scripts/recency_probe.py` and its second and third
+    sets (`e9f0b28`, `144a6c5`; `tests/test_recency_probe.py`, `tests/test_recency_probe_2.py`,
+    `tests/test_recency_probe_3.py`);
+  - whether a new value said in passing is linked to the old one: `scripts/correction_step_probe.py`
+    (`d452495`; `tests/test_correction_step_probe.py`);
+  - which statements the correction step is offered: `scripts/candidate_limit_probe.py`,
+    `scripts/candidate_order_probe.py`, `scripts/candidate_arms_probe.py` (`600aca3`, `f830922`;
+    `tests/test_candidate_limit_probe.py`, `tests/test_candidate_order_probe.py`,
+    `tests/test_candidate_arms_probe.py`), which led to decision #67;
+  - vague messages: `scripts/vague_mention_probe.py` (`ca40070`; `tests/test_vague_mention_probe.py`).
 - [ ] **[before go-live]** Raw-gemma control arm, with its day-zero baseline captured. The arm is merged
   (`7355edd`) and was run once on scratch stores on 2026-12-24; the day-zero baseline is open.
 - [ ] **[after go-live]** Backend test-suite coverage pass (unverified)
@@ -319,12 +364,13 @@ The behaviour probe and the retrieval eval are merged.
 - [ ] **Reported by Lyle, 2026-12-18:** one live post went through its verification challenge and
   is public. Not verifiable from the repo.
 - [ ] **[before go-live]** `posts_per_day` back to 1 and `approval_required` staying `true` until
-  Lyle decides. The shipped defaults are 1 and `true` (`config/defaults.toml`, read 2026-12-18);
+  Lyle decides. The shipped defaults are 1 and `true` (`config/defaults.toml`, read 2026-12-26);
   his `config/local.toml` is not read, so whether it overrides them is **(unverified)**.
 - [ ] **Open, split undecided:** a possible rename of the Moltbook account (Lyle's question; no
   repo record). Decision #49 covers the inherited name.
 - [ ] **Open, split undecided:** whether `EMPTY`, `SENT_NO_ID` and `NOT_SENT`
-  (`program/tools/moltbook_texts.py`) are approved too; they keep their PLACEHOLDER marks.
+  (`program/tools/moltbook_texts.py`) are approved too; they keep their PLACEHOLDER marks. Finding 27's
+  sentence, approved 2026-12-21, is `NOT_SENT` with one reason in it; no record says that approves the rest.
 
 ## Phase 9: Frontend and UI (in progress)
 
@@ -383,6 +429,8 @@ The behaviour probe and the retrieval eval are merged.
 Go-live starts with fresh databases, and no reset or wipe tooling is built (decision #46, Lyle
 2026-12-08). `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface` asserts there is none.
 
+- [ ] **[before go-live]** Create both accounts on the fresh store with `scripts.create_user`, built (`6cb0770`); running
+  it is Lyle's (`NOW.md`, "Go-live checklist")
 - [ ] **[before go-live]** `soul.md` and `operational.md` final wording pass
 - [ ] **[before go-live]** Final model temperature
 - [ ] **[before go-live]** Final launch config
@@ -423,7 +471,8 @@ None of these is built.
 - [ ] The self-observation layer: held by Lyle until the current phase is done (2026-12-18; no repo
   record or code)
 - [ ] Human-check toggles per capability: held by Lyle until the current phase is done (2026-12-18).
-  Today only Moltbook has an approval setting (`moltbook.approval_required`).
+  Today only Moltbook has an approval setting in use (`moltbook.approval_required`); notes always need
+  approval, and `notes.approval_required` decides nothing yet (`config/defaults.toml`).
 - [ ] Vision and senses: held by Lyle until the current phase is done (2026-12-18); the image input,
   voice and camera lines above are its parts.
 - [ ] iMessage (decision #13)

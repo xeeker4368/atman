@@ -40,8 +40,9 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   (built and off by default: drafts, review, send, the daily ceiling, the verification challenge;
   decisions #49, #50 and #57 to #63; `285f3c5` to `5a37d8a`, texts approved `3da9c8f`) and Phase 9
   (the chat page), and Phase 7: the behaviour probe with its raw control arm is merged (`7355edd`,
-  `scripts/behaviour_probe.py`), and the retrieval eval, its 24 frozen questions and its first baseline (16 of 20
-  answerable cases in the top 5) are merged (`659ab91`, `changelog/2026-12-25-retrieval-eval-baseline.md`). **Not started:** Phases 6 and 10.
+  `scripts/behaviour_probe.py`), and so are the retrieval eval and its 24 frozen questions (`659ab91`), whose baseline is
+  now 20 of 20 at `top_k` 7 (`8cc4e6c`, decision #66; the first was 16 of 20 at 5), and eight scratch-store probes of
+  memory and corrections (`e9f0b28` to `ca40070`), which led to decision #67 (`d60b99d`). **Not started:** Phases 6 and 10.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
 - **Built, and added to `ROADMAP.md` on 2026-12-08** (it did not list them): retrieval capture per turn (#33), piece 3.5's turn locks
@@ -50,7 +51,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 4,024 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-26, on `cc/vague-mention-probe` (`changelog/2026-12-25-vague-mention-probe.md`).
+- **Last full suite on record:** 4,024 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-26, on `cc/vague-mention-probe`, merged as `ca40070` (`changelog/2026-12-25-vague-mention-probe.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -85,6 +86,19 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 | Job V4: finding 2, `scripts.create_user` | `abd0a8c` | `changelog/2026-12-21-create-user.md` |
 | Job V5: finding 9 (one chat call in flight), the prompt-size warning | `726f995` | `changelog/2026-12-21-fix-lock.md` |
 | Job V6: finding 10, the five switches, `seed_dataset`'s scratch default, the truncation signature | `bf9ce07` | `changelog/2026-12-21-fix-small.md` |
+| Jobs V7 and V8: docs syncs | `85a0e63`, `1f77053` | `changelog/2026-12-21-docs-sync.md`, `changelog/2026-12-21-docs-sync-2.md` |
+| Job V9: `restore_check` never says PASS when a check was skipped (finding 13, one half) | `b844399` | `changelog/2026-12-21-fix-small-2.md` |
+| Job V10: findings 4 and 27, Moltbook posting | `482b839` | `changelog/2026-12-21-fix-moltbook-4-27.md` |
+| An upload returned by `memory_search` stops a later post (the rest of finding 4) | `a8aacc8` | `changelog/2026-12-21-fix-search-upload.md` |
+| Research pieces 1 to 5, and the page limit | `aad7f5a`, `7d56d02`, `55d1cde`, `2aae01a`, `f791f0a`; `33af98c` | `changelog/2026-12-21-research-1.md` to `-5.md`, `changelog/2026-12-21-research-page-limit.md` |
+| Research: fetch fixes; the claim check (decision #65); S6's new wording | `1ba2b16`, `0956e68`, `36ef360` | `changelog/2026-12-22-research-fetch-fixes.md`, `changelog/2026-12-24-research-claim-warning.md`, `changelog/2026-12-24-research-note-wording.md` |
+| Research piece 6: the queue (migration 17) | `98a2e45` | `changelog/2026-12-24-research-6.md` |
+| The behaviour probe and its raw control arm | `7355edd` | `changelog/2026-12-24-behaviour-probe.md` |
+| The retrieval eval and its first baseline | `659ab91` | `changelog/2026-12-25-retrieval-eval-baseline.md` |
+| Retrieval: each search leg's best hit keeps a place (`retrieval.best_per_leg`), and `top_k` 7 (decision #66) | `8cc4e6c` | `changelog/2026-12-25-retrieval-fusion.md`, `changelog/2026-12-25-retrieval-top-k-7.md` |
+| Recency probes, three sets, and the correction step probe | `e9f0b28`, `144a6c5`, `d452495` | `changelog/2026-12-25-recency-probe.md`, `-2.md`, `-3.md`, `changelog/2026-12-25-correction-step-probe.md` |
+| Candidate limit, order and arms probes | `f830922` | `changelog/2026-12-25-candidate-limit-probe.md`, `-order-probe.md`, `-arms-probe.md` |
+| The correction step's twelve statements chosen by search rank (decision #67), and the vague mention probe | `ca40070` | `changelog/2026-12-25-candidate-rank.md`, `changelog/2026-12-25-vague-mention-probe.md` |
 
 **Run 3** (2026-10-06, code `8890489`; descriptive, nothing here is a frozen finding; raw data outside the
 repo, rule 3). Compared with run 2:
@@ -189,15 +203,20 @@ above has each commit. Note pass v2.4 was measured and not merged. Run 7 (2026-1
 outside the repo) led to decisions #41 to #45 and the run 6 and 7 entries in `docs/BACKLOG.md`; its
 store holds 5 of decision #43's 29 `supersedes` rows. The play kit's `/kit/end` waits for pending
 corrections since 2026-12-02 (`correction_jobs.wait_for()`, `f6fc9e0`). Decision #46 (2026-12-08):
-go-live starts with fresh databases, with no reset tooling.
+go-live starts with fresh databases, with no reset tooling. From 2026-12-15: uploads U1 and U2, the archive
+guards, backup and restore, Moltbook posting (off by default), Jobs V1 to V10, research pieces 1 to 6, the
+behaviour probe, the retrieval eval, decisions #66 and #67 (`ROADMAP.md` cites each).
 
 **Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
 - **Notes on or off by default** (`notes.enabled = false` today).
 - **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66,
   merged, `8cc4e6c`; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
-- **The correction candidate pool**: which twelve statements are offered is decided (#67, by search rank; built on
-  `cc/candidate-rank`, not merged). The entity's own pool is unmeasured (`docs/BACKLOG.md`).
+- **The correction candidate pool**: which twelve statements are offered is decided and merged (#67, by search
+  rank, `d60b99d`). The entity's own pool is unmeasured (`docs/BACKLOG.md`).
+- **Found by the 2026-12-25 and 26 measurements, no fix chosen** (`docs/BACKLOG.md`): `memory_search` results cut at
+  4,000 characters; a vague message marking a wrong statement as corrected; replies that open with the
+  speaker's label.
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
 - **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
   The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
@@ -280,7 +299,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 64. `web_search` and `web_fetch` are open to every speaker, with no capability gate
 65. The claim check on research notes is built as a warning only, although it missed its bars
 66. Retrieval: each search leg's best hits keep a place, then `top_k` goes to 7
-67. The correction step's twelve statements are chosen by search rank, this conversation first (built, not merged)
+67. The correction step's twelve statements are chosen by search rank, this conversation first (merged, `d60b99d`)
 
 ## Go-live checklist
 
