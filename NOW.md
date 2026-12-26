@@ -207,6 +207,10 @@ go-live starts with fresh databases, with no reset tooling. From 2026-12-15: upl
 guards, backup and restore, Moltbook posting (off by default), Jobs V1 to V10, research pieces 1 to 6, the
 behaviour probe, the retrieval eval, decisions #66 and #67 (`ROADMAP.md` cites each).
 
+**Order before go-live** (Lyle, 2026-12-26): the UI redesign is built last, because he has to be here to test it.
+The mobile pass and the upload file picker (U3) are part of it. The human soak and the final evals follow it, on
+the finished build.
+
 **Next, not yet ordered** (`ROADMAP.md` Phase 5 has the full open list):
 - **Notes on or off by default** (`notes.enabled = false` today).
 - **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66,
@@ -303,14 +307,15 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 
 ## Go-live checklist
 
-Every line is from `BUILD_PLAN.md` Phase 10 or from an open item in `docs/BACKLOG.md`. Two lines are ticked: the Docker memory cap, and the tested restore on Lyle's report; nothing else here is done.
+Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.md`, or from Lyle's order of 2026-12-26. Two lines are ticked: the Docker memory cap, and the tested restore on Lyle's report; nothing else here is done.
 
 - [ ] Go-live starts on fresh databases (decision #46; no reset or wipe tooling). Phase 10's checkpoint says to confirm with Lyle before go-live starts.
 - [ ] Create both accounts on the fresh store, with the server stopped: `python -m scripts.create_user Lyle --role admin`, then `python -m scripts.create_user Jodie --role user` (review finding 2; each row is permanent, so the command asks for the name to be retyped).
 - [ ] `soul.md` final wording pass (Phase 10, Tier 3, Opus).
 - [ ] Final model temperature (Phase 10).
-- [ ] All eval and probe harnesses run against the final build before go-live (Phase 10).
-- [ ] Pre-go-live scripted soak test, before go-live (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships").
+- [ ] The UI redesign, with the mobile pass and the upload file picker (U3), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md` Phase 9).
+- [ ] All eval and probe harnesses run against the final build before go-live (Phase 10), after the UI redesign.
+- [ ] Pre-go-live scripted soak test, before go-live (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships"); it comes after the UI redesign (Lyle, 2026-12-26).
 - [ ] Final launch config/profile (Phase 10).
 - [ ] Rotate the Moltbook API key before Phase 8; it was pasted unredacted into chat once. *(Lyle, 2026-10-04.)* **Reported done by Lyle, 2026-12-18;** not verifiable from the repo, so not ticked.
 - [x] Cap Docker memory for the SearXNG container. *(Lyle, 2026-10-04.)* Done 2026-10-16: `mem_limit` 512m on core, 128m on valkey, confirmed with `docker inspect`.

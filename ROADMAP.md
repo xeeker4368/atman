@@ -26,11 +26,11 @@ Verified against `ca40070`, 2026-12-26.
 | | lines |
 |---|---|
 | Done (checked, each cited) | 43 |
-| Open before go-live | 14 |
+| Open before go-live | 15 |
 | Open after go-live | 20 |
 | Open, before/after not decided, waiting on Lyle, or (unverified) | 13 |
 | Reported done by Lyle, not verifiable here | 3 |
-| Deferred by Lyle, 2026-12-18 (the styling pass and re-design; U2b and U3 sit inside the uploads line) | 1 |
+| Deferred by Lyle (none as a line of its own; U2b sits inside the uploads line) | 0 |
 | Parked until the current phase is done | 18 |
 
 Counted by a script over this file: every line that starts `- [ ]` or `- [x]` at column 0, sub-bullets
@@ -43,6 +43,7 @@ Lyle"; "Deferred"; the Parked section; anything else). The same rule gives the 2
 - **New and open before go-live, one:** creating both accounts, from `NOW.md`'s go-live checklist.
 - **New and undecided, four:** three found by measurement on 2026-12-25 and 26, and asking for research in
   chat, split from the research line when it was ticked.
+- **Moved, one:** the UI redesign, from deferred to open before go-live (Lyle, 2026-12-26).
 
 The uploads line is one open line.
 
@@ -50,7 +51,11 @@ Review findings, from the table below (counted per finding, one status each, not
 fixed, 1 held for Lyle (6), 8 open with no job yet (11, 12, 14, 16, 18, 19, 20, 22), 2 partly fixed
 (13, 21), 1 a description and not a defect (17). 15 + 1 + 8 + 2 + 1 = 27. Unchanged since 2026-12-21.
 
-**Next item:** none ordered. The items waiting on Lyle are listed in "Review findings" below and in
+**Order before go-live** (Lyle, 2026-12-26): the UI redesign is built **last**, because he has to be here to
+test it. It includes the mobile pass and the upload file picker (U3). The human soak and the final evals
+follow it, on the finished build.
+
+**Next item:** no other order is set. The items waiting on Lyle are listed in "Review findings" below and in
 `docs/BACKLOG.md`.
 
 ## Review findings 1 to 27, and the jobs that fixed them
@@ -376,13 +381,14 @@ The behaviour probe, the retrieval eval and eight scratch-store probes of memory
 
 - [x] Chat page, first version (`8b0f45b`; `tests/test_web_ui.py`). **Still rough**, and what is
   rough is not yet itemised.
-- [ ] **Deferred (Lyle, 2026-12-18):** the UI styling pass and the UI re-design, one item: make the page
-  look less blocky and less like a developer tool (Lyle, 2026-12-15; nothing styled since `8b0f45b`).
-  It was **[before go-live]**; where it now falls is not stated.
+- [ ] **[before go-live]** The UI redesign, with the styling pass, one item: make the page look less blocky and
+  less like a developer tool (Lyle, 2026-12-15; nothing styled since `8b0f45b`). **Built last of the work
+  before go-live** (Lyle, 2026-12-26; he deferred it on 2026-12-18): he has to be here to test it. The mobile
+  pass below and the upload file picker (U3, "Uploads") are part of it.
 - [ ] **[after go-live]** Admin settings panel plus the loopback gate (no admin route)
 - [ ] **[after go-live]** Save button, and the check/verify button framework (no admin route)
 - [ ] **[after go-live]** Moltbook capability toggles (no admin route)
-- [ ] **[before go-live]** Mobile pass, folded into the UI styling pass. `app.css` has a `max-width: 700px` rule; the device test the phase gate asks
+- [ ] **[before go-live]** Mobile pass, part of the UI redesign above (Lyle, 2026-12-26). `app.css` has a `max-width: 700px` rule; the device test the phase gate asks
   for has not been done (unverified).
 - [ ] **[after go-live]** Notes review UI. None exists: no notes route, and the page's JS and HTML never mention
   notes. Review is `scripts.note` only.
@@ -400,7 +406,8 @@ The behaviour probe, the retrieval eval and eight scratch-store probes of memory
     (migration 12), and that turn sends the file's records or the image and says the file was
     uploaded (`daa3f36`; `changelog/2026-12-16-uploads-u2.md`).
   - **Open:**
-    - U3, the frontend: the chat page has no file picker. **Deferred (Lyle, 2026-12-18).**
+    - U3, the frontend: the chat page has no file picker. Part of the UI redesign, before go-live and built
+      last (Lyle, 2026-12-26; deferred until then).
     - U2b, a tool for the entity to look at an image again. **Deferred (Lyle, 2026-12-18).**
     - The gate re-measure and the replay of upload turns (the frozen set as a control, plus upload
       turns through `turn.handle_user_message`).
@@ -434,8 +441,9 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** `soul.md` and `operational.md` final wording pass
 - [ ] **[before go-live]** Final model temperature
 - [ ] **[before go-live]** Final launch config
-- [ ] **[before go-live]** All eval and probe harnesses against the final build before go-live
-- [ ] **[before go-live]** Scripted soak test, then a human-driven soak
+- [ ] **[before go-live]** All eval and probe harnesses against the final build before go-live, after the UI
+  redesign
+- [ ] **[before go-live]** Scripted soak test, then a human-driven soak; the human one after the UI redesign
 - [ ] **[before go-live]** B22: the archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s
   messages copy is open (`docs/BACKLOG.md`)
 - [x] **[before go-live]** A tested restore. **Reported by Lyle, 2026-12-19:** `python -m
