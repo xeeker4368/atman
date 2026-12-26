@@ -20,3 +20,5 @@ links on the 22, no more false ones on the 24, and do no better than search does
 **Implementation choices, not Lyle's:** the 36 new messages, three draws, and leaving out the entity's own correction call.
 
 **Tested:** `tests/test_candidate_order_probe.py`, with a fake classifier.
+
+**Result:** in `2026-12-25-candidate-arms-probe.md`, where this run was made.

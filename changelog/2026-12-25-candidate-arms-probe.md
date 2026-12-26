@@ -23,3 +23,7 @@ nothing; `fused` to fall between `newest` and `rank`, nearer `newest`, because s
 **Implementation choices, not Lyle's:** in `split` the newest side goes first; a tied score goes to the newer statement.
 
 **Tested:** `tests/test_candidate_arms_probe.py`, with a fake classifier.
+**Result, right links of 132 (`replace`):** `newest` 70, `fused` 79, `split` 119, `rank` 122. **False links of 144 (`nothing`):** 14, 17, 13, 12; under `rank` more go to a near neighbour of the subject (7 of 48, against 2).
+**Offline cuts at 12 (two people / one):** 23/58%, 18/50%, 2/2%, 0/0%; after 7 messages of chat 63/80%, 56/76%, 47/59%, 5/5%. `fused-level`: 2/10%, then 35/50%.
+**Vague, with a hint, right links of 36:** recent 23, 23, 23, 21; old 11, 14, 19, 19. **With no hint** search never found the old statement, and 31% to 42% were linked to a wrong one in every arm.
+**Limits:** temperature 0, invented text, messages by CC, one reader; the classifier was asked only with nothing said before in the conversation.
