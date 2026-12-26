@@ -61,7 +61,8 @@ logger = logging.getLogger(__name__)
 
 #: How many prior claims are offered at once, **per speaker role**. A bound rather
 #: than a threshold: the prompt has to fit, and a long list invites loose matching.
-#: Every claim beyond it is simply not a candidate this turn.
+#: Every claim beyond it is simply not a candidate this turn. Which ones those are is
+#: :func:`by_search_rank`'s choice, not age: see there.
 #:
 #: Per role because each classifier call only ever sees one role (role parity).
 #: A single cap applied before that filter let the newest messages of both roles
@@ -305,8 +306,13 @@ def candidates(
     case, and the group that just sealed at a boundary — which is exactly what the
     fix needed, with no special case.
 
-    Two reads, not one per chunk: retrieved chunks resolve through
-    :func:`db.get_messages_in_chunks` in a single query.
+    **Which are kept** when a role has more than ``MAX_CANDIDATES``: the open group's,
+    then the best-ranked record's, and so on (:func:`by_search_rank`), so
+    ``retrieved_chunk_ids`` must be in the order retrieval ranked them. **How they are
+    shown** does not depend on that: newest first (:func:`production_order`).
+
+    Three reads, not one per chunk: the retrieved chunks' messages, which chunk each
+    came from, and this conversation.
     """
     seen: dict[str, Candidate] = {}
 
@@ -319,18 +325,47 @@ def candidates(
         row for row in db.get_conversation_messages(conversation_id)
         if row["id"] not in exclude_message_ids
     ]
+    open_group: set[str] = set()
     for row in chunking.open_group_messages(before_this_turn, user_name):
         if row["user_id"] == user_id and not _reports_empty_search(row):
             seen[row["id"]] = _row_candidate(row)
+            open_group.add(row["id"])
 
-    ordered = production_order(seen.values())
-    kept: list[Candidate] = []
+    shown = production_order(seen.values())
+    kept: set[str] = set()
     per_role: dict[str, int] = {}
-    for candidate in ordered:
+    for candidate in by_search_rank(shown, open_group, retrieved_chunk_ids):
         if per_role.get(candidate.role, 0) < MAX_CANDIDATES:
-            kept.append(candidate)
+            kept.add(candidate.message_id)
             per_role[candidate.role] = per_role.get(candidate.role, 0) + 1
-    return kept
+    return [candidate for candidate in shown if candidate.message_id in kept]
+
+
+def by_search_rank(
+    newest_first: list[Candidate], open_group: set[str], retrieved_chunk_ids: list[str],
+) -> list[Candidate]:
+    """The order candidates are **kept** in, never the order they are shown in.
+
+    This conversation's open group first, then record by record as retrieval ranked them,
+    newest first within each. A message in two records takes the better place.
+
+    Until 2026-12-25 the newest were kept. A correction is of something *old*, so its target
+    was the first thing cut: on scratch stores of 55 conversations the statement being
+    corrected was linked 70 times in 132, against 122 in this order
+    (``changelog/2026-12-25-candidate-arms-probe.md``, ``changelog/2026-12-25-candidate-rank.md``).
+
+    Only the open group goes first, not the whole conversation: it holds at most
+    ``chunking.max_turns`` (8) turns, so it can never take every place. An earlier, sealed
+    part of this conversation is a record like any other, with the place retrieval gave it.
+    """
+    messages = db.get_messages_by_chunk(retrieved_chunk_ids)
+    place: dict[str, int] = {}
+    for rank, chunk_id in enumerate(retrieved_chunk_ids, start=1):
+        for row in messages.get(chunk_id, ()):
+            place.setdefault(row["message_id"], rank)
+    last = len(retrieved_chunk_ids) + 1
+    return sorted(newest_first, key=lambda c: (  # stable: newest first within one record
+        0 if c.message_id in open_group else place.get(c.message_id, last)))
 
 
 def _reports_empty_search(row: sqlite3.Row) -> bool:

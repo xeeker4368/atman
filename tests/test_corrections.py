@@ -589,6 +589,105 @@ def test_retrieved_candidates_are_not_crowded_out_by_the_other_role(store, monke
     )
 
 
+def _records(user_id: str, monkeypatch, *sizes: int) -> list[tuple[str, list[str], list[str]]]:
+    """One finished conversation of each size, oldest first: ``(chunk id, the person's message ids,
+    the entity's)``."""
+    monkeypatch.setattr(chunking.ollama, "embed", _embed)
+    found = []
+    for n, turns in enumerate(sizes):
+        conversation = db.start_conversation(user_id)
+        pairs = [_turn(conversation, user_id, 100 * n + t) for t in range(turns)]
+        db.end_conversation(conversation)
+        chunking.finalise_conversation(conversation)
+        (chunk,) = db.get_conversation_chunks(conversation)
+        found.append((chunk["id"], [u for u, _ in pairs], [a for _, a in pairs]))
+    return found
+
+
+def _offered(user_id: str, conversation: str, chunk_ids: list[str], role: str, exclude=()) -> list:
+    return [c.message_id for c in corrections.candidates(
+        user_id, conversation, chunk_ids, exclude_message_ids=exclude, user_name="Lyle")
+        if c.role == role]
+
+
+@pytest.mark.parametrize("role", ["user", "assistant"])
+def test_the_best_ranked_records_are_kept_however_old_they_are(store, monkeypatch, role):
+    """The statement a correction replaces is old, so "keep the newest" cut it first."""
+    user = store["lyle"].user_id
+    old, middle, new = _records(user, monkeypatch, 5, 5, 5)
+    said = {name: record[1 if role == "user" else 2]
+            for name, record in (("old", old), ("middle", middle), ("new", new))}
+    live = db.start_conversation(user)
+
+    # Fifteen for twelve places: what search ranked last loses its three oldest.
+    assert _offered(user, live, [old[0], middle[0], new[0]], role) == [
+        *said["new"][:2:-1], *said["middle"][::-1], *said["old"][::-1]]
+    assert _offered(user, live, [new[0], old[0], middle[0]], role) == [
+        *said["new"][::-1], *said["middle"][:2:-1], *said["old"][::-1]]
+    # Where search ranked the newest first, that is still "keep the newest".
+    assert _offered(user, live, [new[0], middle[0], old[0]], role) == [
+        *said["new"][::-1], *said["middle"][::-1], *said["old"][:2:-1]]
+
+
+def test_a_pool_that_fits_is_offered_whole_and_newest_first_whatever_the_ranking(
+        store, monkeypatch):
+    user = store["lyle"].user_id
+    old, new = _records(user, monkeypatch, 6, 6)
+    live = db.start_conversation(user)
+    whole = [*new[1][::-1], *old[1][::-1]]
+    assert len(whole) == corrections.MAX_CANDIDATES
+    assert _offered(user, live, [old[0], new[0]], "user") == whole
+    assert _offered(user, live, [new[0], old[0]], "user") == whole
+
+
+def test_this_conversation_comes_first_and_leaves_places_for_the_best_record(store, monkeypatch):
+    user = store["lyle"].user_id
+    old, new = _records(user, monkeypatch, 6, 6)
+    live = db.start_conversation(user)
+    said = [_turn(live, user, 900 + n)[0] for n in range(8)]  # the most an open group holds
+    current = _turn(live, user, 999)
+    assert _offered(user, live, [old[0], new[0]], "user", exclude=current) == [
+        *said[::-1], *old[1][:1:-1]]
+
+
+def test_only_the_open_group_goes_first_not_a_sealed_part_of_this_conversation(
+        store, monkeypatch):
+    """Else a long conversation could take every place. Its sealed part is a record like others."""
+    user = store["lyle"].user_id
+    (old,) = _records(user, monkeypatch, 6)
+    live = db.start_conversation(user)
+    sealed = [_turn(live, user, 800 + n)[0] for n in range(8)]
+    still_open = [_turn(live, user, 900 + n)[0] for n in range(3)]
+    chunking.checkpoint_conversation(live)
+    (chunk,) = db.get_conversation_chunks(live)
+    current = _turn(live, user, 999)
+    assert _offered(user, live, [old[0], chunk["id"]], "user", exclude=current) == [
+        *still_open[::-1], *sealed[:4:-1], *old[1][::-1]]
+
+
+def test_the_group_that_has_just_sealed_goes_first_though_search_ranked_it_last(
+        store, monkeypatch):
+    """On the turn that opens a new group, the open group as it stood is also a record."""
+    user = store["lyle"].user_id
+    old, older = _records(user, monkeypatch, 6, 6)
+    live = db.start_conversation(user)
+    just_sealed = [_turn(live, user, 800 + n)[0] for n in range(8)]
+    current = _turn(live, user, 999)
+    chunking.checkpoint_conversation(live)
+    (chunk,) = db.get_conversation_chunks(live)
+    assert _offered(user, live, [old[0], older[0], chunk["id"]], "user", exclude=current) == [
+        *just_sealed[::-1], *old[1][:1:-1]]
+
+
+def test_a_message_in_two_records_takes_the_better_place(monkeypatch):
+    rows = {"best": [{"message_id": "both"}], "worst": [{"message_id": "both"}],
+            "middle": [{"message_id": "one"}]}
+    monkeypatch.setattr(db, "get_messages_by_chunk", lambda ids: rows)
+    pool = [corrections.Candidate(i, "user", i, i) for i in ("one", "both", "unplaced")]
+    assert [c.message_id for c in corrections.by_search_rank(
+        pool, set(), ["best", "middle", "worst"])] == ["both", "one", "unplaced"]
+
+
 def test_retrieved_chunks_resolve_in_one_read_not_one_per_chunk(store, monkeypatch):
     """C3. Up to ten connections per turn became one, and the batched reader returns
     exactly what the per-chunk reader did."""
@@ -624,7 +723,8 @@ def test_retrieved_chunks_resolve_in_one_read_not_one_per_chunk(store, monkeypat
         lyle.user_id, live, chunk_ids, exclude_message_ids=current, user_name="Lyle")
 
     assert calls["per_chunk"] == 0
-    assert calls["connections"] == 2  # the chunks, and the conversation
+    # The chunks' messages, which chunk each is from, and the conversation.
+    assert calls["connections"] == 3
 
 
 def test_a_transport_error_is_not_reported_as_an_unusable_reply(monkeypatch):

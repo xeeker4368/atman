@@ -24,9 +24,10 @@ prompt or setting is changed.
 draws, owned by two people and then by one.
 
 **The two lists** are of the person's statements in what production's search returned: ``newest`` is
-what production's ``corrections.candidates()`` offers, and ``rank`` is the first twelve taken record
-by record as search ranked them. Both are shown newest first, as production shows them. Each goes to
-production's own ``corrections.classify()``. Where the two lists are the same, it is asked once.
+what production offered until 2026-12-25, and ``rank`` is the first twelve taken record by record as
+search ranked them, which ``corrections.candidates()`` offers now. Both are shown newest first, as
+production shows them. Each goes to production's own ``corrections.classify()``. Where the two lists
+are the same, it is asked once.
 
 **First the lists are built,** with the embedding model alone, **then the classifier is asked,** in
 one shuffled order in which no two calls in a row are about the same message. Only the call about
@@ -216,16 +217,15 @@ def lists(case: Case, people: dict[str, str], speaker: str) -> dict:
         user, conversation, ids, exclude_message_ids=(new,), user_name=name) if c.role == "user"]
     pool = [c for c in limit.whole_pool(user, conversation, ids, new, name) if c.role == "user"]
     most = corrections.MAX_CANDIDATES
-    if offered != pool[:most]:
+    if offered != corrections.production_order(limit.by_rank(pool, ids)[:most]):
         raise SystemExit(f"{case.id}: production offered other statements than these")
-    by_rank = corrections.production_order(limit.by_rank(pool, ids)[:most])
 
     def states_it(c) -> bool:
         return any(quote in c.content for quote in case.quotes)
 
     return {"speaker": name, "statements": len(pool), "found": any(map(states_it, pool)),
             "old": [c.message_id for c in pool if states_it(c)],
-            "newest": [asdict(c) for c in offered], "rank": [asdict(c) for c in by_rank]}
+            "newest": [asdict(c) for c in pool[:most]], "rank": [asdict(c) for c in offered]}
 
 
 # --- the classifier -------------------------------------------------------------------

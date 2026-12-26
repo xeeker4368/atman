@@ -841,3 +841,11 @@ it rather than deciding silently.
     - Not Lyle's, recorded as implementation choices: one hit per leg rather than two, and that a hit
       kept this way stays where its fused score puts it. `changelog/2026-12-25-retrieval-fusion.md` has the
       measurements.
+67. **The correction step's twelve statements are chosen by search rank** (approved by Lyle 2026-12-25, after
+    the candidate probes). The current conversation's come first, then record by record as search ranked
+    them. The limit of 12 for each role, the order they are shown in (newest first) and the prompt do not
+    change. Before, the newest 12 were kept, which cut the old statement a correction is about.
+    - **Built on `cc/candidate-rank`; not merged.**
+    - Not Lyle's, recorded as implementation choices: the rule covers the entity's statements too; and
+      "the current conversation" is its open part, so an earlier part already filed as a record takes its
+      place by search rank. `changelog/2026-12-25-candidate-rank.md` has the measurements.

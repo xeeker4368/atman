@@ -50,7 +50,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 4,004 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-25, on `cc/candidate-order-probe` (`changelog/2026-12-25-candidate-arms-probe.md`).
+- **Last full suite on record:** 4,012 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-25, on `cc/candidate-rank` (`changelog/2026-12-25-candidate-rank.md`).
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -196,7 +196,8 @@ go-live starts with fresh databases, with no reset tooling.
 - **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66,
   merged, `8cc4e6c`; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
-- **The correction candidate pool**, wider at top_k 7: an open question (`docs/BACKLOG.md`).
+- **The correction candidate pool**: which twelve statements are offered is decided (#67, by search rank; built on
+  `cc/candidate-rank`, not merged). The entity's own pool is unmeasured (`docs/BACKLOG.md`).
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
 - **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
   The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
@@ -279,6 +280,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 64. `web_search` and `web_fetch` are open to every speaker, with no capability gate
 65. The claim check on research notes is built as a warning only, although it missed its bars
 66. Retrieval: each search leg's best hits keep a place, then `top_k` goes to 7
+67. The correction step's twelve statements are chosen by search rank, this conversation first (built, not merged)
 
 ## Go-live checklist
 

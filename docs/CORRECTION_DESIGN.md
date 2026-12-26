@@ -1501,3 +1501,24 @@ cannot see whether a link was recorded, so it does not say the record changed or
 The word *superseded* is no longer in the text (`docs/BACKLOG.md`, the D3-wording item). Nothing in the mechanism
 changed. The text ships unmeasured; the three-arm B12 re-measure (no text, this text, the old text) is
 a separate later piece, and `scripts/b12_variants.py` needs a new anchor for it.
+
+---
+
+## CO18: which twelve are offered (decision #67, 2026-12-25)
+
+**The problem.** The pool was cut to the newest `MAX_CANDIDATES` (12) of each role. What a correction replaces is
+usually old, so it was the first to go: on scratch stores of 55 conversations it was cut in 23% of stores with two
+people and 58% with one, although search had found it every time.
+
+**The rule now** (`corrections.by_search_rank`): the open trailing group first, then record by record as search ranked
+them, newest first within a record. The bound, the order shown (`production_order`) and the prompt are as they were.
+
+**Why not time and match together.** One score from both, by equal-weight rank fusion, linked 79 of 132 where search
+rank linked 122: search places stop at 7 and places in time do not. Splitting the places did nearly as well (119) until
+the conversation itself had several messages (`changelog/2026-12-25-candidate-arms-probe.md`).
+
+**Why only the open group goes first.** It holds at most 8 turns, so search always has at least 4 places. A whole long
+conversation could take all twelve.
+
+**What the frozen eval cannot see.** It hands `classify()` a ready-made list (CO17), so it says nothing for or against
+this rule. The arms probe is what checks it.

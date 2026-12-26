@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Choosing the correction step's twelve candidates by time and by search together.
 
-    venv/bin/python -m scripts.candidate_arms_probe --out FOLDER [--offline]
+    venv/bin/python -m scripts.candidate_arms_probe --out FOLDER [--offline] [--arms A ...]
 
 IF YOU ARE WRITING QUESTIONS FOR THE RETRIEVAL EVAL, STOP HERE: the messages are about its corpus.
 
@@ -15,8 +15,9 @@ only:** no production code, prompt or setting is changed.
 statements in the records search returned. Twelve are offered, shown newest first as production
 does.
 
-* ``newest``: by time. Production's own.
-* ``rank``: record by record as search ranked them, newest first within one.
+* ``newest``: by time. Production's own until 2026-12-25.
+* ``rank``: record by record as search ranked them, newest first within one. Production's own since,
+  and checked against ``corrections.candidates()`` at every store.
 * ``split``: turn about, the newest not yet taken and the best ranked not yet taken, the newest
   first. So the places left are split evenly, with no statement twice.
 * ``fused``: one score from both. A statement's place by time and its record's place in the search
@@ -147,10 +148,10 @@ def offered(case: Case, people: dict[str, str], speaker: str, earlier: int, arms
     db.end_conversation(conversation)  # not indexed, so no later search can find it
     place = search_places(ids)
     ordered = {arm: arrange(arm, pool, place, config.retrieval_rrf_k()) for arm in arms}
-    if production != pool[:OFFERED] or ordered["newest"] != pool:
+    if production != corrections.production_order(ordered["rank"][:OFFERED]):
         raise SystemExit(f"{case.id}: production offered other statements than these")
-    if ordered["rank"] != limit.by_rank(pool, ids):
-        raise SystemExit(f"{case.id}: the rank order is not the limit probe's")
+    if ordered["newest"] != pool or ordered["rank"] != limit.by_rank(pool, ids):
+        raise SystemExit(f"{case.id}: these orders are not the limit probe's")
     return name, pool, ordered
 
 
@@ -198,15 +199,15 @@ def cases_sha256() -> str:
          for group, _, case, number, chosen in stores_to_ask(limit.talks())]])
 
 
-def schedule(built: list[dict]) -> list[tuple[dict, tuple[str, ...]]]:
+def schedule(built: list[dict], arms: tuple[str, ...] = ARMS) -> list[tuple[dict, tuple[str, ...]]]:
     """``(store, arms)`` as asked: a call for each different list, shuffled, and never two in a row
     about one message."""
     waiting = []
     for store in built:
         same: dict[str, list[str]] = {}
-        for arm in ARMS:
+        for arm in arms:
             same.setdefault(json.dumps([c["message_id"] for c in store[arm]]), []).append(arm)
-        waiting += [(store, tuple(arms)) for arms in same.values()]
+        waiting += [(store, tuple(alike)) for alike in same.values()]
     random.Random(SEED).shuffle(waiting)
     asked: list[tuple[dict, tuple[str, ...]]] = []
     while waiting:
@@ -261,7 +262,8 @@ def offline_summary(records: list[dict]) -> list[str]:
     return lines
 
 
-def summary(built: list[dict], verdicts: list[dict]) -> list[str]:
+def summary(built: list[dict], verdicts: list[dict],
+            arms: tuple[str, ...] = ARMS) -> list[str]:
     said = {(v["store"], arm): v["outcome"] for v in verdicts for arm in v["arms"]}
     lines = ["", "## The classifier", "", f"{len(built)} stores, {len(verdicts)} calls.", "",
              "| messages | household | stores | search found it | arm | offered | right | "
@@ -269,7 +271,7 @@ def summary(built: list[dict], verdicts: list[dict]) -> list[str]:
 
     def rows(label, some, household):
         found = sum(s["found"] for s in some)
-        for arm in ARMS:
+        for arm in arms:
             got = [said[s["store"], arm] for s in some]
             shown = sum(any(c["message_id"] in s["old"] for c in s[arm]) for s in some)
             lines.append(
@@ -286,12 +288,12 @@ def summary(built: list[dict], verdicts: list[dict]) -> list[str]:
         rows(f"{group}: {kind}", [s for s in built if (s["group"], s["kind"]) == (group, kind)],
              "both")
     lines += ["", "## Each message (every store; offered / right / elsewhere)", "",
-              "| message | group | stores | found | " + " | ".join(ARMS) + " |",
-              "|---|---|---|---|" + "---|" * len(ARMS)]
+              "| message | group | stores | found | " + " | ".join(arms) + " |",
+              "|---|---|---|---|" + "---|" * len(arms)]
     for group, case_id in dict.fromkeys((s["group"], s["case"]) for s in built):
         some = [s for s in built if (s["group"], s["case"]) == (group, case_id)]
         cells = []
-        for arm in ARMS:
+        for arm in arms:
             got = [said[s["store"], arm] for s in some]
             shown = sum(any(c["message_id"] in s["old"] for c in s[arm]) for s in some)
             cells.append(f"{shown} / {got.count('right')} / {got.count('elsewhere')}")
@@ -308,13 +310,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="a folder outside the repository")
     parser.add_argument("--offline", action="store_true",
                         help="stop before the classifier: the embedding model only")
+    parser.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS),
+                        help="put only these to the classifier (the lists are built for all)")
     args = parser.parse_args(argv)
     out = args.out.expanduser().resolve()
     if out.is_relative_to(PROJECT_ROOT.resolve()):
         parser.error("--out must be outside the repository: the files hold the corpus's words")
     isolate(out)
 
-    now = {**behaviour_probe.fingerprints(), "questions_sha256": cases_sha256()}
+    arms = tuple(arm for arm in ARMS if arm in args.arms)
+    now = {**behaviour_probe.fingerprints(), "questions_sha256": cases_sha256(), "arms": arms}
+    now = json.loads(json.dumps(now))
     manifest = out / "manifest.json"
     if manifest.exists() and json.loads(manifest.read_text(encoding="utf-8")) != now:
         parser.error(f"{out} holds a run with other fingerprints; use a new --out")
@@ -388,7 +394,7 @@ def main(argv: list[str] | None = None) -> int:
                                 "household": household, "draw": number,
                                 **on_a_store(name, chosen, household, chosen_by_arm)})
     built, offline = behaviour_probe.load(lists_path), behaviour_probe.load(offline_path)
-    plan = schedule(built)
+    plan = schedule(built, arms)
     print(f"{len(built)} stores to ask about, {len(plan)} classifier calls", flush=True)
     text = ["# Candidate arms probe", "", HOW_TO_READ, "", *offline_summary(offline)]
     if args.offline:
@@ -400,13 +406,13 @@ def main(argv: list[str] | None = None) -> int:
     messages = {case.id: case.new_message for _, _, case, _, _ in to_ask}
     verdicts_path = out / "verdicts.jsonl"
     asked = {(v["store"], tuple(v["arms"])) for v in behaviour_probe.load(verdicts_path)}
-    for n, (store, arms) in enumerate(plan, start=1):
-        if (store["store"], arms) not in asked:
-            append(verdicts_path, {"store": store["store"], "arms": arms,
-                                   **order.judge(store, arms[0], messages[store["case"]])})
+    for n, (store, alike) in enumerate(plan, start=1):
+        if (store["store"], alike) not in asked:
+            append(verdicts_path, {"store": store["store"], "arms": alike,
+                                   **order.judge(store, alike[0], messages[store["case"]])})
         if n % 200 == 0:
             print(f"{n} of {len(plan)}", flush=True)
-    text += summary(built, behaviour_probe.load(verdicts_path))
+    text += summary(built, behaviour_probe.load(verdicts_path), arms)
     (out / "summary.md").write_text("\n".join(text) + "\n", encoding="utf-8")
     print("\n".join(text))
     return 0

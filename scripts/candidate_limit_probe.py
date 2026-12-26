@@ -5,12 +5,16 @@
 
 IF YOU ARE WRITING QUESTIONS FOR THE RETRIEVAL EVAL, STOP HERE: ``UPDATES`` is about its corpus.
 
-``corrections.candidates()`` offers the correction call at most ``MAX_CANDIDATES`` (12) of the
-person's statements, newest first. The statement a new message replaces is an old one, so it is
-among the first to be cut (``scripts/correction_step_probe.py`` found one case of four). This
-measures how often, and works out what other orders and limits would have offered. **It measures
-only: no production code or setting is changed, and it needs the embedding model alone.** The chat
-model is never called, so nothing here says whether the step would then have made the right link.
+When this was written ``corrections.candidates()`` offered the correction call the newest 12
+(``MAX_CANDIDATES``) of the person's statements. The statement a new message replaces is an old one,
+so it was among the first to be cut (``scripts/correction_step_probe.py`` found one case of four).
+This measures how often, and works out what other orders and limits would have offered. **It
+measures only: no production code or setting is changed, and it needs the embedding model alone.**
+The chat model is never called, so nothing here says whether the step would then have made the right
+link.
+
+**Production has kept the twelve by search rank since 2026-12-25,** because of what this and
+``scripts/candidate_arms_probe.py`` found. ``newest`` below is the old rule, ``rank`` the new.
 
 **The cases (22).** An old statement and a new message that replaces it:
 
@@ -31,9 +35,9 @@ everything. A household's store is likely somewhere between.
 offered by its ``corrections.candidates()``, as the first message of a new conversation and as the
 fourth and the eighth, since what was said just before it takes places too.
 
-**What is compared, worked out here:** ``newest`` (production's order) and ``rank`` (the current
+**What is compared, worked out here:** ``newest`` (the old rule) and ``rank`` (the current
 conversation first, then record by record as search ranked them, newest first within one), each at
-several limits. Production's own list is checked against the first 12 by ``newest`` every time, so
+several limits. Production's own list is checked against the first 12 by ``rank`` every time, so
 the reconstruction cannot drift from it. What is offered is shown newest first either way: only
 which statements are chosen differs.
 
@@ -325,7 +329,8 @@ def measure(case: Case, chosen: list[Talk], people: dict[str, str]) -> dict:
         parts = {role: [c for c in pool if c.role == role] for role in ("user", "assistant")}
         for role, part in parts.items():
             mine = [c.message_id for c in offered if c.role == role]
-            if mine != [c.message_id for c in part[:corrections.MAX_CANDIDATES]]:
+            if mine != [c.message_id for c in corrections.production_order(
+                    by_rank(part, ids)[:corrections.MAX_CANDIDATES])]:
                 raise SystemExit(f"{case.id}: production offered other statements than these")
         entry = {"earlier": earlier, "statements": len(parts["user"]),
                  "offered": any(c.role == "user" and states_it(c.content) for c in offered)}

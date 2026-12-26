@@ -158,7 +158,7 @@ def test_a_run_end_to_end_calls_no_chat_model_and_continues(run):
         first, *later = r["said"]
         for s in r["said"]:
             newest, rank = s["newest"], s["rank"]
-            assert s["offered"] == (newest["place"] is not None and newest["place"] <= 12)
+            assert s["offered"] == (rank["place"] is not None and rank["place"] <= 12)
             assert (newest["place"] is None) == (rank["place"] is None) == (r["rank"] is None)
             # What was just said comes first in both orders, so it pushes everything down.
             assert s["statements"] == first["statements"] + s["earlier"]

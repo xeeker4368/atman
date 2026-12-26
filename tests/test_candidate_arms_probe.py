@@ -112,6 +112,19 @@ def test_equal_lists_are_asked_about_once_and_no_message_twice_running():
     assert all(a != b for a, b in zip(cases, cases[1:]))
 
 
+def test_only_the_arms_named_are_asked_and_counted():
+    one, two = [{"message_id": "1"}], [{"message_id": "2"}]
+    built = [{"store": f"s{n}", "case": f"c{n}", "group": "replace", "kind": "k",
+              "household": "one", "found": True, "old": ["1"], "newest": one,
+              "rank": two, "split": two, "fused": [{"message_id": "3"}]} for n in range(3)]
+    asked = probe.schedule(built, ("newest", "rank"))
+    assert Counter(arms for _, arms in asked) == {("newest",): 3, ("rank",): 3}
+    text = probe.summary(built, [{"store": s["store"], "arms": a, "outcome": "none"}
+                                 for s, a in asked], ("newest", "rank"))
+    assert any("| newest | 3 of 3 (100%) |" in line for line in text)
+    assert not any("| split |" in line for line in text)
+
+
 @pytest.fixture
 def run(tmp_path):
     out, log = tmp_path / "out", tmp_path / "chat.jsonl"
