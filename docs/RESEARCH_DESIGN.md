@@ -24,7 +24,7 @@ word is that database changes land before go-live. Implementation choices: `queu
 `research_runs` is rebuilt now for the stop reason `conversation_active`.
 
 **Status: PROPOSED, not approved, 2026-12-19.** Tier 3: research execution has an external effect
-(`AGENTS.md`, "Until go-live", item 1). Nothing here is built, and every constant and every
+(`AGENTS.md`, "Until go-live", item 1). Pieces 1 to 6 of R9 are built and merged (`98a2e45`), the rest is not, and every constant and every
 model-facing string below is a **PLACEHOLDER** until Lyle approves it. Decisions of record: #3, #4,
 #10, #17, #20, #39, #59, #61; the `BUILD_PLAN.md` Phase 5 row "Bounded research execution
 (manual-trigger path)" and the Phase 6 overlap obligation.

@@ -491,7 +491,7 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **A message with no hint of its subject can mark the wrong statement corrected** (measured 2026-12-26, `changelog/2026-12-25-vague-mention-probe.md`; descriptive, one reader). Six messages like "It's Mondays now", first words or with the subject just named: 17 to 22 of 60 linked wrongly under production's list, 16 of 60 with the subject named a little earlier. Two of the six make most of them. The classifier sees each statement's time but is not told which belong to the current conversation. No fix chosen; one that tells it so is new model-facing text.
 - **LAN access with HTTPS** (Phase 9): the build is LAN-only (`PROJECT.md`) and has no TLS.
 - **`retrieval.top_k`**: 7 since 2026-12-25 (decision #66, `changelog/2026-12-25-retrieval-top-k-7.md`), was 5; the revisit trigger is under "Retrieval floor calibration" above.
-- **The correction candidate pool at top_k 5** (open question, 2026-12-01; *2026-12-25: `top_k` is 7, so the pool is wider again. Which twelve are offered was then measured for a person's statements and changed (decision #67, `changelog/2026-12-25-candidate-rank.md`, on `cc/candidate-rank`); the entity's own pool is still unmeasured*). `corrections.candidates()` takes every message in the turn's retrieved chunks, so top_k 5 shrinks the pool, and a missed link is silent. The frozen correction eval feeds fixed candidates, so it cannot see this. Descriptive so far: 10 `supersedes` rows in the top_k5 run, 10 in run 4.
+- **The correction candidate pool at top_k 5** (open question, 2026-12-01; *2026-12-25: `top_k` is 7, so the pool is wider again. Which twelve are offered was then measured for a person's statements and changed (decision #67, `changelog/2026-12-25-candidate-rank.md`, merged, `d60b99d`); the entity's own pool is still unmeasured*). `corrections.candidates()` takes every message in the turn's retrieved chunks, so top_k 5 shrinks the pool, and a missed link is silent. The frozen correction eval feeds fixed candidates, so it cannot see this. Descriptive so far: 10 `supersedes` rows in the top_k5 run, 10 in run 4.
 - **A `memory_search` result is cut after about 3 records** (found 2026-12-25). `agent.max_tool_result_chars` (4,000) cuts it before the model reads it, and says so in the text. On the retrieval eval's 24 questions the model would see 2.8 records on average, at `top_k` 5 and 7 alike, and the answer to 13 of 20 where the whole result holds 20. So neither `top_k` 7 nor `best_per_leg` helps this tool; both help the records in every turn's prompt. No fix chosen: a larger cap for this tool costs context, and shorter records cost their text.
 - **Prompt eval grows within a long conversation** (observation, the top_k5 run, descriptive): in C8 (15 turns), prompt eval rose from 11 s at turn 1 to 25 s at turn 15 while the retrieved block stayed at 9 to 10k characters.
 - **The situation block's clock line breaks prompt prefix reuse** (parked): every main call was re-evaluated from token 0 because the prompt first differed in the situation block (speed replay, 2026-11-25, outside the repo). Distinct from "The two clocks in one prompt also move gate verdicts" above.
@@ -537,12 +537,13 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **Finding 15, a password change does not end existing sessions:** its own Tier 3 job (authentication; it
   changes the token payload). Not started. Its other open part, the settings cache keeping rows loaded before a
   write, can wait until the admin panel writes settings.
-- **Findings 4 and 27: built in Job V10** (`cc/fix-moltbook-4-27`; `061088b`, `899eb90`). Two texts await
-  Lyle's approval before merge: `REFUSED_AFTER_UPLOAD` and the reason "the key is not a valid header value".
+- **Findings 4 and 27: built in Job V10, merged** (`482b839`; `061088b`, `899eb90`). Lyle approved the two new
+  texts, 2026-12-21: `REFUSED_AFTER_UPLOAD` and the reason "the key is not a valid header value".
   The part left open from 4, a post after a `memory_search` that returned an upload, is closed `a5cecb0`
   (below).
-- **Finding 6, waiting on Lyle's approval of prompt text.** A rejected FTS query degrades the lexical leg
-  silently; the fix needs a model-facing sentence, which he approves first.
+- **Finding 6, waiting on a decision by Lyle.** A rejected FTS query degrades the lexical leg silently; the fix
+  needs a model-facing sentence. He approved one, 2026-12-21; built on `cc/fix-memory-notice`, it had no
+  measured effect, and that branch is parked, not merged.
 - **Record the client-side queue wait in `call_timing`** (V5). Since the chat slot (finding 9), time spent
   waiting is in neither Ollama's `total_duration` nor the timing record, so a turn's queueing is not measurable.
 - **The 35-minute in-flight floor's derivation is optimistic when two conversations are active** (V5). It bounds

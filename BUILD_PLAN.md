@@ -57,7 +57,7 @@ from all three layers with env override proven by a test.
 
 ## Phase 1 — Core Substrate
 
-Status: built, except one item. The Restore CLI is built (`a5cf9cd`), round-trip tested in a scratch store, and its boot check `scripts.restore_check` is built (`a53ca04`), tested on synthetic stores; a restore drill on a real backup with the boot check is open (`NOW.md`, go-live checklist; Lyle reported a real restore passing its integrity and count checks, 2026-12-18, not a boot test). Not built: the multi-user task's loopback check (`BUILT.md` "Users / households": no loopback gate is built; Phase 9 owes it). Retrieval floors ship unset by design (`NOW.md` "Retrieval floor calibration"). `BUILT.md` "Tables asserted absent" records changes made at this phase's checkpoint.
+Status: built, except one item. The Restore CLI is built (`a5cf9cd`), round-trip tested in a scratch store, and its boot check `scripts.restore_check` is built (`a53ca04`), tested on synthetic stores; the restore drill on a real backup is done, reported by Lyle 2026-12-19: the boot check passed 8 of 8 (`NOW.md`, go-live checklist; not verifiable from the repo). Not built: the multi-user task's loopback check (`BUILT.md` "Users / households": no loopback gate is built; Phase 9 owes it). Retrieval floors ship unset by design (`NOW.md` "Retrieval floor calibration"). `BUILT.md` "Tables asserted absent" records changes made at this phase's checkpoint.
 
 Goal: the memory system exists and is queryable. This is the highest-risk
 phase in the whole build — most of its tasks are Tier 2/3.
@@ -317,7 +317,7 @@ flags correctly and a manual override still works independent of them.
 
 ## Phase 7 — Eval & Observability
 
-Status: in progress. The behavioural probe harness and its raw-gemma control arm are merged (`7355edd`, `scripts/behaviour_probe.py`; the six questions of decision #48, transcripts only, nothing scored). The retrieval eval's script, corpus, 24 frozen questions and first baseline are merged (`659ab91`, `scripts/retrieval_eval.py`, `eval/retrieval`, `changelog/2026-12-25-retrieval-eval-baseline.md`).
+Status: in progress. The behavioural probe harness and its raw-gemma control arm are merged (`7355edd`, `scripts/behaviour_probe.py`; the six questions of decision #48, transcripts only, nothing scored). The retrieval eval's script, corpus, 24 frozen questions and first baseline are merged (`659ab91`, `scripts/retrieval_eval.py`, `eval/retrieval`, `changelog/2026-12-25-retrieval-eval-baseline.md`); the baseline is now 20 of 20 at `top_k` 7 (`8cc4e6c`, `changelog/2026-12-25-retrieval-top-k-7.md`).
 
 | Task | Tier | Model |
 |---|---|---|
