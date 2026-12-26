@@ -22,3 +22,7 @@ in the rank order the current conversation coming first.
 says whether the step would judge a longer or differently chosen list as well.
 
 **Tested:** `tests/test_candidate_limit_probe.py`, with a fake embedder.
+
+**Result** (code `8fb88f4`; descriptive). Search found the old statement in 880 of 880 stores, 799 times in the first record. The limit then cut it in
+100 of 440 with two people (23%) and 254 of 440 with one (58%). It did not keep growing with the store: seven records hold that many
+statements already at 6 conversations. Chosen by search rank it was cut in 0 of 880, at the same prompt size.
