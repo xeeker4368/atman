@@ -25,6 +25,8 @@ pass is additive and resumable, aborting costs only the work not yet done.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
 
 from program.engine import ollama
 from program.memory import db, vectors
@@ -56,6 +58,23 @@ def find_chunks_without_vectors(store: vectors.VectorStore | None = None) -> lis
     with db.connection() as conn:
         rows = conn.execute("SELECT id FROM chunks ORDER BY rowid").fetchall()
     return [row["id"] for row in rows if not store.has(row["id"])]
+
+
+def set_store_aside() -> Path | None:
+    """Move the vector store's folder out of the way, for a rebuild. Returns where it went.
+
+    Never opened and never deleted: it may crash whoever opens it, and nobody has looked at it
+    yet. It stays beside the new one, under a dated name nothing reads or backs up.
+    """
+    path = Path(vectors.chroma_path())
+    if not path.exists():
+        return None
+    aside = path.with_name(f"{path.name}.damaged-{datetime.now():%Y%m%d-%H%M%S}")
+    if aside.exists():
+        raise FileExistsError(f"{aside} already exists")
+    path.rename(aside)
+    vectors.forget_stores()
+    return aside
 
 
 def reconcile_vectors(

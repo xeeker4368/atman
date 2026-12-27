@@ -68,6 +68,9 @@ async def lifespan(app: FastAPI):
     a quoted ``"false"`` stops startup, naming the setting, instead of reading as on. So do the
     other five switches (``config.check_switches``).
 
+    **A vector store that cannot be opened stops startup** with a message naming the command that
+    rebuilds it, instead of crashing this process without one (review finding 22).
+
     **Shutdown finishes pending correction jobs** (``correction_jobs.shutdown(wait=True)``)
     while the store lock is still held.
     """
@@ -83,6 +86,7 @@ async def lifespan(app: FastAPI):
     # vector-writing script is refused for (B23), seen from the other side.
     with store_lock.hold_for_server():
         db.init_databases()
+        vectors.check_opens()  # first in a child: a damaged store crashes whoever opens it
         vectors.get_vector_store()
         try:
             yield

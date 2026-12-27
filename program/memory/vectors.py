@@ -19,6 +19,9 @@ production store for weeks.
 from __future__ import annotations
 
 import logging
+import subprocess
+import sys
+from pathlib import Path
 from typing import Any, Protocol, Sequence, runtime_checkable
 
 from program import config
@@ -292,6 +295,53 @@ def chroma_path() -> str:
     return str(config.data_dir() / "chromadb")
 
 
+REBUILD_COMMAND = "python -m scripts.reconcile_vectors --rebuild"
+
+#: Opens a store exactly as this module does, and reads it, in another process.
+_OPEN_AND_COUNT = (
+    "import sys; sys.path.insert(0, sys.argv[1]); "
+    "from program.memory.vectors import ChromaVectorStore as Store; "
+    "print(Store(sys.argv[2]).count())")
+#: Far above the 0.4 s measured. A store that is only slow is opened anyway: see below.
+_CHECK_TIMEOUT_SECONDS = 60
+
+
+class VectorStoreDamaged(RuntimeError):
+    """The vector store cannot be opened. Operator text; the entity never sees it."""
+
+
+def check_opens() -> None:
+    """Raise :class:`VectorStoreDamaged` if opening the store kills or fails a process.
+
+    Review finding 22. A process killed during a vector write can leave a store that makes
+    Chroma's native code crash whoever opens it, before any ``except`` can run. So the first one
+    to try is a child process. Call it with the store lock held, before
+    :func:`get_vector_store`. A store that does not exist yet is not opened.
+
+    A check that runs out of time says nothing about the store, so it is logged and not refused.
+    """
+    path = Path(chroma_path())
+    if _override is not None or not path.is_dir() or not any(path.iterdir()):
+        return
+    root = str(Path(__file__).resolve().parents[2])
+    try:
+        tried = subprocess.run([sys.executable, "-c", _OPEN_AND_COUNT, root, str(path)],
+                               capture_output=True, text=True, timeout=_CHECK_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        logger.warning("the vector store at %s was not checked: opening it took over %d s", path,
+                       _CHECK_TIMEOUT_SECONDS)
+        return
+    if tried.returncode == 0:
+        return
+    said = tried.stderr.strip().splitlines()
+    why = (f"the process that tried was killed by signal {-tried.returncode}"
+           if tried.returncode < 0 else said[-1][:200] if said else "no reason given")
+    raise VectorStoreDamaged(
+        f"The vector store at {path} cannot be opened ({why}). No memory is lost: the databases "
+        f"hold everything and the vectors can be made again. With the server stopped and Ollama "
+        f"running, run:  {REBUILD_COMMAND}")
+
+
 _override: VectorStore | None = None
 _cache: dict[str, ChromaVectorStore] = {}
 
@@ -323,3 +373,16 @@ def reset_vector_store() -> None:
     global _override
     _override = None
     _cache.clear()
+
+
+def forget_stores() -> None:
+    """:func:`reset_vector_store`, and Chroma's own per-path cache with it.
+
+    For a path whose folder was moved away: without the second half, a process that had opened it
+    is handed the old store back for the new folder. The internal call is the one
+    ``_recover_stale_reader`` explains.
+    """
+    from chromadb.api.shared_system_client import SharedSystemClient
+
+    reset_vector_store()
+    SharedSystemClient.clear_system_cache()
