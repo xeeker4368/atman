@@ -145,3 +145,84 @@ returned by an earlier `memory_search` to `tools_this_turn`, read from the resul
 search, and the post gets the existing `REFUSED_AFTER_UPLOAD`
 (`tests/test_permission_matrix.py::test_an_upload_returned_by_memory_search_stops_a_later_post`;
 `changelog/2026-12-21-fix-search-upload.md`).
+
+**B22: `archive.db` has no triggers** (moved from `docs/BACKLOG.md` on 2026-12-27). The item read:
+
+> **B22 — `archive.db` has no triggers, so its append-only rule is convention** (filed 2026-10-02,
+> found by the REPLACE audit during Notes piece 1; **Tier 3, not built**). `schema/archive.sql`
+> declares two tables and no trigger: nothing in the schema stops an `UPDATE`, `DELETE` or
+> `INSERT OR REPLACE` of a message, and `PROJECT.md`'s *"provenance is sacred"* rests on code
+> discipline alone. Today's code writes the archive only through `db.save_message` (an `INSERT`), and
+> `grep -rnE "OR REPLACE|REPLACE INTO|ON CONFLICT" program scripts ops` finds nothing aimed at it
+> (`BUILT.md`, the REPLACE latent gap). Two facts shape any fix:
+> - **Migrations cannot reach it.** `migrations.py` runs against `working.db` only, by design (*"the
+>   archive is never migrated"*; its shape is frozen). So a guard on the archive needs another
+>   mechanism. One candidate, **not decided**: `init_databases()` already re-runs `archive.sql` on
+>   every startup (idempotent `CREATE ... IF NOT EXISTS`), so a `CREATE TRIGGER IF NOT EXISTS` there
+>   would reach existing archives. That adds no column or table, but it edits a file marked frozen,
+>   so it needs its own review, and **a startup check that the expected triggers exist** would be the
+>   safer half (a trigger that silently fails to install is the unmounted-gate shape).
+> - **The same applies to `working.db`'s `messages` copy** (`save_message` writes both stores), which
+>   carries no guard either.
+> **What backup and restore would need.** Backup copies the archive with SQLite's online backup API,
+> which carries triggers with the file, so a backup of a guarded archive is guarded. **Restore is
+> Tier 3 and not built**, and when it is it must (1) **verify the restored archive's triggers against
+> the expected set** before the database is used (a restore from an old backup, taken before the
+> guards existed, would otherwise bring back an unguarded archive that looks fine), (2) refuse or
+> repair when they differ, and (3) restore the two databases as one consistent pair (the dual-write
+> atomicity guarantee). Neither is designed here.
+
+**Closed** for `archive.db` by `a2036f9` (decision #51), and `working.db`'s copy by `eb00f47` (migration 18; `tests/test_messages_guard.py`; `changelog/2026-12-26-messages-guard.md`).
+
+**Guard `working.db`'s messages copy** (moved from `docs/BACKLOG.md` on 2026-12-27). The item read:
+
+> - **Guard `working.db`'s messages copy** (2026-12-17; B22's second half, its own later piece by Lyle's ruling).
+>   `archive.db` is guarded (`a2036f9`); the dual-written copy in `working.db` is not. The guard is column-level
+>   (`BEFORE UPDATE OF id, conversation_id, user_id, role, content, tool_trace, timestamp`, plus `DELETE` and a
+>   replacing `INSERT`) so the gate's verdict columns stay writable, and it needs a migration. Four tests set
+>   `timestamp` by UPDATE and would move to `save_message(timestamp=…)`
+>   (`~/anam-measurements/reports/b22-restore-scoping-2026-12-17.md`, outside the repo).
+
+**Closed** by `eb00f47` (migration 18). The guard also covers the row's number. Tests that re-date or remove a message by hand lift one trigger for it (`tests/store_helpers.py`).
+
+**The gate's "no usable verdict" warning quotes the classifier's raw reply** (moved from `docs/BACKLOG.md` on 2026-12-27). The item read:
+
+> - **The gate's "no usable verdict" warning quotes the classifier's raw reply** (2026-12-17, found in Job F). When
+>   the classifier's answer cannot be parsed, `program/integrity/gate.py` (around line 961) logs it verbatim, and a
+>   classifier reply can repeat words of the entity's reply. The same class as decision #56 (a reply that fails to
+>   save is logged as a fact, never as text) and outside its scope. Fix: log the length and the parse error only.
+
+**Closed** by `077105e` (`tests/test_log_no_text.py`; `changelog/2026-12-26-log-no-text.md`). The log has the kind of error; the reason stays in the store with that reply.
+
+**A `memory_search` result is cut after about 3 records** (moved from `docs/BACKLOG.md` on 2026-12-27). The item read:
+
+> - **A `memory_search` result is cut after about 3 records** (found 2026-12-25). `agent.max_tool_result_chars` (4,000) cuts it before the model reads it, and says so in the text. On the retrieval eval's 24 questions the model would see 2.8 records on average, at `top_k` 5 and 7 alike, and the answer to 13 of 20 where the whole result holds 20. So neither `top_k` 7 nor `best_per_leg` helps this tool; both help the records in every turn's prompt. No fix chosen: a larger cap for this tool costs context, and shorter records cost their text.
+
+**Closed** by `f72b28d` (`tests/test_memory_search.py`; `changelog/2026-12-26-memory-search-limit.md`): this tool's limit is 20,000 characters, and the answer is in what the model is sent for 20 of 20 questions.
+
+**Finding 22, the operator's recovery from a corrupt vector store** (moved from `docs/BACKLOG.md` on 2026-12-27). The item read:
+
+> - **Finding 22, the operator's recovery from a corrupt vector store.** A kill during a vector write can leave
+>   `data/chromadb` unreadable (slow strict xfail). Recovery, by hand: stop the server; move `data/chromadb` aside
+>   (never delete it until the new one works); run `python -m scripts.reconcile_vectors`, which re-embeds every
+>   chunk with no vector and so needs Ollama and the embedding model; restart. A restore brings the backup's own
+>   vector copy (`program/ops/restore.py`), so it needs this only if that copy is bad too.
+
+**Closed** by `8d432aa` (`tests/test_vector_recovery.py`; `changelog/2026-12-27-vector-recovery.md`): the server refuses to start on a store that cannot be read, and one command moves the folder aside and makes every vector again. The damage itself is not prevented.
+
+**Two messages saved in the same moment stall each other** (moved from `docs/BACKLOG.md` on 2026-12-27). The item read:
+
+> - **Two messages saved in the same moment stall each other for 10 to 21 seconds.** `save_message`'s first statement writes
+>   the archive and reads `working.db` (the ended-conversation check, piece 3.5), so two saves can each hold what the other
+>   needs until the 10-second timeout. Nothing is lost: 200 of 200 forced saves landed. A save takes about 1 ms, so it is
+>   rare with two people. `db.py` is Tier 3. **Lyle approved building a fix on a branch (2026-12-26); merging it waits for
+>   his yes.**
+
+**Closed** by `fb4fdfb` (`tests/test_db_contention.py::test_two_archive_writers_queue_instead_of_stalling`; `changelog/2026-12-26-save-stall.md`). Creating an account had the same fault and takes the same fix.
+
+**`research_note.store_bytes` writes with no lock retry** (moved from `docs/BACKLOG.md` on 2026-12-27). The item read:
+
+> - **`research_note.store_bytes` writes with no lock retry,** and the test that guards this looks only inside `db.py`. On the
+>   same branch, on the same terms.
+
+**Closed** by `fb4fdfb` (`tests/test_db_contention.py::test_every_writer_in_program_carries_the_retry`, which now reads all of `program/`).

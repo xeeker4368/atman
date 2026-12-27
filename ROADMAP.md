@@ -1,7 +1,7 @@
 # ROADMAP.md
 
 The checkbox view of the build, in this order: what is open before go-live, what is open after it, what is
-not yet placed, what is parked, what is done, and the review findings. `NOW.md` holds the
+not yet placed, the known limitations Lyle accepts, what is parked, what is done, and the review findings. `NOW.md` holds the
 current state and the active task, and `BUILD_PLAN.md` holds the task tables and each phase's
 "Status:" line. This file only ticks boxes against them.
 
@@ -14,7 +14,8 @@ How to read it:
   exists (by script), and each open line was read against the code or the record it names. What could not
   be checked says so. On the same day the 43 ticked items were exercised on scratch stores (`4872f7e`; the
   report is outside the repo): 34 work, 6 are built but off and work when switched on, and 3 could not be
-  fully checked (image generation, Lyle's own restore, and run 7, which is a record). Earlier checks: `bf9ce07` on 2026-12-21, `a53ca04` on 2026-12-18, `2b30710` on 2026-12-08.
+  fully checked (image generation, Lyle's own restore, and run 7, which is a record). The lines changed
+  on 2026-12-27 were read against main `b994038`; the rest were not read again. Earlier checks: `bf9ce07` on 2026-12-21, `a53ca04` on 2026-12-18, `2b30710` on 2026-12-08.
 - **Reported by Lyle, 2026-12-18** marks a fact only Lyle can see (his machine, his Moltbook
   account). It is recorded, not verified, and such a line stays unchecked.
 - **[before go-live]** and **[after go-live]** mark Lyle's split of the open work (2026-12-15; uploads
@@ -24,14 +25,14 @@ How to read it:
 
 ## At a glance
 
-Verified against `ca40070`, 2026-12-26.
+Counted 2026-12-27, on main `b994038`.
 
 | | lines |
 |---|---|
-| Done (checked, each cited) | 43 |
-| Open before go-live | 16 |
+| Done (checked, each cited) | 47 |
+| Open before go-live | 13 |
 | Open after go-live | 20 |
-| Open, before/after not decided, waiting on Lyle, or (unverified) | 13 |
+| Open, before/after not decided, waiting on Lyle, or (unverified) | 10 |
 | Reported done by Lyle, not verifiable here | 3 |
 | Deferred by Lyle (none as a line of its own; U2b sits inside the uploads line) | 0 |
 | Parked until the current phase is done | 18 |
@@ -39,7 +40,7 @@ Verified against `ca40070`, 2026-12-26.
 Counted by a script over this file: every line that starts `- [ ]` or `- [x]` at column 0, sub-bullets
 not counted, sorted by its marker (checked; **[before go-live]**; **[after go-live]**; "Reported by
 Lyle"; "Deferred"; the Parked section; anything else). The same rule gives the 2026-12-21 table
-(37, 17, 20, 9, 3, 1, 18) on that version of the file. Since then:
+(37, 17, 20, 9, 3, 1, 18) on that version of the file. From then to 2026-12-26:
 - **Ticked, four that were open before go-live:** `top_k`, the behaviour probe, the retrieval eval, and
   research pieces 1 to 6.
 - **New and done, two:** decision #67, and the recency and correction probes.
@@ -49,14 +50,20 @@ Lyle"; "Deferred"; the Parked section; anything else). The same rule gives the 2
 - **Moved, one:** the UI redesign, from deferred to open before go-live (Lyle, 2026-12-26).
 - **New and open before go-live, one more:** the independent review of the finished build (Lyle, 2026-12-26).
 
+On 2026-12-27, after twelve merges and Lyle's answers of that day (decision #68):
+- **Ticked, four:** the `db.py` write-contention task and B22 (both were open before go-live); the cut `memory_search` result and
+  the classifier's reply in the log (both were undecided).
+- **Moved out of the counts, two:** misreporting its own past actions (it was open before go-live) and the vague message (it was
+  undecided) are accepted known limitations, with no box.
+
 **Phases:** 0 to 4 are built, with the open items below. 5 (research and reflection), 7 (eval and observability),
 8 (Moltbook) and 9 (frontend and UI) are in progress. 6 (scheduling) and 10 (go-live readiness) are not started.
 
 The uploads line is one open line.
 
-Review findings, from the table at the end (counted per finding, one status each, not per checkbox): 15
-fixed, 1 held for Lyle (6), 8 open with no job yet (11, 12, 14, 16, 18, 19, 20, 22), 2 partly fixed
-(13, 21), 1 a description and not a defect (17). 15 + 1 + 8 + 2 + 1 = 27. Unchanged since 2026-12-21.
+Review findings, from the table at the end (counted per finding, one status each, not per checkbox): 22
+fixed (11, 12, 13, 14, 16, 19 and 22 on 2026-12-27), 1 held for Lyle (6), 1 open (18), 1 partly fixed (20), 1 closed by
+Lyle (21), 1 a description and not a defect (17). 22 + 1 + 1 + 1 + 1 + 1 = 27.
 
 **Order before go-live** (Lyle, 2026-12-26): the UI redesign is built **last**, because he has to be here to
 test it. It includes the mobile pass and the upload file picker (U3). The human soak and the final evals
@@ -69,25 +76,6 @@ follow it, on the finished build, and so does an independent review by a fresh C
 
 Go-live starts with fresh databases, and no reset or wipe tooling is built (decision #46, Lyle
 2026-12-08). `tests/test_seed.py::test_there_is_no_wipe_or_reset_surface` asserts there is none.
-
-### Phase 2: Tools
-
-- [ ] **[before go-live]** **Owed:** the `db.py` write-contention task, partly done.
-  - Done: a retry on every writer (`tests/test_db_contention.py::test_every_write_in_db_carries_the_retry`).
-  - **Checked 2026-12-26: one problem is left.** Two messages saved in the same moment stall each other for 10 to
-    21 seconds; nothing is lost. Lyle approved building a fix on a branch (2026-12-26); merging it waits
-    for his yes. One smaller gap: storing a research note has no retry. The nightly backup is not a problem: it holds the lock about 1 ms a
-    megabyte. Reads are never retried (`docs/BACKLOG.md`, "Two messages saved in the same moment").
-
-### Phase 5: Research and reflection
-
-- [ ] **[before go-live]** Misreporting its own past actions, under decision #23's stage 2 (`docs/BACKLOG.md`, "A
-  plain-language action claim with no tool call is not flagged"): the measurement and design before
-  go-live; any gate code is undecided. Done so far: the candidate pass
-  over every measurement store (162 candidate claims) and hand labels. Not done: a decision and any
-  code (`docs/BACKLOG.md`, "Stage 2 action-claim design").
-  - Seen again on 2026-12-26, once: "I searched my memory", with no search called (`docs/BACKLOG.md`).
-  - If it is not fixed by go-live, it is recorded as a known limitation Lyle accepts.
 
 ### Phase 7: Eval and observability
 
@@ -118,9 +106,9 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
     - U3, the frontend: the chat page has no file picker. Part of the UI redesign, before go-live and built
       last (Lyle, 2026-12-26; deferred until then).
     - U2b, a tool for the entity to look at an image again. **Deferred (Lyle, 2026-12-18).**
-    - Archive protection, B22: the archive is guarded (`a2036f9`), but an upload puts nothing in the archive
-      (its row, description and attachment link are in `working.db`), and `working.db`'s messages copy is
-      unguarded (`docs/BACKLOG.md`).
+    - Archive protection, B22: messages are guarded in both databases (`a2036f9`, `eb00f47`), but an upload puts
+      nothing in the archive: its row, description and attachment link are only in `working.db`, in tables with no
+      such guard.
     - Phone checks: HEIC photos (only PNG and JPEG are described, `program/artifacts/images.py`
       `ACCEPTED`) and the 10 MB limit (`ingestion.max_upload_bytes`). Asked about a HEIC photo, the entity said it
       could not read it, 5 of 5, but the file is recorded as `video/mp4` (`docs/BACKLOG.md`).
@@ -147,8 +135,6 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** `soul.md` and `operational.md` final wording pass
 - [ ] **[before go-live]** Final model temperature
 - [ ] **[before go-live]** Final launch config
-- [ ] **[before go-live]** B22: the archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s
-  messages copy is open (`docs/BACKLOG.md`)
 - [ ] **[before go-live]** An off-drive copy of the backups (a go-live task; no repo record or code).
 
 ### The UI redesign, built last
@@ -156,7 +142,9 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** The UI redesign, with the styling pass, one item: make the page look less blocky and
   less like a developer tool (Lyle, 2026-12-15; nothing styled since `8b0f45b`). **Built last of the work
   before go-live** (Lyle, 2026-12-26; he deferred it on 2026-12-18): he has to be here to test it. The mobile
-  pass below and the upload file picker (U3, "Uploads") are part of it.
+  pass below and the upload file picker (U3, "Uploads") are part of it, and so is **a line under each reply saying
+  which tools ran for it, or that none did** (decision #68). Code builds the line and people read it, not the model;
+  Lyle still picks its words.
 - [ ] **[before go-live]** Mobile pass, part of the UI redesign above (Lyle, 2026-12-26). `app.css` has a `max-width: 700px` rule; the device test the phase gate asks
   for has not been done (unverified).
 
@@ -231,23 +219,6 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 Before or after go-live is not decided, or the line waits on Lyle or could not be verified. The review
 findings that are still open are in the table at the end; they have no place either.
 
-### Phase 2: Tools
-
-- [ ] **Open, split undecided:** a `memory_search` result is cut at 4,000 characters
-  (`agent.max_tool_result_chars`), about 3 records, before the model reads it. On the retrieval eval the
-  whole result holds the answer to 20 of 20 questions and the cut one 13 (`docs/BACKLOG.md`, "A
-  `memory_search` result is cut after about 3 records"). No fix chosen.
-
-### Phase 3: Memory integrity
-
-- [ ] **Open, split undecided:** a message with no hint of its subject ("It's Mondays now") can mark a wrong
-  statement as corrected: 16 to 22 of 60 in a probe, with or without the subject named first
-  (`docs/BACKLOG.md`; `changelog/2026-12-25-vague-mention-probe.md`; descriptive, one reader). No fix chosen.
-- [ ] **Open, split undecided:** the classifier's "no usable verdict" error quotes up to 120
-  characters of its raw reply (`program/integrity/classifier.py:130`, read 2026-12-26), which can
-  repeat the entity's words into the gate log (`docs/BACKLOG.md`, "The gate's \"no usable verdict\"
-  warning").
-
 ### Phase 5: Research and reflection
 
 - [ ] **Open, split undecided:** `note_search`'s framing line still carries the note id only
@@ -258,7 +229,8 @@ findings that are still open are in the table at the end; they have no place eit
   search snippets in measurement runs").
 - [ ] **Open, split undecided:** replies that open with the speaker's own label ("Maren: Monday nights…"): 19
   of 280 and 20 of 80 in two probes, nearly all on one question (`docs/BACKLOG.md`, "The speaker is not
-  linked to the same person named in its records"; descriptive, one reader). No fix chosen.
+  linked to the same person named in its records"; descriptive, one reader). **Lyle approved one sentence for the
+  paragraph that introduces the records (2026-12-27)** and building it on a branch; merging it waits for a yes.
 - [ ] **(unverified)** The entity's temporal slip in C11: no record of it was found in the repo
   (searched `docs/BACKLOG.md`, `NOW.md` and the December changelogs); it is from the planning
   brief.
@@ -282,6 +254,20 @@ findings that are still open are in the table at the end; they have no place eit
 - [ ] **Open, split undecided:** whether `EMPTY`, `SENT_NO_ID` and `NOT_SENT`
   (`program/tools/moltbook_texts.py`) are approved too; they keep their PLACEHOLDER marks. Finding 27's
   sentence, approved 2026-12-21, is `NOT_SENT` with one reason in it; no record says that approves the rest.
+
+## Known limitations Lyle accepts
+
+Decided 2026-12-27 (decision #68). Nothing is to be built for these, so they have no box.
+
+- **It can say it did something it did not do.** 11 of 756 replies in the nine scripted runs plainly claim a tool action that
+  never happened, none of them in the last five runs. The best check tried found 10 of the 11 and also flagged 33 replies that
+  were fine, so no gate rule is added and stage 2 (decision #23) stays not taken. The line under each reply (the UI
+  redesign, above) lets the person see what ran. Nothing checks what it says it told somebody (`docs/BACKLOG.md`, "A
+  plain-language action claim with no tool call is not flagged").
+- **A message with no hint of its subject ("It's Mondays now") can mark the wrong statement as corrected:** 29 of 108 in the last
+  measurement. Three wordings of the correction step brought it to 23 or 24, two of them at the cost of right links. A wrong link hides
+  nothing: the old statement stays, marked with who corrected it and when (`docs/BACKLOG.md`;
+  `changelog/2026-12-25-vague-mention-probe.md`).
 
 ## Parked until the current phase is done
 
@@ -358,6 +344,13 @@ Ticked, each cited, by phase.
 - [x] Registry, agent loop, chat authentication, `memory_search`, `web_search`, `web_fetch`,
   file ingestion, the governance blocklist (`changelog/2026-09-01-task-2-1-tool-registry.md`,
   the `2026-09-08-task-2-*` entries, `changelog/2026-09-15-governance-blocklist.md`)
+- [x] **[before go-live]** The `db.py` write-contention task: every writer in `program/` retries on a lock (bar migrations and the two Brave counters), and two messages saved in the
+  same moment no longer stall each other for 10 to 21 seconds (`fb4fdfb`;
+  `tests/test_db_contention.py::test_two_archive_writers_queue_instead_of_stalling`,
+  `tests/test_db_contention.py::test_every_writer_in_program_carries_the_retry`;
+  `changelog/2026-12-26-save-stall.md`). Reads are still never retried (`docs/BACKLOG.md`, low).
+- [x] `memory_search` sends the model whole records, up to 20,000 characters, where it was cut at 4,000 (`f72b28d`;
+  `tests/test_memory_search.py`; `changelog/2026-12-26-memory-search-limit.md`). About 7 seconds more for each search.
 
 ### Phase 3: Memory integrity
 
@@ -379,6 +372,12 @@ Ticked, each cited, by phase.
   decision #67 (`d60b99d`; `changelog/2026-12-25-candidate-rank.md`;
   `tests/test_corrections.py::test_the_best_ranked_records_are_kept_however_old_they_are`). The entity's
   own statements follow the same rule, which no probe has measured.
+
+- [x] **[before go-live]** B22: what was said cannot be changed or deleted, in `archive.db` (`a2036f9`, decision #51) and in
+  `working.db`'s copy (`eb00f47`, migration 18; `tests/test_messages_guard.py`; `changelog/2026-12-26-messages-guard.md`).
+  An existing store gets the second half when a server next starts on it.
+- [x] The log no longer holds pieces of conversations, the classifier's unusable replies included (`077105e`;
+  `tests/test_log_no_text.py`; `changelog/2026-12-26-log-no-text.md`)
 
 ### Phase 4: Media and creative
 
@@ -462,7 +461,8 @@ The behaviour probe, the retrieval eval and eight scratch-store probes of memory
 - [x] **[before go-live]** Retrieval eval harness: the script, the corpus, the frozen questions and the
   first baseline (`659ab91`, `tests/test_retrieval_eval.py`,
   `changelog/2026-12-25-retrieval-eval-baseline.md`), and the baseline at `top_k` 7
-  (`changelog/2026-12-25-retrieval-top-k-7.md`).
+  (`changelog/2026-12-25-retrieval-top-k-7.md`). Seven more questions, asked in the middle of a conversation, run with
+  `--current` (`c8933db`).
 - [x] **[before go-live]** Behavioural probe harness (`7355edd`, `scripts/behaviour_probe.py`,
   `tests/test_behaviour_probe.py`)
 - [x] Probes on scratch stores; each result is in its changelog, and all are descriptive:
@@ -499,7 +499,8 @@ The behaviour probe, the retrieval eval and eight scratch-store probes of memory
 ### Phase 9: Frontend and UI
 
 - [x] Chat page, first version (`8b0f45b`; `tests/test_web_ui.py`). **Still rough**, and what is
-  rough is not yet itemised.
+  rough is not yet itemised. A late answer no longer replaces a newer one, and a saved message is not offered for sending
+  again (`6e7fd00`; `tests/test_chat_page_js.py`); Lyle approved the page's new message (2026-12-27).
 
 ### Phase 10: Go-live readiness
 
@@ -538,6 +539,7 @@ Merged jobs, each an ancestor of main (checked with `git merge-base --is-ancesto
 | V9 | `restore_check`'s half of finding 13; `permissions.py`'s docstring (21) | `b844399` |
 | V10 | findings 4 and 27 | `482b839` |
 | upload in search | the rest of finding 4: an upload returned by `memory_search` | `a8aacc8` |
+| B, F, L, G, J, K, 2026-12-27 | findings 11, 12, 13 (the Moltbook half), 14, 16, 19, 22 and one part of 20, each on its own branch and on Lyle's yes | `8c9dfd7` to `b994038` |
 
 V11 (finding 6) is built on `cc/fix-memory-notice`, parked and not merged.
 
@@ -556,18 +558,18 @@ status, from the code, tests and xfail markers on main and the job reports (outs
 | 8 | a failed backup left its folder behind | fixed, V2 |
 | 9 | overlapping turns timed out the gate and correction calls | fixed, V5 |
 | 10 | an unclosed `<head>` dropped a fetched page's text | fixed, V6 |
-| 11 | the gate eval leaves "no usable verdict" runs out of both rates; the correction eval catches bare `Exception` and keeps no message | open; no job has taken it. Unchanged on main (`gate_eval.py` `scored`, `correction_eval.py:331`); a harness change, so Tier 3 |
-| 12 | conversation text in the log | open; no job has taken it (no fix in the repo) |
-| 13 | operator commands report success when the outcome is not known: `moltbook approve` exits 0 on a timeout; `restore_check` prints PASS when a check was skipped | partly fixed: `restore_check` says INCOMPLETE, never PASS, when a check was skipped (V9, `e242c87`). The Moltbook half (`scripts/moltbook.py:181`) touches posting, so it waits on Lyle |
-| 14 | `scratch_env` repoints directories only; `config/local.toml` is still read | open; no job has taken it |
+| 11 | the gate eval leaves "no usable verdict" runs out of both rates; the correction eval catches bare `Exception` and keeps no message | fixed (`2105fa3`; `tests/test_gate_eval.py`, `tests/test_correction_eval.py`): a reply with no verdict is scored as not flagged, and the correction eval says why a run was not judged |
+| 12 | conversation text in the log | fixed (`077105e`; `tests/test_log_no_text.py`). Left on purpose: the dropped-correction line, names of uploaded files, names tried at login |
+| 13 | operator commands report success when the outcome is not known: `moltbook approve` exits 0 on a timeout; `restore_check` prints PASS when a check was skipped | fixed: `restore_check` says INCOMPLETE, never PASS, when a check was skipped (V9, `e242c87`); `approve` exits 0 only for a post recorded as sent (`8c9dfd7`); and a connection that breaks after sending is "not known" (`dc32914`; `tests/test_moltbook_broken_connection.py`) |
+| 14 | `scratch_env` repoints directories only; `config/local.toml` is still read | fixed (`b994038`; `tests/test_scratch_helper.py`). `restore_check` keeps the real settings, because it must refuse the live folder |
 | 15 | a non-ASCII token gave a 500; `as_dict()` and `section()` returned secrets | fixed, V3. A password change ending sessions is its own Tier 3 job (`docs/BACKLOG.md`) |
-| 16 | frontend races: two quick conversation clicks are not sequenced; resending after a 503 stores the message twice | open; no job has taken it. Unchanged on main (`app.js` `openConversation`, the send error path) |
+| 16 | frontend races: two quick conversation clicks are not sequenced; resending after a 503 stores the message twice | fixed (`6e7fd00`; `tests/test_chat_page_js.py`). When the server cannot be reached or answers 500, the words still stay in the box |
 | 17 | where a turn spends time (one embedding, one chat and one classifier call in the wait) | a description, not a defect; nothing to fix. Since V5 the calls queue in the client (finding 9) |
 | 18 | per-turn blocks ahead of the history defeat prompt-prefix reuse | open: a reorder to measure, prompt-facing (probe report of 2026-12-20) |
-| 19 | retrieval does not know which conversation it is serving, so a sealed chunk can repeat turns still resent as history | open; no job has taken it; the effect is unverified (the review's own label). `retrieval.search` still takes no conversation id |
-| 20 | per-turn work that grows with the store or the conversation | open; no job has taken it (low today). Checked unchanged on main: the sweep's `GROUP BY` over every message, no `(user_id, role, timestamp)` index, the uncapped FTS terms; the other three parts not checked |
-| 21 | dead or stale code and docstrings | partly fixed: `idle.py`'s docstring (V6, `7d8e807`), `scripts/README.md` (V7, `db3d74f`), `permissions.py`'s docstring (V9, `8dad04c`). Left: the four functions without production callers, because tests use each and docs cite three (V9 report); the two duplicated helpers; the `scripts/measurement/` move, not to be done |
-| 22 | a kill during a vector write can leave the Chroma store corrupt | open, slow strict xfail; the operator recovery is in `docs/BACKLOG.md` |
+| 19 | retrieval does not know which conversation it is serving, so a sealed chunk can repeat turns still resent as history | fixed (`8b58441`, `1c385b6`; `tests/test_own_conversation.py`): records that repeat the conversation went from 5 of 49 to 0. The answers were first already, so better answers are not shown |
+| 20 | per-turn work that grows with the store or the conversation | partly fixed: the idle sweep reads only open conversations (`9444fc6`; `tests/test_idle.py`). Left, neither urgent: an index for the time since the person last wrote (a schema change), and a limit on the words searched for a very long paste (`docs/BACKLOG.md`) |
+| 21 | dead or stale code and docstrings | **closed by Lyle, 2026-12-27** (decision #68): partly fixed (V6 `7d8e807`, V7 `db3d74f`, V9 `8dad04c`), and nothing left is clearly safe to remove. The four functions without production callers are used by tests; of the two duplicated helpers, one pair is in backup and restore and the other touches Moltbook |
+| 22 | a kill during a vector write can leave the Chroma store corrupt | fixed for the operator (`8d432aa`; `tests/test_vector_recovery.py`): the server refuses to start on a vector store that cannot be read, and `scripts.reconcile_vectors --rebuild` makes it again. The damage itself is not prevented (slow strict xfail) |
 | 23 | the `_hold` line split (with 7) | fixed, V2 |
 | 24 | an `ANAM_*` refusal showed the value | fixed, V2 |
 | 25 | a bare `RequestException` escaped as a non-Ollama error | fixed, V2; `_post` follow-up V3 |

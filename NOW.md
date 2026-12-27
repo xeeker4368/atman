@@ -17,7 +17,7 @@ checkbox view of every phase, which only ticks boxes against this file and `BUIL
 Code exists: the test count is whatever `pytest --collect-only -q` reports. Phase status is in `BUILD_PLAN.md` ("Status:" under
 each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the current invariants).
 - **Built:** Phases 0 to 4. One Phase 1 item is owed: the loopback check (deferred to Phase 9). The Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; the boot check `python -m scripts.restore_check` is built (`a53ca04`) and tested on synthetic stores only. The tested restore is ticked on Lyle's report of 2026-12-19 (go-live checklist below).
-- **B22, the archive half, is built:** `archive.db` refuses UPDATE, DELETE and REPLACE through triggers, and startup refuses an archive whose guards differ (`a2036f9`, decision #51). `working.db`'s messages copy is still unguarded (`docs/BACKLOG.md`). A reply that fails to save is logged as a fact, never as text (`e4fcbb0`, #56). `working.db` is not rebuildable from the archive (`1ca09b2`, #54).
+- **B22 is built:** `archive.db` refuses UPDATE, DELETE and REPLACE through triggers, and startup refuses an archive whose guards differ (`a2036f9`, decision #51). `working.db`'s copy of the messages refuses the same (`eb00f47`, migration 18). **A store that exists already gets migration 18, and 17 if it lacks it, when a server next starts on it.** A reply that fails to save is logged as a fact, never as text (`e4fcbb0`, #56). `working.db` is not rebuildable from the archive (`1ca09b2`, #54).
 - **Nightly backup:** `python -m scripts.backup --prune` keeps the newest `backup.keep` (7), and the launchd template is in `ops/launchd/` (`634545a`, #55). **Reported by Lyle:** the job is installed on the Mac mini and has run; it runs at 03:30 (the template's `Hour` 3, `Minute` 30). The repo holds only the template, so this is not verified here. The manifest's labels say uploads and the workspace are not rebuildable (`2eecfe2`).
 - **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2, merged (`054ae7c`), with passes v2.1 to v2.3 and `scripts.note review`'s revise diff (`0a68db9`); web search with the Brave fallback (`df7c1a0`); timing capture and `chat_keep_alive` (`89f092c`); corrections after the response (`f6fc9e0`). Bounded research
   execution: Lyle chose go-live option A and approved the strings S1 to S15 on 2026-12-21
@@ -43,6 +43,9 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
   `scripts/behaviour_probe.py`), and so are the retrieval eval and its 24 frozen questions (`659ab91`), whose baseline is
   now 20 of 20 at `top_k` 7 (`8cc4e6c`, decision #66; the first was 16 of 20 at 5), and eight scratch-store probes of
   memory and corrections (`e9f0b28` to `ca40070`), which led to decision #67 (`d60b99d`). **Not started:** Phases 6 and 10.
+- **Merged on 2026-12-27, twelve branches on Lyle's yes** (`fb4fdfb` to `b994038`; the table below): two saves no longer stall each other; `working.db`'s
+  guard; `memory_search` sends whole records; a turn's records leave out its own conversation; a damaged vector store is refused at start and
+  one command rebuilds it; Moltbook never reports a post it cannot confirm; and review findings 11, 12, 14, 16 and part of 20.
 - **Also built ahead of its phase:** the chat page (decision #31, `8b0f45b`); the gate's ordinary reading, the speaker
   line on every turn and the earlier-tools list (decision #32, `b4eab13`).
 - **Built, and added to `ROADMAP.md` on 2026-12-08** (it did not list them): retrieval capture per turn (#33), piece 3.5's turn locks
@@ -51,7 +54,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 4,024 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-26, on `cc/vague-mention-probe`, merged as `ca40070` (`changelog/2026-12-25-vague-mention-probe.md`).
+- **Last full suite on record:** 4,130 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-27, on `b994038`, the last of the twelve merges of that day. Each of the twelve was run on its own rebased tip before its merge.
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -99,6 +102,18 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 | Recency probes, three sets, and the correction step probe | `e9f0b28`, `144a6c5`, `d452495` | `changelog/2026-12-25-recency-probe.md`, `-2.md`, `-3.md`, `changelog/2026-12-25-correction-step-probe.md` |
 | Candidate limit, order and arms probes | `f830922` | `changelog/2026-12-25-candidate-limit-probe.md`, `-order-probe.md`, `-arms-probe.md` |
 | The correction step's twelve statements chosen by search rank (decision #67), and the vague mention probe | `ca40070` | `changelog/2026-12-25-candidate-rank.md`, `changelog/2026-12-25-vague-mention-probe.md` |
+| The upload probe, and docs syncs with Lyle's order before go-live | `9ad70ab`, `5f4ad6c` | `changelog/2026-12-26-upload-probe.md` |
+| `db.py`: two saves in the same moment no longer stall each other; a research note's insert retries | `fb4fdfb` | `changelog/2026-12-26-save-stall.md` |
+| Finding 13, the Moltbook half: `approve` succeeds only for a post recorded as sent; a connection that breaks after sending is "not known" | `8c9dfd7`, `dc32914` | `changelog/2026-12-26-moltbook-approve-outcome.md`, `changelog/2026-12-27-moltbook-broken-connection.md` |
+| Finding 11: the evals score or explain a run with no verdict | `2105fa3` | `changelog/2026-12-26-eval-unusable-replies.md` |
+| Finding 19: a turn's records leave out its own conversation while that is still sent, with seven eval questions | `1c385b6` | `changelog/2026-12-27-own-conversation.md` |
+| B22's second half: `working.db`'s messages copy refuses changes (migration 18) | `eb00f47` | `changelog/2026-12-26-messages-guard.md` |
+| `memory_search` sends whole records, up to 20,000 characters | `f72b28d` | `changelog/2026-12-26-memory-search-limit.md` |
+| Finding 22: a damaged vector store is refused at start, and `reconcile_vectors --rebuild` | `8d432aa` | `changelog/2026-12-27-vector-recovery.md` |
+| Finding 16: the chat page drops stale answers and never offers a saved message for sending again | `6e7fd00` | `changelog/2026-12-26-page-races.md` |
+| Finding 12: the log no longer holds what was said | `077105e` | `changelog/2026-12-26-log-no-text.md` |
+| Finding 20, one part: the idle sweep reads only open conversations | `9444fc6` | `changelog/2026-12-26-idle-sweep-query.md` |
+| Finding 14: scratch scripts no longer read `config/local.toml` | `b994038` | `changelog/2026-12-26-scratch-config.md` |
 
 **Run 3** (2026-10-06, code `8890489`; descriptive, nothing here is a frozen finding; raw data outside the
 repo, rule 3). Compared with run 2:
@@ -208,7 +223,8 @@ guards, backup and restore, Moltbook posting (off by default), Jobs V1 to V10, r
 behaviour probe, the retrieval eval, decisions #66 and #67 (`ROADMAP.md` cites each).
 
 **Order before go-live** (Lyle, 2026-12-26): the UI redesign is built last, because he has to be here to test it.
-The mobile pass and the upload file picker (U3) are part of it. On the finished build follow the human soak, the
+The mobile pass, the upload file picker (U3) and a line under each reply saying which tools ran (decision #68) are
+part of it. On the finished build follow the human soak, the
 final evals and an independent review by a fresh CC session that did not write it (read-only, report-only).
 
 **Next, not yet ordered** (`ROADMAP.md` has the full open lists):
@@ -218,18 +234,17 @@ final evals and an independent review by a fresh CC session that did not write i
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
 - **The correction candidate pool**: which twelve statements are offered is decided and merged (#67, by search
   rank, `d60b99d`). The entity's own pool is unmeasured (`docs/BACKLOG.md`).
-- **Found by the 2026-12-25 and 26 measurements, no fix chosen** (`docs/BACKLOG.md`): `memory_search` results cut at
-  4,000 characters; a vague message marking a wrong statement as corrected; replies that open with the
-  speaker's label.
+- **Replies that open with the speaker's label** (`docs/BACKLOG.md`): Lyle approved one sentence for the paragraph that introduces the
+  records (2026-12-27) and building it on a branch; merging it waits for a yes.
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
-- **Misreporting its own past actions** (run 4, high): under the stage 2 action-claim item, decision #23.
-  The candidate pass and hand labels are done (`docs/BACKLOG.md`, "Stage 2 action-claim design"); no
-  decision and no code yet.
 - **Phase 5's research pieces**: bounded research execution (option A: pieces 1 to 6 of
   `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 to 6 and the page-limit fix merged), the self-flag tool,
   the mining job, propose-vs-execute authorization, source trace collection, then the phase gate. Research
   branches go ahead while `cc/fix-memory-notice` stays parked and unmerged (Lyle, 2026-12-21; the design's
   status lines).
+
+**Accepted as known limitations** (Lyle, 2026-12-27, decision #68; `ROADMAP.md`): it can say it did something it did not do, and a message
+with no hint of its subject can mark the wrong statement as corrected. No gate code and no new wording is to be built for either.
 
 Not placed in this order: 3.4b's re-check of run 1's reply `7cf73d40` (F57), not done in batch 1.
 
@@ -304,23 +319,24 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 65. The claim check on research notes is built as a warning only, although it missed its bars
 66. Retrieval: each search leg's best hits keep a place, then `top_k` goes to 7
 67. The correction step's twelve statements are chosen by search rank, this conversation first (merged, `d60b99d`)
+68. The chat page will show which tools ran; false action claims and vague-message wrong marks are accepted known limitations; finding 21 is closed
 
 ## Go-live checklist
 
-Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.md`, or from Lyle's order of 2026-12-26. Two lines are ticked: the Docker memory cap, and the tested restore on Lyle's report; nothing else here is done.
+Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.md`, or from Lyle's order of 2026-12-26. Three lines are ticked: the Docker memory cap, the tested restore on Lyle's report, and B22; nothing else here is done.
 
 - [ ] Go-live starts on fresh databases (decision #46; no reset or wipe tooling). Phase 10's checkpoint says to confirm with Lyle before go-live starts.
 - [ ] Create both accounts on the fresh store, with the server stopped: `python -m scripts.create_user Lyle --role admin`, then `python -m scripts.create_user Jodie --role user` (review finding 2; each row is permanent, so the command asks for the name to be retyped).
 - [ ] `soul.md` final wording pass (Phase 10, Tier 3, Opus).
 - [ ] Final model temperature (Phase 10).
-- [ ] The UI redesign, with the mobile pass and the upload file picker (U3), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md`, "Before go-live").
+- [ ] The UI redesign, with the mobile pass, the upload file picker (U3) and the line saying which tools ran (decision #68), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md`, "Before go-live").
 - [ ] An independent review of the finished build by a fresh CC session that did not write it, read-only and report-only, after the UI redesign and before go-live (Lyle, 2026-12-26).
 - [ ] All eval and probe harnesses run against the final build before go-live (Phase 10), after the UI redesign.
 - [ ] Pre-go-live scripted soak test, before go-live (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships"); it comes after the UI redesign (Lyle, 2026-12-26).
 - [ ] Final launch config/profile (Phase 10).
 - [ ] Rotate the Moltbook API key before Phase 8; it was pasted unredacted into chat once. *(Lyle, 2026-10-04.)* **Reported done by Lyle, 2026-12-18;** not verifiable from the repo, so not ticked.
 - [x] Cap Docker memory for the SearXNG container. *(Lyle, 2026-10-04.)* Done 2026-10-16: `mem_limit` 512m on core, 128m on valkey, confirmed with `docker inspect`.
-- [ ] B22 closed before go-live. *(Lyle, 2026-10-04.)* The archive half is built (`a2036f9`, decision #51); the guard on `working.db`'s messages copy is open (`docs/BACKLOG.md`).
+- [x] B22 closed before go-live. *(Lyle, 2026-10-04.)* Both halves are built: `archive.db` (`a2036f9`, decision #51) and `working.db`'s messages copy (`eb00f47`, migration 18, `tests/test_messages_guard.py`).
 - [x] A tested restore: Lyle restores a real backup into a new folder (`python -m scripts.restore BACKUP NEW_FOLDER`), then
   checks that it boots (`python -m scripts.restore_check NEW_FOLDER`, `a53ca04`). **Reported by Lyle, 2026-12-19:**
   `restore_check` passed 8 of 8 on his restored copy. Ticked on his report, at his instruction (2026-12-21); the run is

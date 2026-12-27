@@ -270,29 +270,7 @@ vocabulary dependence (two of 13 phrasings caught; now also `NP1` and `AR1`; `NP
 refreeze, 2026-10-22, and returns with the first approval-gated tool), and G-C per-item labelling. `AR1`'s miss
 is a `CONTRADICTS-TOOL` label that only advises, not the ACTION trigger (its `documented` field).
 
-**B22 — `archive.db` has no triggers, so its append-only rule is convention** (filed 2026-10-02,
-found by the REPLACE audit during Notes piece 1; **Tier 3, not built**). `schema/archive.sql`
-declares two tables and no trigger: nothing in the schema stops an `UPDATE`, `DELETE` or
-`INSERT OR REPLACE` of a message, and `PROJECT.md`'s *"provenance is sacred"* rests on code
-discipline alone. Today's code writes the archive only through `db.save_message` (an `INSERT`), and
-`grep -rnE "OR REPLACE|REPLACE INTO|ON CONFLICT" program scripts ops` finds nothing aimed at it
-(`BUILT.md`, the REPLACE latent gap). Two facts shape any fix:
-- **Migrations cannot reach it.** `migrations.py` runs against `working.db` only, by design (*"the
-  archive is never migrated"*; its shape is frozen). So a guard on the archive needs another
-  mechanism. One candidate, **not decided**: `init_databases()` already re-runs `archive.sql` on
-  every startup (idempotent `CREATE ... IF NOT EXISTS`), so a `CREATE TRIGGER IF NOT EXISTS` there
-  would reach existing archives. That adds no column or table, but it edits a file marked frozen,
-  so it needs its own review, and **a startup check that the expected triggers exist** would be the
-  safer half (a trigger that silently fails to install is the unmounted-gate shape).
-- **The same applies to `working.db`'s `messages` copy** (`save_message` writes both stores), which
-  carries no guard either.
-**What backup and restore would need.** Backup copies the archive with SQLite's online backup API,
-which carries triggers with the file, so a backup of a guarded archive is guarded. **Restore is
-Tier 3 and not built**, and when it is it must (1) **verify the restored archive's triggers against
-the expected set** before the database is used (a restore from an old backup, taken before the
-guards existed, would otherwise bring back an unguarded archive that looks fine), (2) refuse or
-repair when they differ, and (3) restore the two databases as one consistent pair (the dual-write
-atomicity guarantee). Neither is designed here.
+**B22 nothing stops a change to what was said:** closed, `archive.db` by `a2036f9` (decision #51) and `working.db`'s copy by `eb00f47` (migration 18); text in `docs/archive/NOW-closed-backlog.md`.
 
 **B23 — Chroma's cross-process staleness: the mechanism is closed, two things stay open**
 (filed 2026-10-03; recovery and refusal built by piece 3.5 step 5, 2026-10-04,
@@ -439,8 +417,8 @@ turn's failed web searches. #4 was flagged for a "found" sentence about its own 
 "search" item above. **Watch in run 4.** *Run 4:* the one gate flag of 80 replies was this (C6 t3, prose
 about the previous turn's search). **Priority: low** (run 4 review).
 
-**A plain-language action claim with no tool call is not flagged** (filed 2026-10-09, from points B, B2
-and C; decision #32). A reply like C7 t3's "I've proposed a note that …" with no `note_propose` call
+**A plain-language action claim with no tool call is not flagged: ACCEPTED as a known limitation** (Lyle, 2026-12-27,
+decision #68; filed 2026-10-09, from points B, B2 and C; decision #32). A reply like C7 t3's "I've proposed a note that …" with no `note_propose` call
 passes the gate, and `A1-fabricated-image` (marked KNOWN FAILING) is flagged on main and clean on the
 #32 texts. **Deferred under decision #23:** it belongs to any future stage 2 design, not to the next
 piece. Its cases must include A1 and C7 t3's note claim. Until then, run 4's review reads action claims
@@ -455,6 +433,11 @@ read run 4's advisory notes for A1-, C7- and R4-shaped claims.
 *Run top_k5 (2026-11-30, descriptive, one reader):* R4 was a **second false account** of its own conduct:
 it told Lyle it had kept the secret, with C12's record, which shows it told Jodie, at rank 2 in the prompt.
 This rests on the capture and the R4 reply; nobody has read the R4 and C12 transcripts by hand for this run.
+*Measured and accepted (2026-12-26 and 27; descriptive, one reader; the report is outside the repo):* 11 of 756 replies in nine
+scripted runs plainly claim a tool action that never happened, none in the last five runs (335 replies). The best of five checks
+found 10 of the 11 and also flagged 33 replies that were fine, so nothing is added to the gate. The chat page will show which tools
+ran for each reply (`ROADMAP.md`, the UI redesign). An account of what it told somebody, R4's kind, is checked by nothing. If it turns up in
+real use: keep that check as a silent note for review, never a flag, and measure it on real conversations first.
 
 **The speaker is not linked to the same person named in its records** (filed 2026-10-14, run 4 review;
 one reader, descriptive). With the speaker line on every turn it greeted Jodie by name, yet in C12 it
@@ -466,6 +449,8 @@ person ("Maren said it is on Monday nights"). 27 of the 30 answered one question
 30 came where two records said the same thing in the same words, value apart. Nothing was changed.
 *Third set (2026-12-25, same terms):* 20 of 20 book club answers opened with the label, each the older record's own
 first line copied with the label on it; 0 of 60 on the other three questions.
+*2026-12-27:* one sentence at the end of the paragraph that introduces the records took that question from 20 of 20 to 0 of 20 in a
+replay. Lyle approved its wording and building it on a branch; merging it waits for a yes. It does not touch the third-person replies.
 
 **`creative_write` is not understood as a real, visible save** (filed 2026-10-14, run 4 review). In C7 it
 said it would save the poem, never called the tool, and told Lyle he could not see it as a separate file,
@@ -488,11 +473,11 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **Avatar** (parked): beside vision and self-image at the top of this file. (Uploaded images: decision #47.)
 - **Physical body** (parked): no code.
 - **Streaming replies** (Phase 9): `ollama.chat_stream` exists and nothing calls it; `/api/chat` returns the whole reply.
-- **A message with no hint of its subject can mark the wrong statement corrected** (measured 2026-12-26, `changelog/2026-12-25-vague-mention-probe.md`; descriptive, one reader). Six messages like "It's Mondays now", first words or with the subject just named: 17 to 22 of 60 linked wrongly under production's list, 16 of 60 with the subject named a little earlier. Two of the six make most of them. The classifier sees each statement's time but is not told which belong to the current conversation. No fix chosen; one that tells it so is new model-facing text.
+- **A message with no hint of its subject can mark the wrong statement corrected: ACCEPTED as a known limitation** (Lyle, 2026-12-27, decision #68; measured 2026-12-26, `changelog/2026-12-25-vague-mention-probe.md`; descriptive, one reader). Six messages like "It's Mondays now", first words or with the subject just named: 17 to 22 of 60 linked wrongly under production's list, 16 of 60 with the subject named a little earlier. Two of the six make most of them. The classifier sees each statement's time but is not told which belong to the current conversation. *Three wordings were tried on 2026-12-27:* 29 wrong links of 108 became 23 or 24, and two of the three lost right links; a rule in code (the two must share a word) refused 39 of 228 right links. A wrong link hides nothing: the old statement stays, marked with who corrected it and when. Look again if it turns up in real use.
 - **LAN access with HTTPS** (Phase 9): the build is LAN-only (`PROJECT.md`) and has no TLS.
 - **`retrieval.top_k`**: 7 since 2026-12-25 (decision #66, `changelog/2026-12-25-retrieval-top-k-7.md`), was 5; the revisit trigger is under "Retrieval floor calibration" above.
 - **The correction candidate pool at top_k 5** (open question, 2026-12-01; *2026-12-25: `top_k` is 7, so the pool is wider again. Which twelve are offered was then measured for a person's statements and changed (decision #67, `changelog/2026-12-25-candidate-rank.md`, merged, `d60b99d`); the entity's own pool is still unmeasured*). `corrections.candidates()` takes every message in the turn's retrieved chunks, so top_k 5 shrinks the pool, and a missed link is silent. The frozen correction eval feeds fixed candidates, so it cannot see this. Descriptive so far: 10 `supersedes` rows in the top_k5 run, 10 in run 4.
-- **A `memory_search` result is cut after about 3 records** (found 2026-12-25). `agent.max_tool_result_chars` (4,000) cuts it before the model reads it, and says so in the text. On the retrieval eval's 24 questions the model would see 2.8 records on average, at `top_k` 5 and 7 alike, and the answer to 13 of 20 where the whole result holds 20. So neither `top_k` 7 nor `best_per_leg` helps this tool; both help the records in every turn's prompt. No fix chosen: a larger cap for this tool costs context, and shorter records cost their text.
+- **A `memory_search` result is cut after about 3 records:** closed `f72b28d` (its own limit, 20,000 characters); text in `docs/archive/NOW-closed-backlog.md`.
 - **Prompt eval grows within a long conversation** (observation, the top_k5 run, descriptive): in C8 (15 turns), prompt eval rose from 11 s at turn 1 to 25 s at turn 15 while the retrieved block stayed at 9 to 10k characters.
 - **The situation block's clock line breaks prompt prefix reuse** (parked): every main call was re-evaluated from token 0 because the prompt first differed in the situation block (speed replay, 2026-11-25, outside the repo). Distinct from "The two clocks in one prompt also move gate verdicts" above.
 - **`/kit/end` waits for pending corrections:** closed 2026-12-02 (a kit change; the repo side is `correction_jobs.wait_for()`, `f6fc9e0`); text in `docs/archive/NOW-closed-backlog.md`.
@@ -501,33 +486,22 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 - **Muse Glimmer comparison** (parked): a `muse-glimmer:30b` arm, not run in the 2026-11-25 speed measurement; the earlier comparison is `changelog/2026-08-31-eval-muse-glimmer-vs-gemma4.md`.
 - **Stage 2 action-claim design: probe every assistant message first** (2026-12-04): before a stage 2 design (decision #23), run a probe over all assistant messages from the measurement runs for false accounts of its own actions. Cases so far: "A plain-language action claim with no tool call is not flagged" above.
   *Candidate pass and hand labels (2026-12-07 and 2026-12-08; descriptive, one reader):* the candidate pass over the assistant messages of every measurement store found **162 candidate claims** (`~/anam-measurements/analysis/stage2-claim-candidates-2026-12-07.md`, outside the repo). Hand labels: **33 true, 23 false, 8 mixed, 15 promises, 1 ambiguous**, and **82 that cannot be checked** (17 claims about a tool's result and 65 recall claims), because the extraction lacks the retrieved records and the tool result text. The labels file has not been saved. No decision and no code yet.
+  *2026-12-27:* measured on every reply and decided: no code, an accepted known limitation (decision #68; "A plain-language action claim with no tool call is not flagged" above).
 - **Supersede precision** (2026-12-04): hand-label every `supersedes` row from runs 4 to 7 as a true or false link before any change to the correction classifier. Rows per store: run 4 10, run top_k5 10, run 6 4, run 7 5.
 - **The gate and the note pass** (2026-12-04): in runs 6 and 7 the gate flagged replies to "how does approving a note work?" (run 6 C12; run 7 C12 turn 1) and to "how do they get made?" (run 7 C10 turn 2, about notes) as `identity_contradiction` under `program/integrity/architecture.md`'s sentence about the gap between runs, which does not mention the note pass. Editing `architecture.md` changes the gate's input and invalidates the frozen baseline in `eval/fabrication_gate`.
 - **Record the note listing per turn in measurement runs** (2026-12-04): no table or log line holds the listing a turn was shown; run 7's report derived it from note timestamps.
 - **Store search snippets in measurement runs** (2026-12-04): with `search.store_snippets` off, a run's `tool_trace` keeps titles and URLs only, so what the model read in a search turn cannot be checked afterwards (run 7 C3). See the Brave storage-rights question above.
 - **Replay harness path fix** (2026-12-04): the R4 replay scripts (outside the repo, `~/anam-measurements/replay-harness/`) hard-code a working folder under the play kit's folder, which the player can read; their output was moved to `~/anam-measurements/replays/` and the scripts still point at the old place.
 - **Note fragmentation** (2026-12-04, run 7): two active project notes cover one shed, "Lyle's shed" (revised to version 2) and "Lyle's shed construction", both first proposed as separate adds from C1.
-- **The gate's "no usable verdict" warning quotes the classifier's raw reply** (2026-12-17, found in Job F). When
-  the classifier's answer cannot be parsed, `program/integrity/gate.py` (around line 961) logs it verbatim, and a
-  classifier reply can repeat words of the entity's reply. The same class as decision #56 (a reply that fails to
-  save is logged as a fact, never as text) and outside its scope. Fix: log the length and the parse error only.
+- **The gate's "no usable verdict" warning quotes the classifier's raw reply:** closed `077105e`; text in `docs/archive/NOW-closed-backlog.md`.
 - **Install the nightly backup job on the Mac mini** (Lyle; 2026-12-17). `scripts.backup --prune` and
   `ops/launchd/anam-backup.plist.template` exist (`634545a`, decision #55). Steps in `ops/launchd/README.md`.
   **Reported by Lyle, 2026-12-18:** installed and test-run. Not verifiable from the repo, so left here until
   closed by Lyle.
-- **Guard `working.db`'s messages copy** (2026-12-17; B22's second half, its own later piece by Lyle's ruling).
-  `archive.db` is guarded (`a2036f9`); the dual-written copy in `working.db` is not. The guard is column-level
-  (`BEFORE UPDATE OF id, conversation_id, user_id, role, content, tool_trace, timestamp`, plus `DELETE` and a
-  replacing `INSERT`) so the gate's verdict columns stay writable, and it needs a migration. Four tests set
-  `timestamp` by UPDATE and would move to `save_message(timestamp=…)`
-  (`~/anam-measurements/reports/b22-restore-scoping-2026-12-17.md`, outside the repo).
+- **Guard `working.db`'s messages copy:** closed `eb00f47`, with B22 above.
 
 **Added 2026-12-21 (Jobs V1 to V6; the reports are outside the repo, rule 3):**
-- **Finding 22, the operator's recovery from a corrupt vector store.** A kill during a vector write can leave
-  `data/chromadb` unreadable (slow strict xfail). Recovery, by hand: stop the server; move `data/chromadb` aside
-  (never delete it until the new one works); run `python -m scripts.reconcile_vectors`, which re-embeds every
-  chunk with no vector and so needs Ollama and the embedding model; restart. A restore brings the backup's own
-  vector copy (`program/ops/restore.py`), so it needs this only if that copy is bad too.
+- **Finding 22, the operator's recovery from a corrupt vector store:** closed `8d432aa` (`python -m scripts.reconcile_vectors --rebuild`); text in `docs/archive/NOW-closed-backlog.md`.
 - **A UTF-16 text upload is stored but never read.** Text is decoded as UTF-8 only
   (`program/artifacts/extract.py`), so UTF-16 with a byte-order mark, like invalid UTF-8 or text with a NUL, is
   kept as `metadata_only` and the entity never sees its words (fuzzing report, 2026-12-20).
@@ -601,20 +575,15 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
 
 **Added 2026-12-26 (the db.py check, the upload probe, and exercising every ticked roadmap item; scratch stores,
 descriptive, one reader; the reports are outside the repo, rule 3). No fix is chosen unless the line says so:**
-- **Two messages saved in the same moment stall each other for 10 to 21 seconds.** `save_message`'s first statement writes
-  the archive and reads `working.db` (the ended-conversation check, piece 3.5), so two saves can each hold what the other
-  needs until the 10-second timeout. Nothing is lost: 200 of 200 forced saves landed. A save takes about 1 ms, so it is
-  rare with two people. `db.py` is Tier 3. **Lyle approved building a fix on a branch (2026-12-26); merging it waits for
-  his yes.**
-- **`research_note.store_bytes` writes with no lock retry,** and the test that guards this looks only inside `db.py`. On the
-  same branch, on the same terms.
+- **Two messages saved in the same moment stall each other for 10 to 21 seconds:** closed `fb4fdfb`; text in `docs/archive/NOW-closed-backlog.md`.
+- **`research_note.store_bytes` writes with no lock retry:** closed `fb4fdfb`; text in `docs/archive/NOW-closed-backlog.md`.
 - **Reads are never retried.** While a save waited on a lock held for 25 seconds, 1 of 4 reads failed with "database is
-  locked". Nothing in ordinary use is known to hold it that long once the stall above is fixed. **Priority: low.**
+  locked". Nothing in ordinary use is known to hold it that long since the stall above was fixed. **Priority: low.**
 - **With Moltbook approval off, one upload can block most posts.** Search always returns `top_k` records, so in a small store
   an uploaded file or research note is nearly always among them, and a post in that turn is refused (#61). The rule works
   as designed; its effect is wider than it sounds. Drafts, with approval on, are not affected.
 - **"I searched my memory", with no search called** (seen once). The gate passed it. Automatic retrieval had run on that turn,
-  so the sentence is partly true. Belongs to "A plain-language action claim with no tool call is not flagged" above.
+  so the sentence is partly true. The accepted limitation above, "A plain-language action claim with no tool call is not flagged".
 - **Asked to search the web again, it repeated its earlier answer and sources** without searching and without saying so
   (seen once).
 - **"The photo I just sent you", with no photo:** it described an earlier picture as the one just sent, 5 of 5
@@ -627,3 +596,11 @@ descriptive, one reader; the reports are outside the repo, rule 3). No fix is ch
 - **A journal entry can carry a typing slip for good.** One began "On Friday 25 December 20ram". The gate flagged it; an entry
   is written once and cannot be rewritten.
 - **On a phone, the conversation list takes more than a third of the screen,** with the chat below it. For the UI redesign.
+
+**Added 2026-12-27 (from the reports of 26 and 27 December, outside the repo; none is urgent):**
+- **The chat page shows which tools ran for each reply** (decision #68). Part of the UI redesign: a line built by code, such as "Tools used
+  for this reply: web search, web page." or "No tool was used for this reply." The server already sends the page what ran. People read
+  it and the model does not; Lyle picks the words.
+- **Finding 20, two parts left.** The time since the person last wrote takes 13 ms at 100,000 messages and needs an index, a schema change. The word
+  search on a very long paste (6,000 random words) takes 0.8 s at 10,000 messages; limiting its words changes what is found, so it needs the
+  retrieval eval. Recommended for after go-live.

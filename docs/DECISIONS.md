@@ -849,3 +849,14 @@ it rather than deciding silently.
     - Not Lyle's, recorded as implementation choices: the rule covers the entity's statements too; and
       "the current conversation" is its open part, so an earlier part already filed as a record takes its
       place by search rank. `changelog/2026-12-25-candidate-rank.md` has the measurements.
+68. **The chat page will show which tools ran; two faults are accepted as known limitations; finding 21 is closed**
+    (decided by Lyle 2026-12-27, "yes", on the measurements of 26 and 27 December).
+    - **A line under each reply** says which tools ran for it, or that none did. It goes into the UI redesign. Code
+      builds it and people read it, not the model. Its words are still Lyle's to pick.
+    - **Accepted: it can say it did something it did not do.** 11 of 756 replies in the scripted runs plainly claim
+      a tool action that never happened, and no check was accurate enough for the gate: the best found 10 of the 11 and
+      flagged 33 others. No gate rule is added, and stage 2 stays not taken (#23).
+    - **Accepted: a message with no hint of its subject can mark the wrong statement as corrected**, 29 of 108 in the last
+      measurement. No wording tried was good enough. The old statement is never hidden.
+    - **Review finding 21** (dead or stale code) is closed as it is: nothing left is clearly safe to remove.
+    - Not Lyle's: the counts, and what was read as "plainly false", are one reader's (CC), descriptive.

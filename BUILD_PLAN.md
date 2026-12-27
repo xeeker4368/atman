@@ -215,7 +215,7 @@ confirmed against a live SearXNG response, not just a mocked test.
 
 ## Phase 3 — Memory Integrity
 
-Status: done at stage 1, flag-only (`docs/DECISIONS.md` #23, 2026-09-18; stage 2, block-and-regenerate, is not taken; for stage 2 only a candidate pass over the measurement stores and hand labels exist, with no decision and no code, `docs/BACKLOG.md`). Gate, correction classifier, both frozen eval sets and retrieval that annotates superseded records are built (`BUILT.md` "Memory integrity", "Correction / supersession"). Open: CO10.2 and PN9 (`NOW.md` backlog); the person-corrects-entity call is built and off (`config/defaults.toml`, `corrections.person_corrects_entity = false`).
+Status: done at stage 1, flag-only (`docs/DECISIONS.md` #23, 2026-09-18; stage 2, block-and-regenerate, is not taken; false action claims were measured, and Lyle accepted them as a known limitation with no gate code, decision #68). Gate, correction classifier, both frozen eval sets and retrieval that annotates superseded records are built (`BUILT.md` "Memory integrity", "Correction / supersession"). Open: CO10.2 and PN9 (`NOW.md` backlog); the person-corrects-entity call is built and off (`config/defaults.toml`, `corrections.person_corrects_entity = false`).
 
 Goal: the system can catch and handle its own errors about itself.
 
