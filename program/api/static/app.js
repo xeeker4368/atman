@@ -21,6 +21,7 @@ const state = {
   conversations: [],
   current: null, // conversation id, or null for a new one
   busy: false,
+  opening: 0, // counts what the message pane was last asked to show; see openConversation
 };
 
 const $ = (id) => document.getElementById(id);
@@ -104,6 +105,7 @@ function showLogin(message) {
   state.me = null;
   state.conversations = [];
   state.current = null;
+  state.opening += 1;
   show($("admin-notice"), "");
   $("chat-view").hidden = true;
   $("login-view").hidden = false;
@@ -128,6 +130,7 @@ async function showChat() {
 
 function startNew() {
   state.current = null;
+  state.opening += 1;
   $("messages").replaceChildren();
   show($("notice"), "");
   show($("send-error"), "");
@@ -160,10 +163,14 @@ function drawConversationList() {
 
 async function openConversation(id) {
   if (state.busy) return;
+  // Answers can come back in another order than the clicks. Only the last thing asked for is
+  // drawn: another conversation, a new one, a message sent or a logout makes this answer stale.
+  const opening = ++state.opening;
   show($("notice"), "");
   show($("send-error"), "");
   try {
     const detail = await api(`/api/conversations/${encodeURIComponent(id)}/messages`);
+    if (opening !== state.opening) return;
     state.current = detail.id;
     const box = $("messages");
     box.replaceChildren();
@@ -176,7 +183,7 @@ async function openConversation(id) {
     drawConversationList();
     box.scrollTop = box.scrollHeight;
   } catch (err) {
-    if (err.status !== 401) show($("send-error"), err.message);
+    if (opening === state.opening && err.status !== 401) show($("send-error"), err.message);
   }
 }
 
@@ -261,7 +268,10 @@ async function send(text) {
   box.scrollTop = box.scrollHeight;
   show($("send-error"), "");
   setBusy(true);
+  state.opening += 1;
   const asked = state.current;
+  const known = new Set(state.conversations.map((c) => c.id));
+  let savedUnanswered = false;
   try {
     const reply = await api("/api/chat", { method: "POST", body: { message: text, conversation_id: asked } });
     if (reply.new_conversation && asked !== null) {
@@ -276,12 +286,28 @@ async function send(text) {
   } catch (err) {
     if (err.status === 401) return;
     sent.classList.add("unanswered");
-    sent.querySelector(".meta").textContent += " · not answered";
-    show($("send-error"), err.message);
+    // A 503 is the model failing after the message was saved. Sending the same words again would
+    // store them twice, so the box is emptied and the page says what to do instead.
+    savedUnanswered = err.status === 503;
+    sent.querySelector(".meta").textContent += savedUnanswered ? " · saved, not answered" : " · not answered";
+    if (savedUnanswered) $("message-input").value = "";
+    show($("send-error"), savedUnanswered
+      ? `Your message was saved, but it was not answered. You do not need to write it again: send a short message, such as "please answer", to carry on. (${err.message})`
+      : err.message);
   } finally {
     setBusy(false);
   }
-  try { await refreshConversations(); } catch { /* the list refreshes on the next action */ }
+  const shown = state.opening;
+  try { await refreshConversations(); } catch { return; } // the list refreshes on the next action
+  if (savedUnanswered && shown === state.opening) {
+    // When it started a conversation, the 503 does not carry the id. Stay in it, or the next
+    // message would start another.
+    const started = state.conversations.filter((c) => !known.has(c.id));
+    if (started.length === 1) {
+      state.current = started[0].id;
+      drawConversationList();
+    }
+  }
 }
 
 // --- wiring ------------------------------------------------------------------
