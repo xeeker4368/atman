@@ -18,6 +18,7 @@ from program.engine import loop, prompt, situation, turn
 from program.memory import db
 from program.memory.retrieval import RetrievalResult, RetrievedChunk
 from program.settings.permissions import Actor, Role
+from tests.store_helpers import date_every_message
 
 NOW = datetime(2026, 10, 7, 17, 57, 15, tzinfo=timezone.utc)
 SITUATION_NO_ELAPSED = "The current time is 2026-09-01T16:00:00+00:00."
@@ -67,7 +68,7 @@ def seen(monkeypatch):
 
 def _age_every_message(by: timedelta) -> None:
     with db.transaction() as conn:
-        conn.execute("UPDATE messages SET timestamp = ?", ((NOW - by).isoformat(),))
+        date_every_message(conn, (NOW - by).isoformat())
 
 
 # --- The line ---------------------------------------------------------------------------------

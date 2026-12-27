@@ -19,6 +19,7 @@ import pytest
 from program.engine import loop, prompt, situation, turn
 from program.memory import db
 from program.settings.permissions import Actor, Role
+from tests.store_helpers import date_every_message
 
 NOW = datetime(2026, 9, 15, 17, 24, tzinfo=timezone.utc)
 
@@ -252,8 +253,8 @@ def test_a_fresh_turn_does_not_report_a_zero_gap(store, monkeypatch):
     seen = captured_block(monkeypatch)
     first = turn.handle_user_message(store["lyle"], "morning")
     with db.transaction() as conn:
-        conn.execute("UPDATE messages SET timestamp = ?",
-                     ((datetime.now(timezone.utc) - timedelta(hours=14)).isoformat(),))
+        date_every_message(
+            conn, (datetime.now(timezone.utc) - timedelta(hours=14)).isoformat())
 
     turn.handle_user_message(store["lyle"], "back again", first.conversation_id)
 
@@ -278,8 +279,8 @@ def test_the_gap_is_measured_across_conversations_not_within_one(store, monkeypa
     seen = captured_block(monkeypatch)
     turn.handle_user_message(store["lyle"], "in the first conversation")
     with db.transaction() as conn:
-        conn.execute("UPDATE messages SET timestamp = ?",
-                     ((datetime.now(timezone.utc) - timedelta(hours=3)).isoformat(),))
+        date_every_message(
+            conn, (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat())
 
     turn.handle_user_message(store["lyle"], "in a brand new conversation")
 
@@ -293,8 +294,8 @@ def test_another_users_activity_does_not_shorten_the_gap(store, monkeypatch):
     seen = captured_block(monkeypatch)
     lyles = turn.handle_user_message(store["lyle"], "Lyle speaking")
     with db.transaction() as conn:
-        conn.execute("UPDATE messages SET timestamp = ?",
-                     ((datetime.now(timezone.utc) - timedelta(days=3)).isoformat(),))
+        date_every_message(
+            conn, (datetime.now(timezone.utc) - timedelta(days=3)).isoformat())
     turn.handle_user_message(store["jodie"], "Jodie speaking, just now")
 
     turn.handle_user_message(store["lyle"], "Lyle again", lyles.conversation_id)

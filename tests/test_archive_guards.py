@@ -123,12 +123,12 @@ def test_a_refused_statement_leaves_the_working_copy_untouched_too(store):
     """The dual write's other half: a refused archive change rolls back the whole transaction."""
     with pytest.raises(sqlite3.DatabaseError, match="append-only"):
         with db.transaction() as conn:
-            conn.execute("UPDATE messages SET content = 'working edit' WHERE id = ?",
+            conn.execute("UPDATE messages SET integrity_check = 'working edit' WHERE id = ?",
                          (store["message"],))
             conn.execute("DELETE FROM archive.messages WHERE id = ?", (store["message"],))
     with db.connection() as conn:
-        assert conn.execute("SELECT content FROM messages WHERE id = ?",
-                            (store["message"],)).fetchone()[0] == "the original words"
+        assert conn.execute("SELECT integrity_check FROM messages WHERE id = ?",
+                            (store["message"],)).fetchone()[0] is None
 
 
 # --- the two legitimate writes -----------------------------------------------------------

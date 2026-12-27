@@ -146,9 +146,11 @@ def _everything():
     return schema, data, found
 
 
-def test_the_rebuild_loses_no_row_index_or_trigger(store_16):
+def test_the_rebuild_loses_no_row_index_or_trigger(store_16, monkeypatch):
     schema, data, before = _everything()
     assert len(before) == 16
+    monkeypatch.setattr(migrations, "MIGRATIONS",       # migration 17 alone, whatever follows it
+                        [m for m in migrations.MIGRATIONS if m.version <= 17])
     db.init_databases()
     new_schema, new_data, after = _everything()
     assert after == before and new_data == data

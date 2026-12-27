@@ -1309,6 +1309,49 @@ def _v17_research_queue(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _v18_messages_guard(conn: sqlite3.Connection) -> None:
+    """Version 18: the messages copy in ``working.db`` is append-only (B22's second half).
+
+    ``archive.db`` has refused every change since decision #51; its dual-written copy did not,
+    and that copy is what every reader uses (history, chunking, the correction step). Adds
+    triggers only: no table, column or row changes.
+
+    * **What was said is fixed:** the seven columns ``save_message`` writes. The gate's two
+      verdict columns are written after the message and stay writable.
+    * **No DELETE, no replacing INSERT and no move of the rowid**, for the reasons in
+      ``archive.sql``: ``OR REPLACE`` removes a row without firing a DELETE trigger, and -1 is
+      what ``NEW.rowid`` reads as when none was given.
+
+    ``users`` has no guard here: passwords and last-seen times are updated in place.
+    """
+    _execute_script(conn, """
+        CREATE TRIGGER messages_fixed_columns
+            BEFORE UPDATE OF id, conversation_id, user_id, role, content, tool_trace, timestamp
+            ON messages
+            BEGIN SELECT RAISE(ABORT, 'working.db messages: what was said is never changed'); END;
+
+        CREATE TRIGGER messages_fixed_rowid
+            BEFORE UPDATE ON messages
+            WHEN NEW.rowid <> OLD.rowid
+            BEGIN SELECT RAISE(ABORT, 'working.db messages: a message keeps its rowid'); END;
+
+        CREATE TRIGGER messages_no_delete
+            BEFORE DELETE ON messages
+            BEGIN SELECT RAISE(ABORT, 'working.db messages: a message is never deleted'); END;
+
+        CREATE TRIGGER messages_no_replace
+            BEFORE INSERT ON messages
+            WHEN EXISTS (SELECT 1 FROM messages WHERE id = NEW.id)
+              OR (NEW.rowid <> -1 AND EXISTS (SELECT 1 FROM messages WHERE rowid = NEW.rowid))
+            BEGIN SELECT RAISE(ABORT, 'working.db messages: a message is never replaced'); END;
+
+        CREATE TRIGGER messages_no_negative_rowid
+            AFTER INSERT ON messages
+            WHEN NEW.rowid < 0
+            BEGIN SELECT RAISE(ABORT, 'working.db messages: a negative rowid is refused'); END;
+    """)
+
+
 MIGRATIONS: list[Migration] = [
     Migration(version=2, name="artifacts_and_chunk_link", apply=_v2_artifacts),
     Migration(version=3, name="message_integrity_check", apply=_v3_integrity_check),
@@ -1326,6 +1369,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=15, name="moltbook_verifications", apply=_v15_moltbook_verifications),
     Migration(version=16, name="research_runs", apply=_v16_research_runs),
     Migration(version=17, name="research_queue", apply=_v17_research_queue),
+    Migration(version=18, name="messages_guard", apply=_v18_messages_guard),
 ]
 
 

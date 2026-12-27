@@ -206,6 +206,7 @@ def test_a_missing_archive_guard_fails_the_guard_check(copy):
 
 def test_message_counts_that_disagree_fail(copy):
     conn = sqlite3.connect(copy / "data" / "working.db")
+    conn.execute("DROP TRIGGER messages_no_delete")     # a damaged copy, not a route production has
     conn.execute("DELETE FROM messages WHERE rowid = (SELECT MAX(rowid) FROM messages)")
     conn.commit()
     conn.close()
