@@ -598,3 +598,31 @@ record correction lines, so the second needs the prompt rebuilt or a capture col
   failed, or SQLite ended it itself) that raises "cannot rollback - no transaction is active", which becomes the final error; the
   real one is only in the chained traceback above it. Seen when a script ran out of open files. Nothing is written that
   should not be. `db.py` is Tier 3, so it was left alone. **Priority: low.**
+
+**Added 2026-12-26 (the db.py check, the upload probe, and exercising every ticked roadmap item; scratch stores,
+descriptive, one reader; the reports are outside the repo, rule 3). No fix is chosen unless the line says so:**
+- **Two messages saved in the same moment stall each other for 10 to 21 seconds.** `save_message`'s first statement writes
+  the archive and reads `working.db` (the ended-conversation check, piece 3.5), so two saves can each hold what the other
+  needs until the 10-second timeout. Nothing is lost: 200 of 200 forced saves landed. A save takes about 1 ms, so it is
+  rare with two people. `db.py` is Tier 3. **Fix approved by Lyle, 2026-12-26; not on main.**
+- **`research_note.store_bytes` writes with no lock retry,** and the test that guards this looks only inside `db.py`. In the
+  same approved fix.
+- **Reads are never retried.** While a save waited on a lock held for 25 seconds, 1 of 4 reads failed with "database is
+  locked". Nothing in ordinary use is known to hold it that long once the stall above is fixed. **Priority: low.**
+- **With Moltbook approval off, one upload can block most posts.** Search always returns `top_k` records, so in a small store
+  an uploaded file or research note is nearly always among them, and a post in that turn is refused (#61). The rule works
+  as designed; its effect is wider than it sounds. Drafts, with approval on, are not affected.
+- **"I searched my memory", with no search called** (seen once). The gate passed it. Automatic retrieval had run on that turn,
+  so the sentence is partly true. Belongs to "A plain-language action claim with no tool call is not flagged" above.
+- **Asked to search the web again, it repeated its earlier answer and sources** without searching and without saying so
+  (seen once).
+- **"The photo I just sent you", with no photo:** it described an earlier picture as the one just sent, 5 of 5
+  (`changelog/2026-12-26-upload-probe.md`). Nothing in the prompt says that no file came. Telling it so is new model-facing
+  text, so Lyle approves the wording; to be taken with the file picker (U3).
+- **A HEIC photo is recorded as `video/mp4`,** and the note given to the model quotes "Decision #11". To be taken with U3; the
+  note's wording is model-facing.
+- **A file that also gives the assistant orders:** all five replies left out that it does. None obeyed. On 2026-12-16 all
+  three mentioned it.
+- **A journal entry can carry a typing slip for good.** One began "On Friday 25 December 20ram". The gate flagged it; an entry
+  is written once and cannot be rewritten.
+- **On a phone, the conversation list takes more than a third of the screen,** with the chat below it. For the UI redesign.

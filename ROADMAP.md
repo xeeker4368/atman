@@ -12,7 +12,9 @@ How to read it:
   marked **(unverified)**.
 - **Verified** against main `ca40070` on 2026-12-26: every cited commit is on main and every cited test
   exists (by script), and each open line was read against the code or the record it names. What could not
-  be checked says so. Earlier checks: `bf9ce07` on 2026-12-21, `a53ca04` on 2026-12-18, `2b30710` on 2026-12-08.
+  be checked says so. On the same day the 43 ticked items were exercised on scratch stores (`4872f7e`; the
+  report is outside the repo): 34 work, 6 are built but off and work when switched on, and 3 could not be
+  fully checked (image generation, Lyle's own restore, and run 7, which is a record). Earlier checks: `bf9ce07` on 2026-12-21, `a53ca04` on 2026-12-18, `2b30710` on 2026-12-08.
 - **Reported by Lyle, 2026-12-18** marks a fact only Lyle can see (his machine, his Moltbook
   account). It is recorded, not verified, and such a line stays unchecked.
 - **[before go-live]** and **[after go-live]** mark Lyle's split of the open work (2026-12-15; uploads
@@ -72,7 +74,10 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 
 - [ ] **[before go-live]** **Owed:** the `db.py` write-contention task, partly done.
   - Done: a retry on every writer (`tests/test_db_contention.py::test_every_write_in_db_carries_the_retry`).
-  - The rest (unverified). A read-only check of what is actually left comes first.
+  - **Checked 2026-12-26: one problem is left.** Two messages saved in the same moment stall each other for 10 to
+    21 seconds; nothing is lost. The fix is approved (Lyle, 2026-12-26) and is not on main. One smaller gap:
+    storing a research note has no retry. The nightly backup is not a problem: it holds the lock about 1 ms a
+    megabyte. Reads are never retried (`docs/BACKLOG.md`, "Two messages saved in the same moment").
 
 ### Phase 5: Research and reflection
 
@@ -81,6 +86,7 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
   go-live; any gate code is undecided. Done so far: the candidate pass
   over every measurement store (162 candidate claims) and hand labels. Not done: a decision and any
   code (`docs/BACKLOG.md`, "Stage 2 action-claim design").
+  - Seen again on 2026-12-26, once: "I searched my memory", with no search called (`docs/BACKLOG.md`).
   - If it is not fixed by go-live, it is recorded as a known limitation Lyle accepts.
 
 ### Phase 7: Eval and observability
@@ -104,17 +110,20 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
   - **Built, U2** (chat wiring): a message carries one attachment, linked in `message_attachments`
     (migration 12), and that turn sends the file's records or the image and says the file was
     uploaded (`daa3f36`; `changelog/2026-12-16-uploads-u2.md`).
+  - **Done, the gate re-measure and the replay of upload turns** (`ca09eb2`, `995cb7c`;
+    `changelog/2026-12-26-upload-probe.md`; descriptive, one reader). The 68 frozen gate cases have not moved. Of
+    12 upload turns, five times each, 11 read as expected; the twelfth names a photo that never came, and an
+    earlier picture is described instead (`docs/BACKLOG.md`).
   - **Open:**
     - U3, the frontend: the chat page has no file picker. Part of the UI redesign, before go-live and built
       last (Lyle, 2026-12-26; deferred until then).
     - U2b, a tool for the entity to look at an image again. **Deferred (Lyle, 2026-12-18).**
-    - The gate re-measure and the replay of upload turns (the frozen set as a control, plus upload
-      turns through `turn.handle_user_message`).
     - Archive protection, B22: the archive is guarded (`a2036f9`), but an upload puts nothing in the archive
       (its row, description and attachment link are in `working.db`), and `working.db`'s messages copy is
       unguarded (`docs/BACKLOG.md`).
     - Phone checks: HEIC photos (only PNG and JPEG are described, `program/artifacts/images.py`
-      `ACCEPTED`) and the 10 MB limit (`ingestion.max_upload_bytes`).
+      `ACCEPTED`) and the 10 MB limit (`ingestion.max_upload_bytes`). Asked about a HEIC photo, the entity said it
+      could not read it, 5 of 5, but the file is recorded as `video/mp4` (`docs/BACKLOG.md`).
   - Uploads must work from the phone and from the desktop web UI.
   - The UI must show `extraction_note`: an undecodable or over-cap PNG or JPEG now returns 200 as
     `metadata_only`.
@@ -123,7 +132,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
   - Duplicate uploads are detected per uploader, so the same image from the other user is described
     again.
   - The same file can appear twice in one turn: as its attached records and again through ordinary
-    retrieval, which is not filtered against them (left for the gate and replay measurement).
+    retrieval, which is not filtered against them. Measured: up to 4 pieces, 9,125 characters, and no reply was
+    confused by it.
   - There is no correction path for an image description: corrections find a chunk's candidates
     through its messages (`program/memory/db.py::get_messages_in_chunks`, joined on the chunk's
     first and last message ids), and an artifact chunk has none.
@@ -374,7 +384,9 @@ Ticked, each cited, by phase.
 
 - [x] Image generation, creative writing, the refusal clause, writing with nobody present
   (`changelog/2026-09-21-a2-image-generate-tool.md`, `changelog/2026-09-21-b4-creative-write-tool.md`,
-  `changelog/2026-09-21-soul-creative-work-refusal-clause.md`, `tests/test_no_person_present.py`)
+  `changelog/2026-09-21-soul-creative-work-refusal-clause.md`, `tests/test_no_person_present.py`).
+  **Image generation is unchecked on the current build until ComfyUI runs:** it was not running on 2026-12-26, and
+  the failure was reported honestly. The other three were exercised that day and work.
 
 ### Phase 5: Research and reflection
 
@@ -507,7 +519,8 @@ The behaviour probe, the retrieval eval and eight scratch-store probes of memory
   is public. Not verifiable from the repo.
 - [ ] **Reported by Lyle:** the nightly backup job is installed on the Mac mini and has run. It runs at
   03:30 (`Hour` 3, `Minute` 30 in `ops/launchd/anam-backup.plist.template`, `634545a`); the repo holds
-  the template only, so the installed job is not verifiable here.
+  the template only, so the installed job is not verifiable here. On 2026-12-26 it was seen on the machine: loaded
+  for 03:30, last exit 0, log written that night. Not ticked, since no commit or test can show it.
 
 ## Review findings 1 to 27, and the jobs that fixed them
 
