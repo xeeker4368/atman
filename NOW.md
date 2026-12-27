@@ -234,8 +234,9 @@ final evals and an independent review by a fresh CC session that did not write i
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
 - **The correction candidate pool**: which twelve statements are offered is decided and merged (#67, by search
   rank, `d60b99d`). The entity's own pool is unmeasured (`docs/BACKLOG.md`).
-- **Replies that open with the speaker's label** (`docs/BACKLOG.md`): Lyle approved one sentence for the paragraph that introduces the
-  records (2026-12-27) and building it on a branch; merging it waits for a yes. Measured there, it does not reliably stop them.
+- **Replies that open with the speaker's label** (`docs/BACKLOG.md`): one sentence for the paragraph that introduces the records is built on
+  `cc/records-label` and not merged, because testing across more prompts did not show a reliable effect. Whether to accept the label
+  openings as a known limitation is Lyle's decision and is still open.
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
 - **Phase 5's research pieces**: bounded research execution (option A: pieces 1 to 6 of
   `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 to 6 and the page-limit fix merged), the self-flag tool,
