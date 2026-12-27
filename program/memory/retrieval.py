@@ -352,7 +352,9 @@ def _lexical_leg(
         except sqlite3.OperationalError as exc:
             # build_fts_query() should make this unreachable. If it ever is
             # reached, the leg degrades rather than failing the whole retrieval.
-            logger.warning("lexical leg failed for %r: %s", fts_query, exc)
+            # The words are the person's message, and FTS5's own error can quote them.
+            logger.warning("lexical leg failed for a %d-character query: %s", len(fts_query),
+                           exc.sqlite_errorname or type(exc).__name__)
             report.ran = False
             report.skip_reason = f"FTS5 rejected the query: {exc}"
             return []

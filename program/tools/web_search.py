@@ -365,14 +365,14 @@ def find(query: str) -> Found:
     except WebSearchError as exc:
         if config.search_fallback() != "brave":
             raise
-        logger.warning("web_search(%r): SearXNG failed (%s); asking Brave", text[:80],
-                       exc.reason)
+        logger.warning("web_search (%d-character query): SearXNG failed (%s); asking Brave",
+                       len(text), exc.reason)
         return _from_brave(text, f"failed: {exc.reason}", searxng_error=exc)
 
     down = _unresponsive(payload)
     logger.info(
-        "web_search(%r): %d raw result(s), %d engine(s) unresponsive",
-        text[:80],
+        "web_search (%d-character query): %d raw result(s), %d engine(s) unresponsive",
+        len(text),
         len(payload.get("results") or []),
         len(down),
     )

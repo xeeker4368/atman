@@ -179,11 +179,14 @@ def unless_person_took_it(
 
 
 def classifier_could_not_run(conversation_id, user_message_id, assistant_message_id, exc):
-    # The prefix is what the play kit's tripwire matches; keep it.
+    # The prefix is what the play kit's tripwire matches; keep it. An unusable reply's error
+    # quotes the reply, which can repeat what was said, so only its length is logged.
+    why = (f"a reply of the wrong form ({len(str(exc))} characters of detail not logged)"
+           if isinstance(exc, corrections.UnusableReplyError) else exc)
     turn_logger.warning(
         "correction classifier could not run for conversation %s (user message %s, "
         "reply %s); no link written: %s: %s",
-        conversation_id[:8], user_message_id, assistant_message_id, type(exc).__name__, exc,
+        conversation_id[:8], user_message_id, assistant_message_id, type(exc).__name__, why,
     )
 
 

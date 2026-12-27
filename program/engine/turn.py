@@ -847,7 +847,9 @@ def _answer(
             conversation_id[:8],
             verdict.status.value,
             len(verdict.findings),
-            ", ".join(f.rule for f in verdict.findings) or verdict.semantic_error,
+            # The error's type only: its text can quote the classifier's reply.
+            ", ".join(f.rule for f in verdict.findings)
+            or (verdict.semantic_error or "").split(":", 1)[0],
         )
 
     # Stored form: snippets dropped while search.store_snippets is off (decision #39).

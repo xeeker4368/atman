@@ -125,8 +125,8 @@ def search_memory(query: str) -> str:
 
     result = retrieval.search(text)
     logger.info(
-        "memory_search(%r): %d result(s), lexical ran=%s vector ran=%s",
-        text[:80],
+        "memory_search (%d-character query): %d result(s), lexical ran=%s vector ran=%s",
+        len(text),
         len(result.results),
         result.lexical.ran,
         result.vector.ran,

@@ -739,8 +739,8 @@ def fetch_url(url: str) -> str:
 
     page = fetch(text)
     logger.info(
-        "web_fetch(%r): HTTP %d, %s, %d bytes via %d hop(s), peer %s",
-        text[:120], page.status_code, page.content_type or "no content-type",
+        "web_fetch from %s: HTTP %d, %s, %d bytes via %d hop(s), peer %s",
+        urlparse(text).hostname, page.status_code, page.content_type or "no content-type",
         len(page.body), len(page.hops), page.peer,
     )
     return render_page(page)

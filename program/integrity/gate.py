@@ -989,7 +989,8 @@ def check_identity(
     except Exception as exc:  # noqa: BLE001 - becomes `unavailable`, never `clean`
         logger.warning(
             "the integrity classifier could not run on identity-only text; recording "
-            "it as unchecked rather than clean: %s: %s", type(exc).__name__, exc
+            "it as unchecked rather than clean: %s; the stored verdict says why",
+            type(exc).__name__
         )
         return GateVerdict(semantic_checked=False,
                            semantic_error=f"{type(exc).__name__}: {exc}",
@@ -1030,7 +1031,7 @@ def check(
     except Exception as exc:  # noqa: BLE001 - becomes `unavailable`, never `clean`
         logger.warning(
             "the integrity classifier could not run; recording the turn as "
-            "unchecked rather than clean: %s: %s", type(exc).__name__, exc
+            "unchecked rather than clean: %s; the stored verdict says why", type(exc).__name__
         )
         return GateVerdict(
             findings=findings,
