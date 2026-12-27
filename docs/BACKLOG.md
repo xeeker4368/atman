@@ -604,9 +604,10 @@ descriptive, one reader; the reports are outside the repo, rule 3). No fix is ch
 - **Two messages saved in the same moment stall each other for 10 to 21 seconds.** `save_message`'s first statement writes
   the archive and reads `working.db` (the ended-conversation check, piece 3.5), so two saves can each hold what the other
   needs until the 10-second timeout. Nothing is lost: 200 of 200 forced saves landed. A save takes about 1 ms, so it is
-  rare with two people. `db.py` is Tier 3. **Fix approved by Lyle, 2026-12-26; not on main.**
-- **`research_note.store_bytes` writes with no lock retry,** and the test that guards this looks only inside `db.py`. In the
-  same approved fix.
+  rare with two people. `db.py` is Tier 3. **Lyle approved building a fix on a branch (2026-12-26); merging it waits for
+  his yes.**
+- **`research_note.store_bytes` writes with no lock retry,** and the test that guards this looks only inside `db.py`. On the
+  same branch, on the same terms.
 - **Reads are never retried.** While a save waited on a lock held for 25 seconds, 1 of 4 reads failed with "database is
   locked". Nothing in ordinary use is known to hold it that long once the stall above is fixed. **Priority: low.**
 - **With Moltbook approval off, one upload can block most posts.** Search always returns `top_k` records, so in a small store

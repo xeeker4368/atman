@@ -75,8 +75,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** **Owed:** the `db.py` write-contention task, partly done.
   - Done: a retry on every writer (`tests/test_db_contention.py::test_every_write_in_db_carries_the_retry`).
   - **Checked 2026-12-26: one problem is left.** Two messages saved in the same moment stall each other for 10 to
-    21 seconds; nothing is lost. The fix is approved (Lyle, 2026-12-26) and is not on main. One smaller gap:
-    storing a research note has no retry. The nightly backup is not a problem: it holds the lock about 1 ms a
+    21 seconds; nothing is lost. Lyle approved building a fix on a branch (2026-12-26); merging it waits
+    for his yes. One smaller gap: storing a research note has no retry. The nightly backup is not a problem: it holds the lock about 1 ms a
     megabyte. Reads are never retried (`docs/BACKLOG.md`, "Two messages saved in the same moment").
 
 ### Phase 5: Research and reflection
