@@ -12,9 +12,12 @@ against the shipped 10s timeout, in a fiftieth of the wall time.
 
 from __future__ import annotations
 
+import ast
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
@@ -304,3 +307,181 @@ def test_every_write_in_db_carries_the_retry():
         f"is transient by construction; an undecorated writer turns it into a "
         f"failed turn."
     )
+
+
+#: Writers that carry no retry on purpose, each with its reason. An entry that no longer
+#: names an undecorated writer fails the test below, so the list cannot go stale.
+NOT_RETRIED = {
+    "program/memory/migrations.py::run_working_migrations":
+        "once, single-threaded, at startup; its body changes Python state",
+    "program/tools/brave.py::_reserve":
+        "a paid call that cannot be counted is not made; the person is waiting",
+    "program/tools/brave.py::_finish":
+        "a failure is logged, and the reserved row still counts the call",
+}
+
+
+def _transaction_calls(node):
+    """``transaction(...)`` calls opened by this function itself, not by one nested in it."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        if isinstance(child, ast.Call):
+            name = getattr(child.func, "attr", getattr(child.func, "id", ""))
+            if name == "transaction":
+                yield child
+        yield from _transaction_calls(child)
+
+
+def _writers():
+    """Every function in ``program/`` that opens a transaction: id, node, its calls."""
+    root = Path(db.__file__).resolve().parents[2]
+    for path in sorted((root / "program").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                calls = list(_transaction_calls(node))
+                if calls:
+                    yield f"{path.relative_to(root)}::{node.name}", node, calls
+
+
+def test_every_writer_in_program_carries_the_retry():
+    """The test above, for every module and for private functions too.
+
+    `research_note.store_bytes` shipped without the retry because that test looks only
+    inside `db.py`. Read from the source, so a new module is covered on the day it is added.
+    """
+    undecorated = {
+        name for name, node, _ in _writers()
+        if not any(getattr(d, "attr", getattr(d, "id", "")) == "retry_on_locked"
+                   for d in node.decorator_list)
+    }
+    assert undecorated == set(NOT_RETRIED)
+
+
+# --- Two writers of both stores ----------------------------------------------
+
+
+def test_every_writer_of_the_archive_takes_the_write_lock_first():
+    """One archive writer that takes its locks in another order is enough for two to stall."""
+    archive_writers = {}
+    for name, node, calls in _writers():
+        if any(isinstance(n, ast.Constant) and isinstance(n.value, str)
+               and "INSERT INTO archive." in n.value for n in ast.walk(node)):
+            archive_writers[name] = all(
+                any(k.arg == "write_first" and getattr(k.value, "value", None) is True
+                    for k in call.keywords) for call in calls)
+    assert archive_writers == {"program/memory/db.py::save_message": True,
+                               "program/memory/db.py::create_user": True}
+
+
+@pytest.mark.parametrize("second", ["save_message", "create_user"])
+@pytest.mark.parametrize("first", ["save_message", "create_user"])
+def test_two_archive_writers_queue_instead_of_stalling(
+        fast_locks, monkeypatch, caplog, first, second):
+    """Two people saving in the same moment: the second waits for the first, and no longer.
+
+    The first writer is paused after its archive row and before its working row, until the
+    second has started. Without ``write_first`` on both, each can hold what the other needs
+    (two saves: a shared lock on working; a new user and a save: one store each), and both
+    wait out the busy timeout and retry.
+    """
+    timeout = 3
+    monkeypatch.setenv("ANAM_DB_BUSY_TIMEOUT_SECONDS", str(timeout))
+    config.reload()
+    writes = {
+        "save_message": lambda who: db.save_message(
+            fast_locks["conversation_id"], fast_locks["user_id"], "user", f"from {who}"),
+        "create_user": lambda who: db.create_user(who),
+    }
+    half_way = threading.Event()
+    real_connection = db.connection
+
+    @contextmanager
+    def paused_half_way():
+        with real_connection() as conn:
+            if threading.current_thread().name == "first":
+                def trace(sql):
+                    if (sql.startswith(("INSERT INTO messages", "INSERT INTO users"))
+                            and not half_way.is_set()):
+                        half_way.set()
+                        time.sleep(0.3)     # long enough for the second to reach its lock
+                conn.set_trace_callback(trace)
+            yield conn
+
+    monkeypatch.setattr(db, "connection", paused_half_way)
+    took, errors = {}, []
+
+    def run(who, name):
+        if who == "second":
+            assert half_way.wait(timeout=10)
+        started = time.monotonic()
+        try:
+            writes[name](who)
+        except Exception as exc:  # noqa: BLE001 - collected for assertion
+            errors.append(exc)
+        took[who] = time.monotonic() - started
+
+    threads = [threading.Thread(name=who, target=run, args=(who, name))
+               for who, name in (("first", first), ("second", second))]
+    with caplog.at_level("WARNING"):
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=60)
+
+    assert errors == []
+    assert "lock contention" not in caplog.text
+    assert max(took.values()) < timeout, f"a writer waited out the busy timeout: {took}"
+    archive_count, working_count = db.count_messages()
+    assert archive_count == working_count == [first, second].count("save_message")
+
+
+# --- The rollback does not hide the error ------------------------------------
+
+
+def test_a_lock_refused_at_begin_reaches_the_retry_as_a_lock_error(fast_locks, monkeypatch):
+    """``BEGIN IMMEDIATE`` fails with no transaction open. Rolling back regardless would raise
+    "cannot rollback - no transaction is active", which nothing retries."""
+    monkeypatch.setenv("ANAM_DB_WRITE_RETRY_DEADLINE_SECONDS", "0")
+    config.reload()
+    with db.connection() as holder:
+        holder.execute("BEGIN IMMEDIATE")
+        with pytest.raises(sqlite3.OperationalError, match="database is locked"):
+            db.save_message(
+                fast_locks["conversation_id"], fast_locks["user_id"], "user", "hello")
+        holder.execute("ROLLBACK")
+    assert db.count_messages() == (0, 0)
+
+
+def test_an_error_after_the_transaction_ended_is_the_error_raised(fast_locks):
+    with pytest.raises(ValueError, match="the real one"):
+        with db.transaction() as conn:
+            conn.execute("ROLLBACK")        # as SQLite itself does on some errors
+            raise ValueError("the real one")
+
+
+def test_a_research_note_survives_a_lock_and_writes_its_file_once(fast_locks, monkeypatch):
+    """The gap the wider guard found: one lost race used to lose a finished note's row."""
+    from datetime import date
+
+    from program.artifacts import research_note
+    from program.memory import research_runs
+
+    linked, real_link = [], research_runs.link_artifact
+
+    def link_after_one_lock(conn, run_id, artifact_id):
+        linked.append(artifact_id)
+        if len(linked) == 1:
+            raise sqlite3.OperationalError("database is locked")
+        real_link(conn, run_id, artifact_id)
+
+    monkeypatch.setattr(research_note.research_runs, "link_artifact", link_after_one_lock)
+    run_id = "r1"
+    research_runs.begin(run_id, "a topic", {"kind": "operator"}, "2026-12-26T00:00:00+00:00")
+    research_runs.finish(run_id, "written", {})
+    stored = research_note.store_bytes("A note.", run_id, date(2026, 12, 26), {}, None)
+
+    assert linked == [stored.artifact_id] * 2
+    files = [p for p in stored.absolute_path.parent.rglob("*") if p.is_file()]
+    assert files == [stored.absolute_path]
+    assert db.get_artifact(stored.artifact_id)["filename"] == stored.filename

@@ -225,8 +225,22 @@ def store_bytes(text: str, run_id: str, local_date: date, record: dict[str, Any]
     relative, absolute = kinds.storage_path(ARTIFACT_TYPE, artifact_id)
     encoded = body.encode("utf-8")
     digest = hashlib.sha256(encoded).hexdigest()
+    user_id = AttributionContext.for_entity().user_id
 
     absolute.write_bytes(encoded)
+    _insert_and_link(run_id, (
+        artifact_id, user_id, filename, CONTENT_TYPE, len(encoded), digest, relative,
+        ARTIFACT_TYPE, EXTRACTION_STATUS, body,
+        json.dumps({**record, "run_id": run_id}, sort_keys=True), verdict_json, db.now_iso()))
+    logger.info("stored research note %s for run %s (%d chars)", artifact_id[:8], run_id[:8],
+                len(body))
+    return StoredBytes(artifact_id, filename, relative, absolute, len(body), digest)
+
+
+@db.retry_on_locked
+def _insert_and_link(run_id: str, row: tuple[Any, ...]) -> None:
+    """The note's row and its run's link, in one transaction. Apart from :func:`store_bytes`
+    so that a retry repeats only this: the file is written once, under one id."""
     with db.transaction() as conn:
         # The column list is db.insert_artifact's; run here so the row and the run's link
         # commit together (tests/test_research_executor.py checks the two stay alike).
@@ -236,12 +250,6 @@ def store_bytes(text: str, run_id: str, local_date: date, record: dict[str, Any]
                     storage_path, artifact_type, extraction_status,
                     extracted_text, extraction_note, integrity_check, created_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (artifact_id, AttributionContext.for_entity().user_id, filename, CONTENT_TYPE,
-             len(encoded), digest, relative, ARTIFACT_TYPE, EXTRACTION_STATUS, body,
-             json.dumps({**record, "run_id": run_id}, sort_keys=True), verdict_json,
-             db.now_iso()),
+            row,
         )
-        research_runs.link_artifact(conn, run_id, artifact_id)
-    logger.info("stored research note %s for run %s (%d chars)", artifact_id[:8], run_id[:8],
-                len(body))
-    return StoredBytes(artifact_id, filename, relative, absolute, len(body), digest)
+        research_runs.link_artifact(conn, run_id, row[0])

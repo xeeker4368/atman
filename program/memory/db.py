@@ -120,21 +120,34 @@ def connection() -> Iterator[sqlite3.Connection]:
 
 
 @contextmanager
-def transaction() -> Iterator[sqlite3.Connection]:
+def transaction(*, write_first: bool = False) -> Iterator[sqlite3.Connection]:
     """A connection inside an explicit transaction, committed or rolled back.
 
     Python's sqlite3 opens transactions implicitly and inconsistently depending
     on statement type, which makes "did that roll back?" hard to answer. Being
     explicit here means a failure part-way through a multi-store write leaves
     nothing behind.
+
+    ``write_first`` takes the write lock on both stores before the body runs, working
+    first (``BEGIN IMMEDIATE``). **Every writer of the archive passes it**, so two of
+    them queue. With a plain ``BEGIN`` each took its locks as its statements needed
+    them, and two saves could each hold what the other was waiting for: both then
+    waited out the whole ``busy_timeout`` (measured 2026-12-26, 10 to 21 seconds).
+    It is not the default: a body that writes through a second connection (the
+    entity's row, on first use) would then wait on itself.
+
+    The rollback runs only when a transaction is open. ``BEGIN IMMEDIATE`` can fail
+    on a held lock with none open, and a failing ``ROLLBACK`` would replace the lock
+    error that ``retry_on_locked`` has to see.
     """
     with connection() as conn:
         try:
-            conn.execute("BEGIN")
+            conn.execute("BEGIN IMMEDIATE" if write_first else "BEGIN")
             yield conn
             conn.execute("COMMIT")
         except Exception:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
 
 
@@ -157,8 +170,9 @@ def retry_on_locked(fn: Callable[..., T]) -> Callable[..., T]:
     """Retry a write that lost a lock race, until a wall-clock deadline.
 
     **Why this exists.** Measured: writer-vs-writer contention is absorbed
-    entirely by ``busy_timeout`` (0 failures in 320 concurrent writes), but a
-    lock held *longer* than the timeout fails ~8% of writes. ``ops/backup.py``
+    by ``busy_timeout`` (0 failures in 320 concurrent writes; writers of both stores
+    also need ``write_first``, see :func:`transaction`), but a lock held *longer*
+    than the timeout fails ~8% of writes. ``ops/backup.py``
     creates exactly that shape, holding a read transaction across both stores
     for the length of a snapshot. The failure is transient by construction — the
     holder will finish — so retrying matches the failure's nature.
@@ -412,7 +426,7 @@ def create_user(name: str, role: str = "user", user_id: str | None = None) -> st
 
     uid = user_id or new_id()
     created = now_iso()
-    with transaction() as conn:
+    with transaction(write_first=True) as conn:
         conn.execute(
             "INSERT INTO archive.users (id, name, created_at) VALUES (?, ?, ?)",
             (uid, name, created),
@@ -690,12 +704,12 @@ def save_message(
     that matters and why WAL is not used.
 
     **Refuses a conversation that has ended**, raising
-    :class:`ConversationClosed` with nothing written. The guard is part of the
-    first insert rather than a read before it, so the conversation cannot be
-    closed between the check and the write: the statement takes the write lock,
-    and a close committed earlier is visible to its subquery while one attempted
-    later cannot commit until this transaction ends. **That atomicity rests on
-    both databases being in ``DELETE`` journal mode** — one writer at a time
+    :class:`ConversationClosed` with nothing written. The conversation cannot be
+    closed between the check and the write: the transaction holds the write lock
+    on both stores from its start (``write_first``), so a close committed earlier is
+    visible to the guard while one attempted later waits until this transaction
+    ends. **That atomicity rests on both databases being in ``DELETE`` journal
+    mode** — one writer at a time
     across the pair, which is the same property the dual write itself depends on
     (see the module docstring on why WAL is excluded).
 
@@ -709,7 +723,7 @@ def save_message(
     mid = message_id or new_id()
     ts = timestamp or now_iso()
 
-    with transaction() as conn:
+    with transaction(write_first=True) as conn:
         written = conn.execute(
             """INSERT INTO archive.messages
                    (id, conversation_id, user_id, role, content, tool_trace, timestamp)

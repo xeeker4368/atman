@@ -610,7 +610,7 @@ def test_store_bytes_inserts_the_same_columns_as_db_insert_artifact():
     def columns(source):
         match = re.search(r"INSERT INTO artifacts\s*\(([^)]*)\)", source)
         return [c.strip() for c in match.group(1).split(",")]
-    assert columns(inspect.getsource(research_note.store_bytes)) == columns(
+    assert columns(inspect.getsource(research_note._insert_and_link)) == columns(
         inspect.getsource(db.insert_artifact))
 
 

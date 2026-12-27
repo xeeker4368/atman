@@ -16,6 +16,10 @@ Built a reproduction harness rather than reasoning from the symptom. Results:
 | 4 writers, snapshot lock held **2s** (< `busy_timeout`) | **0 / 48** |
 | 4 writers, snapshot lock held **11s** (> `busy_timeout`) | **4 / 48 (8%)** |
 
+*Amended 2026-12-26: the 0 of 320 below was measured before `save_message` read `working.db` in its first
+statement (piece 3.5). After that, two saves in the same moment each waited out the timeout. Writers of the
+archive now take the write lock first (`transaction(write_first=True)`; `changelog/2026-12-26-save-stall.md`).*
+
 **The trigger is not writer-vs-writer contention.** `sqlite3.connect(timeout=10)`
 absorbs that completely. The trigger is **a lock held longer than the busy
 timeout**, which is exactly the shape `ops/backup.py` creates: it holds a read
