@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     scratch_root = Path(tempfile.mkdtemp(prefix="anam-restore-check-"))
     copy: Path | None = None
     try:
-        scratch_env("scratch", root=scratch_root)
+        scratch_env("scratch", root=scratch_root, local_config=True)  # _live_dirs needs it
         scratch = {var: os.environ[var] for var in path_variables()}
 
         from program import config

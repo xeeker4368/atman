@@ -19,6 +19,12 @@ be, so after setting the variables the helper imports ``program.config`` and req
 to resolve under the scratch root; one that does not raises. That check is what fails if a new
 directory is added outside ``[paths]``.
 
+**Which settings.** The checked-in defaults, plus any other ``ANAM_*`` the shell or the script
+sets. ``config/local.toml`` is not read (review finding 14): it holds the keys, and whatever it
+overrides would change a measurement without the report saying so. ``ANAM_CONFIG_DIR`` is pointed
+at ``config/defaults-only/``, whose one file is a link to ``config/defaults.toml``, unless it
+already names a folder with no ``local.toml`` in it.
+
 Operator scripts that are meant to use the real store (``scripts/note.py``, ``backup.py``, ...)
 do not use this; ``tests/test_scratch_helper.py`` lists them.
 """
@@ -32,6 +38,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ROOT = Path.home() / "anam-measurements"
+DEFAULTS_ONLY = PROJECT_ROOT / "config" / "defaults-only"
 
 
 def path_variables() -> dict[str, str]:
@@ -54,8 +61,11 @@ def path_variables() -> dict[str, str]:
     return found
 
 
-def scratch_env(name: str, *, root: Path | None = None) -> Path:
+def scratch_env(name: str, *, root: Path | None = None, local_config: bool = False) -> Path:
     """Set every ``[paths]`` ``ANAM_*`` variable under ``<root>/<name>/`` and verify it took.
+
+    ``local_config=True`` keeps ``local.toml``, for a command that must know this machine's real
+    settings (``scripts/restore_check.py`` refuses the live data folder, which it may name).
 
     Refuses if ``program`` is already imported (too late to be sure nothing read a default).
     Returns the scratch base directory. Creates nothing; the store is created by whoever opens it.
@@ -63,6 +73,9 @@ def scratch_env(name: str, *, root: Path | None = None) -> Path:
     if any(m == "program" or m.startswith("program.") for m in sys.modules):
         raise RuntimeError("scratch_env must run before anything under program is imported")
     base = (root or DEFAULT_ROOT) / name
+    config_dir = Path(os.environ.get("ANAM_CONFIG_DIR") or PROJECT_ROOT / "config")
+    if not local_config and (config_dir / "local.toml").exists():  # looked for, never opened
+        os.environ["ANAM_CONFIG_DIR"] = str(DEFAULTS_ONLY)
     for var, key in path_variables().items():
         os.environ[var] = str(base / key.removesuffix("_dir"))
 

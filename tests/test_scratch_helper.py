@@ -162,3 +162,57 @@ s.scratch_env("t3", root=Path({str(tmp_path)!r}))
     assert out.returncode != 0
     assert "config.workspace_dir() resolves to" in out.stderr
     assert "outside the scratch root" in out.stderr
+
+
+# --- config/local.toml (review finding 14) ------------------------------------------------------
+
+
+def _chat_model(tmp_path, call, folder):
+    """The chat model and key a scratch script gets when ``folder`` is the configured one."""
+    env = {**{k: v for k, v in os.environ.items() if not k.startswith("ANAM_")},
+           "ANAM_CONFIG_DIR": str(folder), "PYTHONDONTWRITEBYTECODE": "1"}
+    out = subprocess.run([sys.executable, "-c", f"""
+import sys
+sys.path.insert(0, {str(ROOT)!r})
+from pathlib import Path
+from scripts._scratch import scratch_env
+scratch_env("t4", root=Path({str(tmp_path / "scratch")!r}){call})
+from program import config
+print(config.chat_model(), config.get("moltbook", "api_key", ""), config.config_dir())
+"""], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    return out.stdout
+
+
+def _config_folder(tmp_path, local):
+    folder = tmp_path / "config"
+    folder.mkdir()
+    (folder / "defaults.toml").write_bytes((ROOT / "config" / "defaults.toml").read_bytes())
+    if local:
+        (folder / "local.toml").write_text(
+            '[models]\nchat = "a-local-model"\n[moltbook]\napi_key = "a-dummy-key"\n')
+    return folder
+
+
+def test_a_scratch_script_does_not_read_local_toml(tmp_path):
+    said = _chat_model(tmp_path, "", _config_folder(tmp_path, local=True))
+    assert "a-local-model" not in said and "a-dummy-key" not in said
+    assert "defaults-only" in said
+
+
+def test_a_command_can_ask_for_the_real_settings(tmp_path):
+    said = _chat_model(tmp_path, ", local_config=True", _config_folder(tmp_path, local=True))
+    assert "a-local-model" in said
+
+
+def test_a_folder_with_no_local_toml_is_left_as_the_script_set_it(tmp_path):
+    folder = _config_folder(tmp_path, local=False)
+    assert str(folder) in _chat_model(tmp_path, "", folder)
+
+
+def test_the_defaults_only_folder_is_the_checked_in_defaults_and_nothing_else():
+    folder = ROOT / "config" / "defaults-only"
+    assert [p.name for p in folder.iterdir()] == ["defaults.toml"]
+    assert (folder / "defaults.toml").resolve() == (ROOT / "config" / "defaults.toml").resolve()
+    asks = {p.name for p in SCRIPTS.glob("*.py") if "local_config=True" in p.read_text()}
+    assert asks - {"_scratch.py"} == {"restore_check.py"}
