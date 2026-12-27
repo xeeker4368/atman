@@ -50,7 +50,7 @@ def test_verify_sends_the_code_and_answer_to_the_pinned_host_with_the_same_prote
     (StubResponse(500, None, text=True), "rejected"),
     (StubResponse(302, {}, headers={"Location": "https://elsewhere.example/"}), "rejected"),
     (requests.exceptions.ReadTimeout("slow"), "no_answer"),
-    (requests.exceptions.ConnectionError("down"), "not_sent"),
+    (posting.never_connected(), "not_sent"),
 ])
 def test_every_failure_is_one_attempt_named_as_itself(stub, answer, result):
     stub.answers = [answer]

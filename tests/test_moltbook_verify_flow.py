@@ -96,7 +96,7 @@ def test_approve_refuses_and_sends_nothing_when_the_local_model_is_unreachable(s
      texts.WHY_REJECTED),
     (StubResponse(409, {"success": False, "error": "Already answered"}), "already_used",
      texts.WHY_REJECTED),
-    (requests.exceptions.ConnectionError("down"), "not_sent", texts.WHY_NOT_SENT),
+    (posting.never_connected(), "not_sent", texts.WHY_NOT_SENT),
 ])
 def test_a_failed_answer_leaves_the_post_hidden_and_counts_once(stub, lyle, capsys, answer,
                                                                 result, why):
@@ -131,9 +131,10 @@ def test_unsolved_submits_nothing_and_counts_as_a_failure(stub, lyle, capsys):
     assert drafts.consecutive_verification_failures() == 1
 
 
-def test_no_answer_to_the_verify_call_is_not_confirmed_and_counts(stub, lyle, capsys):
-    draft_id, code, out = _approve(
-        lyle, [created(), requests.exceptions.ReadTimeout("slow")], AGREE, capsys)
+@pytest.mark.parametrize("error", [requests.exceptions.ReadTimeout("slow"),
+                                   requests.exceptions.ConnectionError("reset")])
+def test_no_answer_to_the_verify_call_is_not_confirmed_and_counts(stub, lyle, capsys, error):
+    draft_id, code, out = _approve(lyle, [created(), error], AGREE, capsys)
     assert code == 1 and "NOT confirmed" in out
     assert _rows("moltbook_verifications")[0]["result"] == "no_answer"
     assert drafts.consecutive_verification_failures() == 1

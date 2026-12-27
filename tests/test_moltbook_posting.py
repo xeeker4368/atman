@@ -76,6 +76,13 @@ class StubSession:
         pass
 
 
+def never_connected():
+    """What ``requests`` raises when the connection is refused (seen against a closed port)."""
+    under = requests.packages.urllib3.exceptions
+    return requests.exceptions.ConnectionError(
+        under.MaxRetryError(None, "/x", under.NewConnectionError(None, "refused")))
+
+
 def _stub_model(messages, *, model=None, options=None, tools=None, timeout=None):
     StubSession.model_calls.append({"messages": messages, "tools": tools, "options": options})
     if not StubSession.model_replies:
@@ -193,7 +200,7 @@ def test_a_send_carries_the_key_only_in_its_header_to_the_pinned_host(stub):
     (StubResponse(401, {"error": "bad key"}), "failed"),
     (StubResponse(500, None, text=True), "failed"),
     (StubResponse(302, {}, headers={"Location": "https://elsewhere.example/x"}), "failed"),
-    (requests.exceptions.ConnectionError("down"), "failed"),
+    (never_connected(), "failed"),
     (requests.exceptions.ReadTimeout("slow"), "unknown"),
 ])
 def test_each_failure_is_recorded_as_itself(stub, answer, outcome):
@@ -308,7 +315,8 @@ def test_with_approval_off_the_ceiling_blocks_the_second_post(stub, lyle, approv
     (StubResponse(400, {"message": "no"}), "failed",
      texts.MOLTBOOK_REFUSED.format(status=400, message="no")),
     (requests.exceptions.ReadTimeout("slow"), "unknown", texts.NO_ANSWER),
-    (requests.exceptions.ConnectionError("down"), "failed",
+    (requests.exceptions.ConnectionError("reset"), "unknown", texts.NO_ANSWER),
+    (never_connected(), "failed",
      texts.NOT_SENT.format(reason="could not reach www.moltbook.com")),
 ])
 def test_a_failed_or_unanswered_immediate_post_says_so(stub, lyle, approval_off, answer, state,

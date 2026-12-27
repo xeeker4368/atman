@@ -22,6 +22,7 @@ Every string the model sees is in ``program/tools/moltbook_texts.py``.
 from __future__ import annotations
 
 import logging
+import ssl
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
@@ -92,9 +93,10 @@ def _challenge(payload: Any) -> Challenge | None:
 @dataclass(frozen=True)
 class SendResult:
     """``outcome`` is ``sent``, ``submitted_hidden`` (accepted, but held hidden until a
-    verification challenge is answered), ``failed`` or ``unknown`` (a timeout: entered, outcome
-    unknown). ``error`` is the short reason the model is shown; ``explanation`` is every message
-    field of Moltbook's answer, for Lyle. Both come from the response body, never the request."""
+    verification challenge is answered), ``failed`` or ``unknown`` (a timeout, or a connection
+    that broke off: entered, outcome unknown). ``error`` is the short reason the model is shown;
+    ``explanation`` is every message field of Moltbook's answer, for Lyle. Both come from the
+    response body, never the request."""
 
     outcome: str
     post_id: str | None = None
@@ -185,6 +187,25 @@ def _post_id(payload: Any) -> str | None:
     return None
 
 
+#: What a request that may have arrived can end in, beside a timeout: the connection reset or
+#: closed with no answer, or an answer that broke off.
+_BROKEN = (requests.exceptions.ConnectionError, requests.exceptions.ChunkedEncodingError,
+           requests.exceptions.ContentDecodingError)
+BROKE_OFF = "the connection broke before an answer came"
+
+
+def _never_sent(exc: Exception) -> bool:
+    """Whether ``exc`` shows that nothing left this machine: no connection was made (no address,
+    refused, connect timeout) or the certificate was refused. **Anything else may have arrived**,
+    and is told as no answer, never as "not posted"."""
+    under = requests.packages.urllib3.exceptions  # what requests wraps
+    reason = getattr(exc.args[0] if exc.args else None, "reason", None)
+    if isinstance(reason, (under.NewConnectionError, under.ConnectTimeoutError)):
+        return True
+    cause = reason.args[0] if isinstance(reason, under.SSLError) else None
+    return isinstance(cause, ssl.SSLCertVerificationError)
+
+
 def send(title: str, content: str, submolt: str | None) -> SendResult:
     """Send one post. **The only function that reads the key** (an AST test enforces it).
 
@@ -209,8 +230,10 @@ def send(title: str, content: str, submolt: str | None) -> SendResult:
             headers={"Accept": "application/json", "Authorization": f"Bearer {key}"})
     except requests.exceptions.Timeout:
         return SendResult("unknown", error=f"no answer within {wait:g}s")
-    except requests.exceptions.ConnectionError:
-        return SendResult("failed", error=f"could not reach {config.MOLTBOOK_HOST}")
+    except _BROKEN as exc:
+        if _never_sent(exc):
+            return SendResult("failed", error=f"could not reach {config.MOLTBOOK_HOST}")
+        return SendResult("unknown", error=BROKE_OFF)
     except requests.exceptions.InvalidHeader:
         # Raised before anything is sent; its text quotes the header, so it is not kept.
         return SendResult("failed", error=KEY_NOT_A_HEADER)
@@ -284,8 +307,10 @@ def verify(code: str, answer: str) -> VerifyResult:
             headers={"Accept": "application/json", "Authorization": f"Bearer {key}"})
     except requests.exceptions.Timeout:
         return VerifyResult("no_answer", explanation=f"no answer within {wait:g}s")
-    except requests.exceptions.ConnectionError:
-        return VerifyResult("not_sent", explanation=f"could not reach {config.MOLTBOOK_HOST}")
+    except _BROKEN as exc:
+        if _never_sent(exc):
+            return VerifyResult("not_sent", explanation=f"could not reach {config.MOLTBOOK_HOST}")
+        return VerifyResult("no_answer", explanation=BROKE_OFF)
     except requests.exceptions.InvalidHeader:
         # Raised before anything is sent; its text quotes the header, so it is not kept.
         return VerifyResult("not_sent", explanation=KEY_NOT_A_HEADER)
