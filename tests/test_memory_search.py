@@ -276,3 +276,97 @@ def test_a_live_search_returns_real_records(isolated_data_dir):
     direct = retrieval.search("why does my coffee taste sour")
     assert direct.vector.ran and direct.vector.kept > 0
     assert any(chunk.vector_rank is not None for chunk in direct.results)
+
+
+# --- How much of a search the model is sent ---------------------------------------------------
+
+
+def _records(count, chars):
+    from program.memory.retrieval import RetrievalResult, RetrievedChunk
+
+    return RetrievalResult(query="q", results=[
+        RetrievedChunk(chunk_id=f"h{i}", text=f"FACT-{i} " + "x" * (chars - 7),
+                       created_at="2026-12-26T12:00:00+00:00") for i in range(1, count + 1)])
+
+
+def _turn(monkeypatch, tool, value, *, message="What did we say?", **turn):
+    """One turn whose model calls ``tool`` once. Returns the last prompt and the turn."""
+    from program.engine import loop
+    from program.tools.registry import Tool, default_registry
+
+    prompts = []
+    script = [{"role": "assistant", "content": "", "tool_calls": [
+                  {"function": {"name": tool, "arguments": {"query": "x"}}}]},
+              {"role": "assistant", "content": "done"}]
+
+    def fake(messages, **kwargs):
+        prompts.append(messages)
+        return {"message": script.pop(0)}
+
+    monkeypatch.setattr(loop.ollama, "chat", fake)
+    registry = default_registry()
+    if tool == "memory_search":
+        monkeypatch.setattr("program.memory.retrieval.search", lambda *a, **k: value)
+    else:
+        registry = type(registry)([Tool(
+            name=tool, description="TEST-ONLY.", handler=lambda query: value,
+            parameters={"type": "object", "properties": {"query": {"type": "string"}}})])
+    result = loop.run_turn([{"role": "user", "content": message}], registry=registry,
+                           **turn)
+    return prompts[-1], result
+
+
+def _tool_text(prompt_messages):
+    return "".join(m["content"] for m in prompt_messages if m["role"] == "tool")
+
+
+def test_the_model_is_sent_every_record_of_an_ordinary_search(isolated_data_dir, monkeypatch):
+    """At the general limit it was sent about three of the seven."""
+    sent, _ = _turn(monkeypatch, "memory_search", _records(7, 2500))
+    text = _tool_text(sent)
+    assert [i for i in range(1, 8) if f"FACT-{i} " in text] == [1, 2, 3, 4, 5, 6, 7]
+    assert "[truncated:" not in text
+
+
+def test_a_search_past_its_own_limit_is_still_cut_and_says_so(isolated_data_dir, monkeypatch):
+    sent, result = _turn(monkeypatch, "memory_search", _records(7, 4900))
+    text = _tool_text(sent)
+    assert len(text) < memory_search.MAX_RESULT_CHARS + 60
+    assert "more characters]" in text[-40:]
+    assert len(result.trace[0]["value"]) > 7 * 4900, "the trace keeps the whole result"
+
+
+def test_every_other_tool_keeps_the_general_limit(isolated_data_dir, monkeypatch):
+    from program import config
+    from program.tools.registry import default_registry
+
+    assert [t.name for t in default_registry() if t.max_result_chars is not None] == [
+        "memory_search"]
+    limit = config.agent_max_tool_result_chars()
+    sent, _ = _turn(monkeypatch, "scaffold_big", "y" * (limit + 500))
+    assert _tool_text(sent) == "y" * limit + "\n[truncated: 500 more characters]"
+
+
+def test_a_full_search_fits_beside_the_longest_message_and_full_records(
+        isolated_data_dir, monkeypatch):
+    """The search takes the room of the prompt's own records. It is never itself dropped, and
+    the call never goes without its tools or over the window."""
+    from program import config
+
+    longest = "m" * config.chat_max_message_chars()
+    sent, result = _turn(monkeypatch, "memory_search", _records(7, 4900), message=longest,
+                         retrieval=_records(7, 4900), speaker="Lyle",
+                         notes_listing="n" * 1200, earlier_tools="t" * 800,
+                         attached_records=_records(1, config.ingestion_attached_chars()).results)
+    assert {e["window_event"] for e in result.trace if "window_event" in e} == {"records_shrunk"}
+    assert "FACT-1 " in _tool_text(sent)
+    assert not result.overflowed
+
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_a_tool_cannot_declare_no_result_limit(limit):
+    from program.tools.registry import Tool, ToolError
+
+    with pytest.raises(ToolError, match="max_result_chars"):
+        Tool(name="t", description="d", parameters={"type": "object"}, handler=lambda: "",
+             max_result_chars=limit)

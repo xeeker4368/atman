@@ -352,8 +352,16 @@ class Tool:
     #: handler makes the turn unbounded, and the idle-close floor is derived
     #: from a bounded turn.
     timeout_seconds: float | None = None
+    #: The most characters of this tool's result the model is sent, or ``None`` for
+    #: ``agent.max_tool_result_chars``. Never "no limit", as with ``timeout_seconds``.
+    max_result_chars: int | None = None
 
     def __post_init__(self) -> None:
+        if self.max_result_chars is not None and self.max_result_chars < 1:
+            raise ToolError(
+                f"tool {self.name!r} has max_result_chars={self.max_result_chars!r}. It must be "
+                f"at least 1, or None to take agent.max_tool_result_chars."
+            )
         if self.empty_result is not None and not (
                 isinstance(self.empty_result, str) and self.empty_result.strip()):
             # An empty sentence would match EVERY result by prefix and exclude every message.
@@ -418,6 +426,12 @@ class Tool:
         if self.timeout_seconds is not None:
             return float(self.timeout_seconds)
         return config.tool_default_timeout_seconds()
+
+    def resolved_max_result_chars(self) -> int:
+        """This tool's result limit, falling back to the configured default."""
+        if self.max_result_chars is not None:
+            return self.max_result_chars
+        return config.agent_max_tool_result_chars()
 
     def to_ollama_schema(self) -> dict[str, Any]:
         """This tool in the shape ``ollama.chat(tools=...)`` accepts."""

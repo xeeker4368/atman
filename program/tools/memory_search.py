@@ -76,6 +76,16 @@ NO_MATCHES = (
     "said before about this."
 )
 
+#: The most characters of a search the model is sent. ``agent.max_tool_result_chars`` (4,000)
+#: showed about 3 of the 7 records.
+#:
+#: MEASURED 2026-12-26 on the retrieval eval, 20 answered questions, answer visible to the model:
+#: 13 at 4,000, 17 at 8,000, 18 at 12,000, 19 at 16,000 and 20 at 20,000. Whole results are
+#: 13,201 characters on average and 18,604 at most, so nothing was cut at 20,000.
+#: It fits because the turn already makes room: a tool round pushes out the prompt's own
+#: retrieved records first (B21), and those may take 37,000.
+MAX_RESULT_CHARS = 20_000
+
 
 def _degradation_note(result: RetrievalResult) -> str:
     """A line naming any leg that did not run, or ``""`` when both did."""
@@ -174,4 +184,5 @@ MEMORY_SEARCH = Tool(
     # under agent.tool_budget_seconds (120) so it is actually reachable rather
     # than clipped to something smaller on every call.
     timeout_seconds=45.0,
+    max_result_chars=MAX_RESULT_CHARS,
 )

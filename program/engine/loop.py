@@ -548,7 +548,10 @@ def run_turn(
                     {
                         "role": "tool",
                         "tool_name": result.tool_name,
-                        "content": render_tool_result(result),
+                        "content": render_tool_result(
+                            result,
+                            registry.get(result.tool_name).resolved_max_result_chars()
+                            if registry.has(result.tool_name) else None),
                     }
                 )
 

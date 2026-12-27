@@ -285,6 +285,9 @@ tool_budget_seconds = 120.0
 # history window is re-planned every iteration, so tool results are priced
 # against the same budget as everything else; this cap stops a single large
 # result from evicting the whole conversation to make room for itself.
+#
+# A tool may declare its own (Tool.max_result_chars). memory_search does, at 20,000: a
+# search returns top_k whole records, and this value showed about 3 of them.
 max_tool_result_chars = 4000
 
 [tools]
