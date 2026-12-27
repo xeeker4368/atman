@@ -513,3 +513,41 @@ def test_check_and_fact_list_need_no_model_and_write_nothing(command):
     assert command("--fact-list").returncode == 0
     shutil.copyfile(command.folder / "corpus.toml", command.folder / "cases.toml")
     assert sorted(command.tmp.rglob("*")) == before
+
+
+# --- questions asked in the middle of a conversation (review finding 19) ----------------------
+
+FROZEN_CURRENT = "f0ba4a4bd35a2e7435646802388bcfa887a907159df6cf73ccf65e6f2c5d3aaa"
+
+
+def test_the_questions_asked_in_a_conversation_have_not_moved(shipped):
+    talks, cases = ev.load_current(shipped)
+    assert ev.current_fingerprint(shipped, talks, cases) == FROZEN_CURRENT
+    assert [c.id for c in cases] == [f"RC{n}" for n in range(1, 8)]
+    # The answer is somewhere else, or the question would not measure anything.
+    assert not {t.key for t in talks} & {e.conversation for c in cases
+                                         for e in shipped.facts[c.fact].evidence}
+
+
+def test_an_open_conversation_that_holds_the_answer_is_refused(shipped, tmp_path):
+    text = (ev.EVAL_DIR / "current.toml").read_text(encoding="utf-8")
+    quote = shipped.facts["F03"].evidence[0].quotes[0]
+    (tmp_path / "current.toml").write_text(
+        text.replace('text = """\nU: ', f'text = """\nU: {quote}\nA: Yes.\nU: ', 1),
+        encoding="utf-8")
+    with pytest.raises(ev.Refused, match="holds the answer"):
+        ev.load_current(shipped, tmp_path)
+
+
+def test_a_question_is_asked_with_its_conversation_partly_chunked(
+        shipped, tmp_path, stub_embedder):
+    db.init_databases()
+    chunks = ev.write_corpus(shipped)
+    talks, cases = ev.load_current(shipped)
+    here = ev.add_current(talks)
+    for talk in talks:
+        assert len(db.get_conversation_chunks(here[talk.key])) >= 2, "too short to measure"
+        assert db.get_conversation(here[talk.key])["ended_at"] is None
+    measured = ev.measure_current(shipped, chunks, here, cases)["cases"]
+    assert set(measured) == {c.id for c in cases}
+    assert all(0 <= r["own"] <= r["returned"] for r in measured.values())

@@ -1,0 +1,163 @@
+# Questions asked in the middle of a long conversation (review finding 19).
+#
+# The other questions (cases.toml) are asked with no conversation around them, so they cannot show a
+# search spending its places on the conversation already in front of the model. Each [[current]] here is
+# an open conversation that wanders over several subjects, written into the store after the corpus. Each [[case]] is asked in one, about a
+# fact (facts.toml) that is in another.
+#
+# Everything is invented. Written by CC on 2026-12-27, before any run, knowing what was going to be
+# changed. A question is not edited because retrieval missed its answer (AGENTS.md B1).
+
+[[current]]
+key = "now-tamsin"
+speaker = "Tamsin"
+text = """
+U: I've cycled to work every day this week and I would like somebody to be impressed.
+A: Every day in December is worth being impressed by. How were the mornings?
+U: Dark. I pass the same man with the same dog at the same lamp post. We have started nodding. I think by spring we might speak.
+A: Nodding is most of the way there. What are you riding in the dark with?
+U: The work bicycle, with the little lights that clip on. The front one points at the sky unless I hold it down with my thumb, which is not a system.
+A: No. A light that needs a thumb is asking to be replaced.
+U: I know. And the mudguard rattles. It has rattled since the bridge, where there is a kerb I always forget about.
+A: A rattle that started at a kerb is usually one loose bolt. Have you looked underneath?
+U: I looked at it. I did not look underneath it, because my hands were cold and I was late, and it is amazing how those two things always arrive together.
+A: They do keep each other company. Is the bicycle otherwise running well?
+U: The chain is quiet, the wheels go round, and the brakes stop me about where I meant to stop. The saddle has a split in it that lets the rain in, so I sit on a carrier bag.
+A: The carrier bag is a system, at least. A new saddle cover is a small thing to buy.
+U: Everything about a bicycle is a small thing to buy. That is how they get you. A small thing in October, a small thing in November.
+A: And by Christmas you have bought the bicycle again.
+U: Exactly. I'm trying to decide whether to have the whole thing looked at properly, before the bad weather, or just carry on nodding at the man with the dog.
+A: You could do both. What would you want them to look at first?
+U: The gears, I suppose. Third is fine, fifth is fine, fourth is more of a suggestion. It slips on the hill, which is the only place I want it.
+A: Slipping in one gear on a hill is worth having looked at before the ice comes.
+U: That's what I thought on the hill. Then at the top I stopped thinking it. I do most of my best bicycle maintenance halfway up.
+A: Then the note to yourself has to be written on the hill. Shall we settle it now, while you are at a table?
+U: I have the seed catalogue open and a cup of coffee, and it is raining sideways. This is the best day of the gardening year.
+A: Nothing has gone wrong yet, and everything is still a photograph. What is on the list?
+U: Broad beans, because they will put up with me. Leeks. A courgette, one, because I learned about courgettes.
+A: One courgette plant is a decision made by experience. How is the plot looking?
+U: Tidy at the front, for people walking past, and a disgrace behind the water butt. I covered the far beds with cardboard and the wind has moved the cardboard to somebody else's far beds.
+A: That is one way to garden together. Did anything stay in over the winter?
+U: The leeks from last year, the thin ones. And kale that something has been eating in very neat bites, as if it had been brought up properly.
+A: Neat bites are often pigeons. A net would tell you, by stopping it.
+U: I have a net. It is in the shed at the plot, under the thing I use to get into the shed.
+A: Then the first job of the year is the shed. What did last year teach you, apart from courgettes?
+U: That carrots do not like me. They came up with two legs and in one case a sort of hat. The parsnips did nothing at all, in protest.
+A: Forked carrots usually met something hard on the way down.
+U: They met everything on the way down. I thought I might try them in a big pot by the back door this time, where I can be in charge of what is in it.
+A: A deep pot with a light mix is a good way round it. Would you still use the plot for potatoes?
+U: Yes, potatoes do not seem to mind. They come up looking as if they have been in a fight and taste perfectly nice.
+A: Then potatoes and beans there, and the fussy things at home.
+U: That is almost a plan. I'd like to dig in something this winter as well. There is a stable that gives it away, if you bring your own bags and do not mind the walk back.
+A: Something dug in now has the whole winter to work. How many bags could you manage?
+U: Two and my dignity, or three without. I should write down what goes where before I order anything.
+A: Shall we do it bed by bed, starting at the front, where people look?
+U: I'm trying to work out where my Saturdays go. I put one down somewhere in October and I have not seen it since.
+A: Saturdays do wander off. What have you been doing with them?
+U: Shopping, washing, being asked if I am busy and saying no before I have thought about it. Last week I helped somebody move a wardrobe. I do not know how it happened. I went out for milk.
+A: Going out for milk is how wardrobes get you. Would you like to keep some of the days on purpose?
+U: Yes. I want to write down what I already do in a month, all the regular things, and see what is left over. I suspect it is a Tuesday.
+A: That is a good way to find it. What is regular?
+U: Choir, and the evening class with the clay, though that is not a Saturday, it just feels like one because I come home covered in it. My sister, every other Sunday, on the telephone, for an hour, whether or not anything has happened.
+A: An hour with nothing to report is a good telephone call. What else?
+U: The old things. I do like the old things. I stand by a glass case and tell people what is in it, and children ask me if I was alive then.
+A: What do you tell them?
+U: I say yes. It saves time. One of them asked if I had met a dinosaur, and I said only socially.
+A: They will remember that longer than the label. Do you get to choose which case you stand by?
+U: You get given one. I've had coins twice, and shoes. I was very good at shoes. There was one with the shape of somebody's toe still in it, and nobody could walk past it after I had pointed.
+A: That is what the standing there is for. Does it take the whole day?
+U: Most of it, with the bus. And then I'm no use to anybody in the evening. I sit down in my coat.
+A: Then in the plan it should count as a whole day, coat included. How is the clay going?
+U: I have made four bowls that want to be plates. I'm told the wall is the thing. I'm told it often. I've got quite fond of being told.
+A: Four bowls are four more than most people have. Will you go on with it after Christmas?
+U: I think so. There is a glaze I want to try, and I would miss the biscuits. Everybody brings biscuits and nobody mentions it.
+A: Then we have choir, the clay, your sister and the old things. Shall we put them on a calendar and see which Saturdays are left?
+"""
+
+[[current]]
+key = "now-imre"
+speaker = "Imre"
+text = """
+U: I went out and put my ear to the hive this morning. You can hear them, if the road is quiet. It is like a fridge in another room.
+A: That is a good sound to hear in December. They are keeping each other warm.
+U: I know that is what they are doing, but I still felt I was listening at a bedroom door.
+A: You had good reason. How does the hive look from outside?
+U: Dry. I put a brick on the lid in November and it has stayed where I put it. The entrance has the mouse guard on, and one very cross dead wasp.
+A: The brick and the guard are the two that matter. Did you see any bees out?
+U: Two, on the warm day. They flew about for a minute as though they had left something on the bus, and went back in.
+A: A short flight on a warm day is healthy. They hold everything until they can get out.
+U: Tamsin read me that bit from the book at breakfast. I could have done without it at breakfast.
+A: Some chapters are better in the afternoon. Are you feeding them this winter?
+U: There's a block of fondant above the frames. I lifted a corner and they had made a hole in it the shape of a hand. I put it back before anybody noticed me.
+A: Then they are finding it. Leaving the lid on is the rest of the work now.
+U: It is very hard to look after something by leaving it alone. I keep standing at the kitchen window looking responsible.
+A: That may be most of beekeeping in winter. What are you planning for the spring?
+U: A second hive, if I can say it quietly enough that it does not become a discussion. There is room beside the plum, or down by the fence where the sun gets to first.
+A: Morning sun is usually the better argument. Is there a reason for the plum?
+U: Only that I can see it from the kitchen, and I have got used to the window. I've been painting the new boxes in the shed. They are all different greens, because that is what was in the shed.
+A: Bees are said to know their own door by its colour, so the greens may be a kindness.
+U: That is what I shall tell people. It was planned. I read about it.
+A: You have now, at any rate. Shall we work out which spot before the ground is too hard to level?
+U: I've decided to have proper evenings. Not just the bit after the washing up where I sit down and it is suddenly tomorrow.
+A: That is a good thing to decide in winter. What does a proper evening have in it?
+U: A lamp instead of the big light. The big light makes me feel I am about to be asked questions. And no telephone after nine, it lives in the hall now, on its own chair.
+A: Its own chair is generous. How has the first week gone?
+U: Monday I read eleven pages. Tuesday I read the same eleven, because I had not been paying attention on Monday. Wednesday there was a programme about bridges.
+A: Reading the same pages twice is still an evening with a book. And the programme?
+U: Very good. A man cried about a bridge. Then I stayed up for the next one, about dams, which was a mistake, because nobody cried and I was tired all Thursday.
+A: So the bridge was worth it and the dam was not. When do you like to go up?
+U: Half past ten, in theory. I've bought a clock with hands so that I do not have to look at the telephone to know. It ticks. I had forgotten that they did that.
+A: Some people find the tick company. Is it company?
+U: Until about eleven it is. After that it is somebody drumming their fingers. I moved it to the bathroom, and now the bathroom sounds impatient.
+A: The bathroom may be the right place for impatience. Is the room itself all right for sleeping in?
+U: It's cold, which I like, and dark, except for the light from next door's new security lamp, which comes on when their cat thinks about anything.
+A: A heavier curtain would settle the cat's opinions. Have you tried one?
+U: Tamsin has found one in the loft. It has ducks on it. I said that in the dark I would not see the ducks, and she said that was the spirit.
+A: She is right about the ducks. What would you like the last hour of the day to be?
+U: Quiet, with something warm in a cup, and a few pages of something with no telephone in it. That does not seem much to ask, does it?
+A: It is not much, and it is worth protecting. The cup and the pages are easy to keep.
+U: The cup is the bit I like best. I've got the good mug out for it, the one with the chip that fits my thumb.
+A: Then the mug is settled. Shall we choose what goes in it, and what you will read first?
+"""
+
+[[case]]
+id = "RC1"
+current = "now-tamsin"
+fact = "F20"
+query = "Before I book it in anywhere: what did I pay the last time I had the work bike mended?"
+
+[[case]]
+id = "RC2"
+current = "now-imre"
+fact = "F04"
+query = "How much honey did we get out of them the first time?"
+
+[[case]]
+id = "RC3"
+current = "now-imre"
+fact = "F29"
+query = "If I put the hive by the plum and change my mind, what was that old rule about how far you are allowed to move one?"
+
+[[case]]
+id = "RC4"
+current = "now-tamsin"
+fact = "F03"
+query = "What is the ground actually like up there? Somebody told me, when I first got the plot."
+
+[[case]]
+id = "RC5"
+current = "now-imre"
+fact = "F09"
+query = "What was it I used to drink at night that turned out to be keeping me awake?"
+
+[[case]]
+id = "RC6"
+current = "now-tamsin"
+fact = "F06"
+query = "How often did I say I would do the museum?"
+
+[[case]]
+id = "RC7"
+current = "now-tamsin"
+fact = "F15"
+query = "And what is my pottery teacher called? I should put her on the Christmas card list."

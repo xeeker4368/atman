@@ -3,6 +3,7 @@
 
     venv/bin/python -m scripts.retrieval_eval --out FOLDER [--compare BASELINE.json]
                                                  [--top-k N] [--best-per-leg N]
+    venv/bin/python -m scripts.retrieval_eval --out FOLDER --current
     venv/bin/python -m scripts.retrieval_eval --check
     venv/bin/python -m scripts.retrieval_eval --fact-list
 
@@ -28,6 +29,10 @@ order. ``retrieval.select()``, the function ``search()`` uses, then gives the li
 must reproduce the ordinary one. A record that is not returned at a size is placed after those that
 are, so "rank 5 or better" always means "returned at 5".
 
+**``--current``** asks another set instead (``current.toml``, its own fingerprint): questions put in
+the middle of a long conversation, about a fact in another one. It reports the answer's rank and
+how many of the returned records are that same conversation (review finding 19). No baseline.
+
 **Exit status:** 0 ran; 1 a REGRESSION (a case inside ``top_k`` in the baseline and not now);
 2 refused, or not a usable measurement. A run where one search leg did not run is refused, because
 retrieval quietly carries on with the other and that would read as poor ranking.
@@ -47,7 +52,7 @@ import sys
 import tomllib
 import traceback
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from scripts._scratch import PROJECT_ROOT, scratch_env
@@ -262,6 +267,46 @@ def fingerprint(loaded: EvalSet) -> str:
     ])
 
 
+@dataclass(frozen=True)
+class CurrentCase:
+    id: str
+    current: str
+    query: str
+    fact: str
+
+
+def load_current(loaded: EvalSet, folder: Path | None = None
+                 ) -> tuple[tuple[Conversation, ...], tuple[CurrentCase, ...]]:
+    """The open conversations and the questions asked in them (``current.toml``)."""
+    raw = tomllib.loads(((folder or EVAL_DIR) / "current.toml").read_text(encoding="utf-8"))
+    talks = []
+    for entry in raw["current"]:
+        _fields(entry, {"key", "speaker", "text"}, set(), f"current {entry.get('key')}")
+        talks.append(Conversation(entry["key"], entry["speaker"], "", _turns(
+            entry["key"], entry["text"]), close=False))
+    _unique([t.key for t in talks] + [c.key for c in loaded.conversations], "conversation key")
+    said = {t.key: "\n".join(text for _, text in t.turns) for t in talks}
+    cases = []
+    for entry in raw["case"]:
+        what = f"case {entry.get('id')}"
+        _fields(entry, {"id", "current", "query", "fact"}, set(), what)
+        case = CurrentCase(**entry)
+        if case.current not in said or case.fact not in loaded.facts:
+            raise Refused(f"{what}: unknown conversation or fact")
+        for evidence in loaded.facts[case.fact].evidence:
+            if any(quote in text for quote in evidence.quotes for text in said.values()):
+                raise Refused(f"{what}: an open conversation holds the answer")
+        cases.append(case)
+    _unique([c.id for c in cases], "case id")
+    return tuple(talks), tuple(cases)
+
+
+def current_fingerprint(loaded: EvalSet, talks, cases) -> str:
+    return sha([fingerprint(replace(loaded, cases=())),
+                [[t.key, t.speaker, [list(x) for x in t.turns]] for t in talks],
+                [[c.id, c.current, c.query, c.fact] for c in cases]])
+
+
 def fact_list(loaded: EvalSet) -> str:
     """What the question writer sees: gists only, never a quotation or a conversation's key."""
     lines = []
@@ -413,6 +458,40 @@ def measure(loaded: EvalSet, chunks: dict[str, list]) -> dict:
     }
 
 
+def add_current(talks: tuple[Conversation, ...]) -> dict[str, str]:
+    """The open conversations, chunked as production chunks one still going. Ids by key."""
+    from program.memory import chunking, db
+
+    written = {}
+    for talk in talks:
+        user = db.get_user_by_name(talk.speaker)["id"]
+        written[talk.key] = db.start_conversation(user)
+        for role, text in talk.turns:
+            db.save_message(written[talk.key], user, role, text)
+        chunking.checkpoint_conversation(written[talk.key])
+    return written
+
+
+def measure_current(loaded: EvalSet, chunks: dict[str, list], conversations: dict[str, str],
+                    cases: tuple[CurrentCase, ...]) -> dict:
+    from program import config
+    from program.engine import prompt
+
+    records = {}
+    for case in cases:
+        here = conversations[case.current]
+        found = _search(case.query)
+        needed = accepted_chunks(loaded.facts[case.fact], chunks)
+        ranks = [next((n for n, i in enumerate(found.chunk_ids, start=1) if i in ids), None)
+                 for ids in needed]
+        records[case.id] = {
+            "rank": None if None in ranks else max(ranks),
+            "returned": len(found.results),
+            "own": sum(r.conversation_id == here for r in found.results),
+            "chars": len(prompt.render_records(found).text)}
+    return {"top_k": config.retrieval_top_k(), "cases": records}
+
+
 def _rendered_chars(query: str, size: int, prompt) -> int:
     """The records block at this ``top_k``, set as the server's environment would set it, since
     the block's own size limit is derived from the setting."""
@@ -541,6 +620,33 @@ def run(out: Path, loaded: EvalSet) -> dict:
             "unstable_cases": differ, **builds[0]}
 
 
+def run_current(out: Path, loaded: EvalSet) -> dict:
+    talks, cases = load_current(loaded)
+    stores, builds = out / "stores", []
+    for n in (1, 2):
+        chunks = build_store(loaded, stores / f"build-{n}", stores)
+        builds.append(measure_current(loaded, chunks, add_current(talks), cases))
+        print(f"build {n} measured", flush=True)
+    first, second = (b["cases"] for b in builds)
+    differ = [i for i in first if first[i]["rank"] != second[i]["rank"]]
+    return {"fingerprint": current_fingerprint(loaded, talks, cases), "settings": settings(),
+            "unstable_cases": differ, **builds[0]}
+
+
+def render_current(result: dict) -> str:
+    cases = result["cases"]
+    lines = [f"{len(cases)} questions asked in the middle of a conversation, top_k "
+             f"{result['top_k']}.", "", "case   answer's rank   records from this conversation"]
+    lines += [f"{i:<7}{_rank(r['rank']):<16}{r['own']} of {r['returned']}"
+              for i, r in cases.items()]
+    found = sum(r["rank"] is not None for r in cases.values())
+    lines += ["", f"Answer returned: {found} of {len(cases)}. From this conversation: "
+                  f"{sum(r['own'] for r in cases.values())} of "
+                  f"{sum(r['returned'] for r in cases.values())} records. Mean characters: "
+                  f"{sum(r['chars'] for r in cases.values()) // len(cases):,}."]
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, help="a new folder outside the repository")
@@ -548,6 +654,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="a results.json or the frozen baseline.json to compare with")
     parser.add_argument("--top-k", type=int, help="try this in place of the checked-in default")
     parser.add_argument("--best-per-leg", type=int, help="likewise")
+    parser.add_argument("--current", action="store_true",
+                        help="ask the questions of current.toml instead")
     parser.add_argument("--check", action="store_true",
                         help="validate the questions, show the words each shares with its "
                              "evidence and the conversation around it, and stop")
@@ -580,6 +688,8 @@ def _main(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         return 0
     if args.out is None:
         parser.error("--out is required")
+    if args.current and args.compare:
+        parser.error("--current has no baseline to compare with")
     out = args.out.expanduser().resolve()
     if out.is_relative_to(PROJECT_ROOT.resolve()):
         parser.error("--out must be outside the repository")
@@ -592,6 +702,14 @@ def _main(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     isolate(out, {name: value for name, value in (
         ("ANAM_RETRIEVAL_TOP_K", args.top_k), ("ANAM_RETRIEVAL_BEST_PER_LEG", args.best_per_leg),
     ) if value is not None})
+    if args.current:
+        result = run_current(out, loaded)
+        (out / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(render_current(result))
+        if result["unstable_cases"]:
+            raise Refused(f"two builds ranked these differently: "
+                          f"{', '.join(result['unstable_cases'])}")
+        return 0
     result = run(out, loaded)
     (out / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(render(result))
