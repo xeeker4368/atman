@@ -118,6 +118,7 @@ from program.engine import (
     prompt,
     turn_locks,
 )
+from program.engine import history as history_window
 from program.engine import situation as situation_block
 
 # Re-exported deliberately: a caller catches one name from this module beside the
@@ -129,7 +130,7 @@ from program.integrity import corrections, gate  # noqa: F401
 from program.memory import db, retrieval, retrieval_capture
 from program.memory.retrieval import RetrievalResult, RetrievedChunk
 from program.settings.permissions import Actor
-from program.tools.registry import ToolRegistry
+from program.tools.registry import ToolRegistry, default_registry
 
 logger = logging.getLogger(__name__)
 
@@ -399,7 +400,49 @@ def _link_attachments(message_id: str, attachments: Sequence) -> None:
             [(message_id, row["id"]) for row in attachments])
 
 
-def _retrieve(query: str) -> RetrievalResult | None:
+def _history_room() -> int:
+    """Tokens history surely has, with every other part of the prompt at its largest."""
+    schemas = json.dumps(default_registry().ollama_schema())
+    return history_window.plan_budget(
+        system_prompt_chars=(prompt.SOUL_MAX_CHARS + prompt.OPERATIONAL_MAX_CHARS
+                             + config.notes_listing_max_chars() + earlier_tools.LIST_MAX_CHARS
+                             + _SMALL_PARTS_CHARS),
+        retrieved_chars=prompt.retrieved_records_max_chars() + _CORRECTION_LINES_CHARS,
+        tool_schema_chars=len(schemas),
+        attached_chars=config.ingestion_attached_chars(),
+    ).history_tokens
+
+
+#: The situation block, the speaker line and the uploaded line together (config/defaults.toml,
+#: ``[chat] max_message_chars``' derivation), and the correction lines' bound from the same place.
+_SMALL_PARTS_CHARS = 1300
+_CORRECTION_LINES_CHARS = 6000
+
+
+def still_sent_chunks(conversation_id: str) -> frozenset[str]:
+    """This conversation's chunks whose every message is still sent as history (review finding 19).
+
+    As records they would repeat what is already in the prompt, and from about the ninth reply on
+    they took more than half the places. Counted from the newest message back, in the room
+    history has when everything else is at its largest, so a chunk is left out only when its text
+    is there anyway. In a conversation longer than that, the older chunks are offered as before.
+
+    A tool result can still push the oldest messages out later in the same turn; they come back
+    as records on the next one, and ``memory_search`` leaves nothing out.
+    """
+    chunks = db.get_conversation_chunks(conversation_id)
+    if not chunks:
+        return frozenset()
+    room, sent = _history_room(), set()
+    for message in reversed(db.get_conversation_messages(conversation_id)):
+        room -= history_window.estimate_message_tokens(message)
+        if room < 0:
+            break
+        sent.add(message["id"])
+    return frozenset(c["id"] for c in chunks if c["first_message_id"] in sent)
+
+
+def _retrieve(query: str, conversation_id: str) -> RetrievalResult | None:
     """Hybrid retrieval for this turn, or ``None`` if it could not run.
 
     **Degrades rather than aborts**, on the criterion recorded in ``prompt.py``:
@@ -410,7 +453,13 @@ def _retrieve(query: str) -> RetrievalResult | None:
     history.
     """
     try:
-        return retrieval.search(query)
+        repeats = still_sent_chunks(conversation_id)
+    except Exception as exc:  # noqa: BLE001 - repeated records cost less than none
+        logger.warning("could not tell which records this conversation repeats, so none were "
+                       "left out: %s", exc)
+        repeats = frozenset()
+    try:
+        return retrieval.search(query, leave_out=repeats) if repeats else retrieval.search(query)
     except Exception as exc:  # noqa: BLE001 - degraded deliberately, see docstring
         logger.warning("retrieval failed for this turn, continuing without: %s", exc)
         return None
@@ -734,7 +783,7 @@ def _answer(
     # worst case. Other conversations never wait here.
     correction_jobs.wait_for(conversation_id)
     with call_timing.step("query_embedding"):
-        retrieved = _retrieve(content)
+        retrieved = _retrieve(content, conversation_id)
     history = db.get_conversation_messages(conversation_id)
     with call_timing.step("main"), _keeping_partial_trace(
             actor, conversation_id, user_message_id):

@@ -475,12 +475,12 @@ def add_current(talks: tuple[Conversation, ...]) -> dict[str, str]:
 def measure_current(loaded: EvalSet, chunks: dict[str, list], conversations: dict[str, str],
                     cases: tuple[CurrentCase, ...]) -> dict:
     from program import config
-    from program.engine import prompt
+    from program.engine import prompt, turn
 
     records = {}
     for case in cases:
         here = conversations[case.current]
-        found = _search(case.query)
+        found = _search(case.query, leave_out=turn.still_sent_chunks(here))  # as a turn does
         needed = accepted_chunks(loaded.facts[case.fact], chunks)
         ranks = [next((n for n, i in enumerate(found.chunk_ids, start=1) if i in ids), None)
                  for ids in needed]

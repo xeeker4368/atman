@@ -85,7 +85,7 @@ import logging
 import re
 import sqlite3
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Sequence
+from typing import Any, Collection, Iterable, Sequence
 
 from program import config
 from program.engine import ollama
@@ -601,12 +601,17 @@ def search(
     since: str | None = None,
     until: str | None = None,
     expand_siblings: bool | None = None,
+    leave_out: Collection[str] = (),
 ) -> RetrievalResult:
     """Hybrid search over the chunk store.
 
     ``since``/``until`` are ISO-8601 bounds resolved as a **pre-filter** on both
     legs (D5), so the results are the best matches *inside* the window rather
     than whichever of the best matches overall happen to fall in it.
+
+    ``leave_out`` is chunk ids that take no place: a turn passes those of its own
+    conversation while all of it is still sent as history (review finding 19). Each leg is
+    asked for that many more, so the rest rank as if these were not stored.
     """
     k = config.retrieval_rrf_k()
     per_leg = config.retrieval_candidates_per_leg()
@@ -625,8 +630,11 @@ def search(
     result.time_filter_applied = allowed is not None
     result.allowed_ids = None if allowed is None else len(allowed)
 
-    lexical = _lexical_leg(query, per_leg, allowed, result.lexical)
-    vector = _vector_leg(query, per_leg, allowed, result.vector)
+    asked = per_leg + len(leave_out)
+    lexical, vector = (
+        [(cid, score) for cid, score in found if cid not in leave_out][:per_leg]
+        for found in (_lexical_leg(query, asked, allowed, result.lexical),
+                      _vector_leg(query, asked, allowed, result.vector)))
 
     lexical = _apply_floor(
         lexical, config.retrieval_lexical_score_floor(), "below", result.lexical
