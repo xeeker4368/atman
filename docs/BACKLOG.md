@@ -449,8 +449,10 @@ person ("Maren said it is on Monday nights"). 27 of the 30 answered one question
 30 came where two records said the same thing in the same words, value apart. Nothing was changed.
 *Third set (2026-12-25, same terms):* 20 of 20 book club answers opened with the label, each the older record's own
 first line copied with the label on it; 0 of 60 on the other three questions.
-*2026-12-27:* one sentence at the end of the paragraph that introduces the records took that question from 20 of 20 to 0 of 20 in a
-replay. Lyle approved its wording and building it on a branch; merging it waits for a yes. It does not touch the third-person replies.
+*2026-12-27:* Lyle approved the wording of one sentence at the end of the paragraph that introduces the records, and building it on a
+branch; merging it waits for a yes. **It does not reliably stop the labels.** The replay it was approved on (20 of 20 to 0 of 20) was one prompt
+sent 20 times. Of six different book club prompts it stopped the label on two and made little or no difference on four; on 27 December's
+own prompts, sent both ways, 38 of 50 opened with the label without it and 30 of 50 with it (descriptive, one reader).
 
 **`creative_write` is not understood as a real, visible save** (filed 2026-10-14, run 4 review). In C7 it
 said it would save the poem, never called the tool, and told Lyle he could not see it as a separate file,

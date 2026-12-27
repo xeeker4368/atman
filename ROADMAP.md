@@ -231,6 +231,7 @@ findings that are still open are in the table at the end; they have no place eit
   of 280 and 20 of 80 in two probes, nearly all on one question (`docs/BACKLOG.md`, "The speaker is not
   linked to the same person named in its records"; descriptive, one reader). **Lyle approved one sentence for the
   paragraph that introduces the records (2026-12-27)** and building it on a branch; merging it waits for a yes.
+  Measured there, it does not reliably stop them (`docs/BACKLOG.md`).
 - [ ] **(unverified)** The entity's temporal slip in C11: no record of it was found in the repo
   (searched `docs/BACKLOG.md`, `NOW.md` and the December changelogs); it is from the planning
   brief.
