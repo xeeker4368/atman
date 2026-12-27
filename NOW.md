@@ -234,9 +234,6 @@ final evals and an independent review by a fresh CC session that did not write i
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
 - **The correction candidate pool**: which twelve statements are offered is decided and merged (#67, by search
   rank, `d60b99d`). The entity's own pool is unmeasured (`docs/BACKLOG.md`).
-- **Replies that open with the speaker's label** (`docs/BACKLOG.md`): one sentence for the paragraph that introduces the records is built on
-  `cc/records-label` and not merged, because testing across more prompts did not show a reliable effect. Whether to accept the label
-  openings as a known limitation is Lyle's decision and is still open.
 - **The header piece**, including the stale "word for word" comment at `program/tools/note_texts.py:50`.
 - **Phase 5's research pieces**: bounded research execution (option A: pieces 1 to 6 of
   `docs/RESEARCH_DESIGN.md` R9 before go-live; pieces 1 to 6 and the page-limit fix merged), the self-flag tool,
@@ -244,8 +241,12 @@ final evals and an independent review by a fresh CC session that did not write i
   branches go ahead while `cc/fix-memory-notice` stays parked and unmerged (Lyle, 2026-12-21; the design's
   status lines).
 
-**Accepted as known limitations** (Lyle, 2026-12-27, decision #68; `ROADMAP.md`): it can say it did something it did not do, and a message
-with no hint of its subject can mark the wrong statement as corrected. No gate code and no new wording is to be built for either.
+**The stated priority** (Lyle, 2026-12-27, decision #69): "we aren't going to get this perfect. The main thing is that if it can be corrected
+over time thru chats."
+
+**Accepted as known limitations** (Lyle, 2026-12-27, decisions #68 and #69; `ROADMAP.md`): it can say it did something it did not do; a message
+with no hint of its subject can mark the wrong statement as corrected; and a reply can open with the speaker's own label. No gate code and no
+new wording is to be built for them. The sentence written against the label stays unmerged on `cc/records-label`.
 
 Not placed in this order: 3.4b's re-check of run 1's reply `7cf73d40` (F57), not done in batch 1.
 
@@ -321,6 +322,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 66. Retrieval: each search leg's best hits keep a place, then `top_k` goes to 7
 67. The correction step's twelve statements are chosen by search rank, this conversation first (merged, `d60b99d`)
 68. The chat page will show which tools ran; false action claims and vague-message wrong marks are accepted known limitations; finding 21 is closed
+69. Replies that open with the speaker's label are an accepted known limitation; the priority is that things can be corrected over time through chat
 
 ## Go-live checklist
 

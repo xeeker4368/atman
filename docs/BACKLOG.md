@@ -450,8 +450,8 @@ person ("Maren said it is on Monday nights"). 27 of the 30 answered one question
 *Third set (2026-12-25, same terms):* 20 of 20 book club answers opened with the label, each the older record's own
 first line copied with the label on it; 0 of 60 on the other three questions.
 *2026-12-27:* Lyle approved the wording of one sentence at the end of the paragraph that introduces the records, and building it on a
-branch. It is built on `cc/records-label` and **not merged, because testing across more prompts did not show a reliable effect**. Whether to
-accept the label openings as a known limitation is Lyle's decision and is still open. The replay it was approved on (20 of 20 to 0 of 20) was one prompt
+branch. It is built on `cc/records-label` and **not merged, because testing across more prompts did not show a reliable effect**. **Lyle accepted the label
+openings as a known limitation** (2026-12-27, decision #69), and the branch is kept. The replay it was approved on (20 of 20 to 0 of 20) was one prompt
 sent 20 times. Of six different book club prompts it stopped the label on two and made little or no difference on four; on 27 December's
 own prompts, sent both ways, 38 of 50 opened with the label without it and 30 of 50 with it (descriptive, one reader).
 

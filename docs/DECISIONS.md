@@ -860,3 +860,13 @@ it rather than deciding silently.
       measurement. No wording tried was good enough. The old statement is never hidden.
     - **Review finding 21** (dead or stale code) is closed as it is: nothing left is clearly safe to remove.
     - Not Lyle's: the counts, and what was read as "plainly false", are one reader's (CC), descriptive.
+69. **Replies that open with the speaker's label are accepted as a known limitation; the priority is that things can be corrected
+    over time through chat** (decided by Lyle 2026-12-27).
+    - **The stated priority, in his words:** "we aren't going to get this perfect. The main thing is that if it can be corrected over
+      time thru chats."
+    - **Accepted:** now and then a reply can open with the speaker's own label ("Maren: Monday nights…"). It was seen in tests built on
+      one-line records that answer the question word for word, and in none of the 756 replies of the nine scripted runs.
+    - **The sentence written to stop it stays unmerged.** It is kept on `cc/records-label` (`96a8b87`); testing across more prompts did
+      not show a reliable effect.
+    - Not Lyle's: the counts are one reader's (CC), descriptive. Whether correcting something in chat does stick is being measured
+      separately, and this entry does not claim that it does.

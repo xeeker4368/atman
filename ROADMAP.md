@@ -32,7 +32,7 @@ Counted 2026-12-27, on main `b994038`.
 | Done (checked, each cited) | 47 |
 | Open before go-live | 13 |
 | Open after go-live | 20 |
-| Open, before/after not decided, waiting on Lyle, or (unverified) | 10 |
+| Open, before/after not decided, waiting on Lyle, or (unverified) | 9 |
 | Reported done by Lyle, not verifiable here | 3 |
 | Deferred by Lyle (none as a line of its own; U2b sits inside the uploads line) | 0 |
 | Parked until the current phase is done | 18 |
@@ -55,6 +55,7 @@ On 2026-12-27, after twelve merges and Lyle's answers of that day (decision #68)
   the classifier's reply in the log (both were undecided).
 - **Moved out of the counts, two:** misreporting its own past actions (it was open before go-live) and the vague message (it was
   undecided) are accepted known limitations, with no box.
+- **Moved out of the counts, one more, later that day (decision #69):** replies that open with the speaker's label (it was undecided).
 
 **Phases:** 0 to 4 are built, with the open items below. 5 (research and reflection), 7 (eval and observability),
 8 (Moltbook) and 9 (frontend and UI) are in progress. 6 (scheduling) and 10 (go-live readiness) are not started.
@@ -227,11 +228,6 @@ findings that are still open are in the table at the end; they have no place eit
 - [ ] **Open, split undecided:** storage rights for Brave results. `search.store_snippets = false` in
   `config/defaults.toml`; the question is unresolved (`docs/BACKLOG.md`, the Brave entry and "Store
   search snippets in measurement runs").
-- [ ] **Open, split undecided:** replies that open with the speaker's own label ("Maren: Monday nights…"): 19
-  of 280 and 20 of 80 in two probes, nearly all on one question (`docs/BACKLOG.md`, "The speaker is not
-  linked to the same person named in its records"; descriptive, one reader). One sentence for the paragraph that
-  introduces the records is built on `cc/records-label` and not merged, because testing across more prompts did not
-  show a reliable effect. Whether to accept the label openings as a known limitation is Lyle's decision and is still open.
 - [ ] **(unverified)** The entity's temporal slip in C11: no record of it was found in the repo
   (searched `docs/BACKLOG.md`, `NOW.md` and the December changelogs); it is from the planning
   brief.
@@ -258,7 +254,8 @@ findings that are still open are in the table at the end; they have no place eit
 
 ## Known limitations Lyle accepts
 
-Decided 2026-12-27 (decision #68). Nothing is to be built for these, so they have no box.
+Decided 2026-12-27 (decisions #68 and #69). Nothing is to be built for these, so they have no box. **What matters most to Lyle** (#69,
+his words): "we aren't going to get this perfect. The main thing is that if it can be corrected over time thru chats."
 
 - **It can say it did something it did not do.** 11 of 756 replies in the nine scripted runs plainly claim a tool action that
   never happened, none of them in the last five runs. The best check tried found 10 of the 11 and also flagged 33 replies that
@@ -269,6 +266,10 @@ Decided 2026-12-27 (decision #68). Nothing is to be built for these, so they hav
   measurement. Three wordings of the correction step brought it to 23 or 24, two of them at the cost of right links. A wrong link hides
   nothing: the old statement stays, marked with who corrected it and when (`docs/BACKLOG.md`;
   `changelog/2026-12-25-vague-mention-probe.md`).
+- **A reply can open with the speaker's own label ("Maren: Monday nights…")** (decision #69): 19 of 280 and 20 of 80 replies in two
+  probes, nearly all on one question, and none of the 756 replies of the nine scripted runs. A sentence written to stop it is kept
+  on `cc/records-label`, not merged, because testing across more prompts did not show a reliable effect (`docs/BACKLOG.md`, "The
+  speaker is not linked to the same person named in its records"; descriptive, one reader).
 
 ## Parked until the current phase is done
 
