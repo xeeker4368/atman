@@ -1514,36 +1514,29 @@ def get_open_conversations_with_activity() -> list[sqlite3.Row]:
     ``timestamp`` with ``rowid`` (insertion order) as the tie-break. Nothing runs
     ``VACUUM`` (``tests/test_notes_schema.py`` enforces that), and even a renumber
     would only change which of two simultaneous messages names the role.
+
+    **Reads the messages of open conversations only** (review finding 20). It runs before and
+    after every turn, and used to group every message ever stored to look at one or two.
     """
     with connection() as conn:
         return conn.execute(
             """
             SELECT
-                c.id,
-                c.user_id,
-                c.started_at,
-                c.message_count,
-                COALESCE(m.last_timestamp, c.started_at) AS last_message_at,
-                m.last_role
-            FROM conversations c
-            LEFT JOIN (
-                SELECT
-                    g.conversation_id,
-                    g.last_timestamp,
-                    (
-                        SELECT x.role FROM messages x
-                        WHERE x.conversation_id = g.conversation_id
-                          AND x.timestamp = g.last_timestamp
-                        ORDER BY x.rowid DESC
-                        LIMIT 1
-                    ) AS last_role
-                FROM (
-                    SELECT conversation_id, MAX(timestamp) AS last_timestamp
-                    FROM messages
-                    GROUP BY conversation_id
-                ) g
-            ) m ON m.conversation_id = c.id
-            WHERE c.ended_at IS NULL
+                o.id, o.user_id, o.started_at, o.message_count,
+                COALESCE(o.last_timestamp, o.started_at) AS last_message_at,
+                (
+                    SELECT x.role FROM messages x
+                    WHERE x.conversation_id = o.id AND x.timestamp = o.last_timestamp
+                    ORDER BY x.rowid DESC
+                    LIMIT 1
+                ) AS last_role
+            FROM (
+                SELECT c.id, c.user_id, c.started_at, c.message_count,
+                       (SELECT MAX(timestamp) FROM messages
+                        WHERE conversation_id = c.id) AS last_timestamp
+                FROM conversations c
+                WHERE c.ended_at IS NULL
+            ) o
             ORDER BY last_message_at
             """
         ).fetchall()

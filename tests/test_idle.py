@@ -10,6 +10,8 @@ embedding. Time is injected rather than slept.
 from __future__ import annotations
 
 import math
+import random
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -475,3 +477,55 @@ def test_short_window_has_no_floor(monkeypatch):
     finally:
         monkeypatch.delenv("ANAM_IDLE_CLOSE_MINUTES", raising=False)
         config.reload()
+
+
+# --- The sweep's query (review finding 20) ----------------------------------------------------
+
+
+def test_the_sweeps_query_visits_only_open_conversations_messages(isolated_data_dir):
+    """It runs before and after every turn. It used to group every message ever stored."""
+    db.init_databases()
+    seen = []
+    with db.connection() as conn:
+        real = db.connection
+
+        @contextmanager
+        def traced():
+            conn.set_trace_callback(seen.append)
+            yield conn
+
+        db.connection = traced
+        try:
+            db.get_open_conversations_with_activity()
+        finally:
+            db.connection = real
+            conn.set_trace_callback(None)
+        plan = [row["detail"] for row in conn.execute(f"EXPLAIN QUERY PLAN {seen[0]}")]
+    # "SCAN messages" walks every message; "SEARCH" goes straight to the ones asked for.
+    of_messages = [line for line in plan if "messages" in line]
+    assert of_messages and all(line.startswith("SEARCH") for line in of_messages), plan
+
+
+def test_the_sweeps_answer_is_the_last_message_of_each_open_conversation(isolated_data_dir):
+    db.init_databases()
+    user = db.create_user("Lyle")
+    rng = random.Random(20)
+    expected = {}
+    for n in range(12):
+        cid = db.start_conversation(user)
+        said = [(f"2026-12-26T10:{rng.randrange(6):02d}:00+00:00",     # equal times happen
+                 rng.choice(["user", "assistant"])) for _ in range(rng.randrange(6))]
+        for at, role in said:
+            db.save_message(cid, user, role, "x", timestamp=at)
+        if n % 3 == 0:
+            db.end_conversation(cid)
+            continue
+        last = max((at for at, _ in said), default=None)
+        # The latest time, and among equals the one stored last.
+        expected[cid] = (last, next((r for at, r in reversed(said) if at == last), None), len(said))
+
+    rows = db.get_open_conversations_with_activity()
+    assert {r["id"]: (r["last_message_at"], r["last_role"], r["message_count"]) for r in rows} == {
+        cid: (last or db.get_conversation(cid)["started_at"], role, count)
+        for cid, (last, role, count) in expected.items()}
+    assert [r["last_message_at"] for r in rows] == sorted(r["last_message_at"] for r in rows)
