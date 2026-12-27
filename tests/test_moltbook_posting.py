@@ -264,6 +264,24 @@ def test_a_failed_approved_send_is_recorded_and_counts(stub, lyle, capsys):
     assert drafts.count_today() == 1
 
 
+def test_an_approved_send_with_no_answer_is_not_reported_as_done(stub, lyle, capsys):
+    """Review finding 13: it exited 0, as a confirmed post does."""
+    draft_id = _call(lyle).records[0].id
+    stub.answers = [requests.exceptions.ReadTimeout("slow")]
+    assert command.main(["approve", draft_id[:8]]) == 1
+    assert "whether it was posted is not known" in capsys.readouterr().out
+    assert drafts.get(draft_id)["send_state"] == "unknown"
+    assert len(stub.requests) == 1, "it is never sent again"
+
+
+@pytest.mark.parametrize("state", ["unknown", "failed", "submitted_hidden", "sending"])
+def test_approve_reports_success_only_for_a_post_recorded_as_sent(stub, lyle, monkeypatch, state):
+    draft_id = _call(lyle).records[0].id
+    monkeypatch.setattr(command.moltbook_post, "approve", lambda prefix: "approved draft: posted")
+    monkeypatch.setattr(command.drafts, "by_prefix", lambda conn, prefix: {"send_state": state})
+    assert command.main(["approve", draft_id]) == 1
+
+
 # --- approval off: Lyle approves nothing --------------------------------------------------------
 
 

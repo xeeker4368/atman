@@ -37,8 +37,9 @@ guarantees:
   * the gate's verdict on the drafting reply is a noisy aid, NOT a control: the control is you
     reading the draft.
 
-exit status: 0 done; 1 refused (nothing changed); 2 bad usage; 3 the store is not one this
-command may touch.
+exit status: 0 done; 1 not done, or not known to be: refused, the post failed or is held hidden,
+or Moltbook did not answer (the text says which); 2 bad usage; 3 the store is not one this command
+may touch.
 """
 
 
@@ -178,8 +179,12 @@ def run(args) -> int:
     if args.command == "approve":
         message = moltbook_post.approve(args.draft_id)
         print(message)
-        failed = any(word in message for word in ("NOT posted", "NOT visible", "NOT confirmed"))
-        return 0 if message.startswith("approved") and not failed else 1
+        if not message.startswith("approved"):
+            return 1
+        # From the row, not from the words above: only a confirmed post is a success, so an
+        # outcome nobody thought of is not one either.
+        with drafts.db.connection() as conn:
+            return 0 if drafts.by_prefix(conn, args.draft_id)["send_state"] == "sent" else 1
     if args.command == "reject":
         draft_id = drafts.reject(args.draft_id, args.reason)
         print(f"rejected draft {draft_id[:8]}. Nothing was posted.")
