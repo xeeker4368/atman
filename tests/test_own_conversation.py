@@ -115,5 +115,5 @@ def test_a_leg_is_asked_for_as_many_more_as_are_left_out(world, monkeypatch):
 
 def test_a_failure_to_work_it_out_leaves_nothing_out(world, monkeypatch, caplog):
     monkeypatch.setattr(db, "get_conversation_chunks", lambda cid: 1 / 0)
-    assert world["now"] in _whose(turn._retrieve("the kettle", world["now"]))
+    assert turn._repeats(world["now"]) == frozenset()
     assert "none were left out" in caplog.text

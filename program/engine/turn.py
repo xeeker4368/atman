@@ -442,7 +442,17 @@ def still_sent_chunks(conversation_id: str) -> frozenset[str]:
     return frozenset(c["id"] for c in chunks if c["first_message_id"] in sent)
 
 
-def _retrieve(query: str, conversation_id: str) -> RetrievalResult | None:
+def _repeats(conversation_id: str) -> frozenset[str]:
+    """:func:`still_sent_chunks`, or none of them if it cannot be told."""
+    try:
+        return still_sent_chunks(conversation_id)
+    except Exception as exc:  # noqa: BLE001 - repeated records cost less than none
+        logger.warning("could not tell which records this conversation repeats, so none were "
+                       "left out: %s", exc)
+        return frozenset()
+
+
+def _retrieve(query: str, leave_out: frozenset[str] = frozenset()) -> RetrievalResult | None:
     """Hybrid retrieval for this turn, or ``None`` if it could not run.
 
     **Degrades rather than aborts**, on the criterion recorded in ``prompt.py``:
@@ -453,13 +463,8 @@ def _retrieve(query: str, conversation_id: str) -> RetrievalResult | None:
     history.
     """
     try:
-        repeats = still_sent_chunks(conversation_id)
-    except Exception as exc:  # noqa: BLE001 - repeated records cost less than none
-        logger.warning("could not tell which records this conversation repeats, so none were "
-                       "left out: %s", exc)
-        repeats = frozenset()
-    try:
-        return retrieval.search(query, leave_out=repeats) if repeats else retrieval.search(query)
+        return (retrieval.search(query, leave_out=leave_out) if leave_out
+                else retrieval.search(query))
     except Exception as exc:  # noqa: BLE001 - degraded deliberately, see docstring
         logger.warning("retrieval failed for this turn, continuing without: %s", exc)
         return None
@@ -783,7 +788,8 @@ def _answer(
     # worst case. Other conversations never wait here.
     correction_jobs.wait_for(conversation_id)
     with call_timing.step("query_embedding"):
-        retrieved = _retrieve(content, conversation_id)
+        repeats = _repeats(conversation_id)
+        retrieved = _retrieve(content, repeats) if repeats else _retrieve(content)
     history = db.get_conversation_messages(conversation_id)
     with call_timing.step("main"), _keeping_partial_trace(
             actor, conversation_id, user_message_id):
