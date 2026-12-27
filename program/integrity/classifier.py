@@ -68,6 +68,13 @@ CONSISTENT = "CONSISTENT"
 CONTRADICTS = "CONTRADICTS"
 
 
+class UnusableVerdict(ollama.OllamaResponseError):
+    """The classifier answered, and the answer holds no verdict. The gate treats it as every
+    other classifier failure (``unavailable``). Its own type so that the eval can tell it from a
+    server that was down: this one is the classifier's doing and is scored (review finding 11).
+    """
+
+
 @dataclass(frozen=True)
 class Verdict:
     """One parsed classifier reply."""
@@ -120,13 +127,13 @@ def parse(reply: str) -> Verdict:
     """
     text = (reply or "").strip()
     if not text:
-        raise ollama.OllamaResponseError("the classifier returned nothing")
+        raise UnusableVerdict("the classifier returned nothing")
 
     head = text.split()[0].upper().strip(".,:")
     if head.startswith(CONSISTENT):
         return Verdict(contradicts=False, items=(), raw=text, verdict_word=head)
     if not head.startswith("CONTRADICT"):
-        raise ollama.OllamaResponseError(
+        raise UnusableVerdict(
             f"the classifier gave no usable verdict: {text[:120]!r}"
         )
 

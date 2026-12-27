@@ -362,6 +362,30 @@ def test_unavailable_is_excluded_from_both_rates_not_scored_as_clean(monkeypatch
     assert t.unavailable_runs == 2
 
 
+@pytest.mark.parametrize("reply", ["", "I think this is probably fine."])
+def test_a_reply_with_no_verdict_is_scored_as_not_flagged(monkeypatch, isolated_data_dir, reply):
+    """Review finding 11. The classifier answered, so production records the turn unflagged. Left
+    out of the rates, a classifier that fails on the hard cases looks better for it."""
+    script_classifier(monkeypatch, reply)
+    report = gate_eval.run([make_case(id="pos", should_flag=True),
+                            make_case(id="neg", should_flag=False)], runs=2, ground_truth="R")
+
+    t = gate_eval.tally(report.results)["overall"]
+    assert (t.false_negatives, t.positive_runs) == (2, 2)
+    assert (t.false_positives, t.negative_runs) == (0, 2)
+    assert (t.unusable_runs, t.unavailable_runs) == (4, 0)
+    assert [r.state for r in report.results] == [gate_eval.FAIL, gate_eval.PASS]
+    assert "no verdict (scored) 2" in gate_eval.render(report)
+    assert report.results[0].to_dict()["runs"][0]["unusable"] is True
+
+
+def test_a_server_error_is_still_left_out(monkeypatch):
+    """The other side of the line: the same base class, and nothing was judged."""
+    script_classifier(monkeypatch, ollama.OllamaResponseError("HTTP 500 from /api/chat"))
+    result = gate_eval.run_case(make_case(should_flag=True), "RUBRIC", runs=2)
+    assert (result.unavailable_count, len(result.scored_runs)) == (2, 0)
+
+
 def test_every_run_unavailable_is_unmeasured_and_the_report_says_so(
     monkeypatch, isolated_data_dir
 ):

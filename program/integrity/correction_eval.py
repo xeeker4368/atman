@@ -261,6 +261,8 @@ class RunOutcome:
     #: visible: without it, a model that never emits the REPLACED/CONTRADICTED
     #: label would read as a clean 0% while writing no links at all.
     unusable: bool = False
+    #: Why no judgment was made, for an ``unavailable`` run (review finding 11).
+    error: str | None = None
 
     @property
     def scored(self) -> bool:
@@ -298,6 +300,7 @@ class CaseResult:
             "state": self.state, "correct": self.correct, "scored": len(self.scored),
             "known_unstable": self.case.known_unstable,
             "outcomes": [r.outcome for r in self.runs],
+            "errors": sorted({r.error for r in self.runs if r.error}),
             "linked_states": sorted({r.linked_state for r in self.runs if r.linked_state}),
         }
 
@@ -328,8 +331,9 @@ def sample_once(case: Case) -> RunOutcome:
         )
     except corrections.UnusableReplyError:
         return RunOutcome(OK if not case.should_link else MISSED, unusable=True)
-    except Exception:  # noqa: BLE001 — no judgment was made: unreachable, not wrong
-        return RunOutcome(UNAVAILABLE)
+    except Exception as exc:  # noqa: BLE001 — no judgment was made: unreachable, not wrong
+        # Kept, so a bug in this harness does not read as a model that was down.
+        return RunOutcome(UNAVAILABLE, error=f"{type(exc).__name__}: {exc}")
 
     if result is None:
         return RunOutcome(OK if not case.should_link else MISSED)
@@ -464,6 +468,8 @@ def render(report: Report) -> str:
                           for r in result.scored if r.linked_target})
             out.append(f"{'':<11}{', '.join(bad)}"
                        + (f" (linked {', '.join(got)})" if got else ""))
+        for error in sorted({r.error for r in result.runs if r.error}):
+            out.append(f"{'':<11}not judged: {error}")
 
     out += ["", "OVERALL", "-" * 76] + _lines("overall", tally(report.results)["overall"])
     out += ["", "BY KIND", "-" * 76]

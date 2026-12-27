@@ -826,3 +826,13 @@ def test_the_report_marks_a_known_unstable_pass_beside_the_result(cases):
     assert other.startswith("PASS ") and "*" not in other.split()[0]
     assert f"known unstable, so not evidence: {pn9.id}" in text
     assert report.to_dict()["cases"][0]["known_unstable"] is True
+
+
+def test_why_a_run_was_not_judged_is_kept_and_printed(monkeypatch):
+    """Review finding 11. A bug in the harness reads as a model that was down unless the report
+    says what was raised."""
+    script_classifier(monkeypatch, TypeError("a bug, not an outage"))
+    report = correction_eval.run([make_case()], runs=2)
+
+    assert report.to_dict()["cases"][0]["errors"] == ["TypeError: a bug, not an outage"]
+    assert "not judged: TypeError: a bug, not an outage" in correction_eval.render(report)

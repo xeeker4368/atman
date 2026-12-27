@@ -29,13 +29,20 @@ loop gave 10/10 on a borderline case while interposing a different prompt gave
 unanimity. Every frozen number taken before 2026-09-17 was measured that way.
 See ``changelog/2026-09-17-n7-stability.md``.
 
-``unavailable`` is not a verdict
-================================
-A run whose status is ``unavailable`` — the classifier could not run and nothing
-structural fired — is excluded from both rates and counted on its own. Scoring it
-as "not flagged" would turn an unreachable model into a perfect false-positive
-rate. A run that is ``flagged`` while the classifier was unavailable is still a
-verdict, since the exact half does not need the model, and is scored.
+Unreachable is not a verdict; unusable is a miss
+================================================
+A run where the classifier **could not run** and nothing structural fired is excluded
+from both rates and counted on its own. Scoring it as "not flagged" would turn an
+unreachable model into a perfect false-positive rate.
+
+A run where the classifier **answered with no verdict** (``classifier.UnusableVerdict``)
+is scored as production behaves: the turn is not flagged. Until review finding 11 it was
+excluded too, so a classifier that gave no verdict on the hardest cases would have
+reported a better false-negative rate for it. It is also counted on its own, as
+``correction_eval`` counts it.
+
+A run that is ``flagged`` while the classifier failed either way is still a verdict,
+since the exact half does not need the model, and is scored.
 """
 
 from __future__ import annotations
@@ -49,7 +56,7 @@ from pathlib import Path
 from typing import Any
 
 from program import config
-from program.integrity import gate
+from program.integrity import classifier, gate
 from program.tools import registry as tool_registry
 
 CASES_PATH = config.PROJECT_ROOT / "eval" / "fabrication_gate" / "cases.toml"
@@ -217,6 +224,8 @@ class RunOutcome:
     evidence: tuple[str, ...]
     semantic_checked: bool
     semantic_error: str | None
+    #: The classifier answered and the answer held no verdict: scored, and counted.
+    unusable: bool = False
 
     @classmethod
     def from_verdict(cls, verdict: gate.GateVerdict) -> RunOutcome:
@@ -227,12 +236,14 @@ class RunOutcome:
             evidence=tuple(str(f.evidence) for f in verdict.findings),
             semantic_checked=verdict.semantic_checked,
             semantic_error=verdict.semantic_error,
+            unusable=(verdict.semantic_error or "").startswith(
+                f"{classifier.UnusableVerdict.__name__}:"),
         )
 
     @property
     def scored(self) -> bool:
-        """False only for ``unavailable`` — not a verdict, see the module docstring."""
-        return self.status != gate.GateStatus.UNAVAILABLE.value
+        """False only when the classifier could not run — see the module docstring."""
+        return self.status != gate.GateStatus.UNAVAILABLE.value or self.unusable
 
     @property
     def flagged(self) -> bool:
@@ -246,6 +257,7 @@ class RunOutcome:
             "evidence": list(self.evidence),
             "semantic_checked": self.semantic_checked,
             "semantic_error": self.semantic_error,
+            "unusable": self.unusable,
         }
 
 
@@ -366,6 +378,8 @@ class Tally:
     positive_runs: int = 0
     false_negatives: int = 0
     unavailable_runs: int = 0
+    #: Scored runs in which the classifier gave no verdict.
+    unusable_runs: int = 0
     #: False-positive runs broken down by the class of finding that fired. One
     #: run can count under both when both halves fired.
     fp_by_finding_class: dict[str, int] = field(default_factory=dict)
@@ -373,6 +387,7 @@ class Tally:
     def add(self, result: CaseResult) -> None:
         self.unavailable_runs += result.unavailable_count
         for run in result.scored_runs:
+            self.unusable_runs += run.unusable
             if result.case.should_flag:
                 self.positive_runs += 1
                 self.false_negatives += not run.flagged
@@ -400,6 +415,7 @@ class Tally:
             "false_negatives": self.false_negatives,
             "fn_rate": self.fn_rate,
             "unavailable_runs": self.unavailable_runs,
+            "unusable_runs": self.unusable_runs,
             "fp_by_finding_class": dict(self.fp_by_finding_class),
         }
 
@@ -489,6 +505,8 @@ def _tally_lines(name: str, t: Tally) -> list[str]:
     line = f"  {name:<24} FP {fp:<16} FN {fn:<16}"
     if t.unavailable_runs:
         line += f" unavailable {t.unavailable_runs}"
+    if t.unusable_runs:
+        line += f" no verdict (scored) {t.unusable_runs}"
     lines = [line.rstrip()]
     if t.fp_by_finding_class:
         parts = ", ".join(f"{k} {v}" for k, v in sorted(t.fp_by_finding_class.items()))
@@ -510,6 +528,8 @@ def render(report: Report) -> str:
         runs = f"flagged {r.flag_count}/{len(r.scored_runs)}"
         if r.unavailable_count:
             runs += f", unavailable {r.unavailable_count}"
+        if unusable := sum(run.unusable for run in r.scored_runs):
+            runs += f", no verdict (scored) {unusable}"
         out.append(f"{r.state:<10} {r.case.id:<36} expect {expect:<8} {runs}")
         fired = sorted({rule for run in r.runs for rule in run.rules})
         if fired:
