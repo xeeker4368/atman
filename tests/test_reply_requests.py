@@ -254,6 +254,20 @@ def test_a_request_about_something_else_is_a_new_one(world, first, second, third
     assert (p["action"], p["target_note_id"], p["replaces_proposal_id"]) == ("add", None, None)
 
 
+@pytest.mark.parametrize("first", ["REPLACES\nwords: No bold.", "REPLACES 3\nwords: No bold."])
+def test_with_nothing_asked_before_a_change_is_a_new_request(world, first):
+    """What the model really writes with an empty list (2026-12-28)."""
+    p = ask(world, "No bold.", first)
+    assert (p["action"], p["reply_request"], p["line"]) == ("add", "asks", "No bold.")
+
+
+def test_a_change_that_does_not_say_which_request_is_not_guessed(world):
+    for words in ("No lists.", "Keep it short."):
+        ask(world, words, new(words))
+    with pytest.raises(reply_requests.UnusableAnswer, match="without saying which of 2"):
+        ask(world, "Lists are fine.", "REPLACES\nwords: Lists are fine.")
+
+
 def test_the_same_request_again_is_not_proposed_twice(world):
     assert ask(world, "No lists.", new("No lists."))
     assert ask(world, "no lists", new("no lists")) is None

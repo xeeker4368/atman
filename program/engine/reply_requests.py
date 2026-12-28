@@ -49,7 +49,7 @@ BEFORE_MAX_CHARS = 1500
 MESSAGE_MAX_CHARS = 4000
 NUM_PREDICT = 200
 
-_VERDICT = re.compile(r"(NONE|NEW|(REPLACES|ENDS) (\d+))\.?")
+_VERDICT = re.compile(r"(NONE|NEW|(REPLACES|ENDS)(?: (\d+))?)\.?")
 _REACH = ("WORK", "NOW", "LATER")
 _RELATION = ("SAME", "CHANGES", "ENDS", "OTHER")
 
@@ -99,12 +99,19 @@ def _one_word(raw: str, options: tuple[str, ...]) -> str:
     return words[0].upper()
 
 
-def _read_first(raw: str, message: str) -> tuple[str, int | None, str, str]:
-    """(verdict, number, words, means) from the first answer, its words checked."""
+def _read_first(raw: str, message: str, listed: int) -> tuple[str, int | None, str, str]:
+    """(verdict, number, words, means) from the first answer, its words checked.
+
+    ``number`` is ``None`` unless it is one of the ``listed`` requests: a change to a request that
+    is not in the list is a new one. With an empty list the model often writes REPLACES with no
+    number (6 of the 141 invented cases, 2026-12-28). With requests listed, that does not say
+    which one, so it is not usable."""
     lines = [line.strip() for line in raw.strip().split("\n") if line.strip()]
     match = _VERDICT.fullmatch(lines[0]) if lines else None
     if match is None:
         raise UnusableAnswer(f"no verdict on the first line ({len(raw)} characters)")
+    if match[2] and not match[3] and listed:
+        raise UnusableAnswer(f"{match[2]} without saying which of {listed}")
     if match[1] == "NONE":
         return "NONE", None, "", ""
     fields = dict(line.split(":", 1) for line in lines[1:] if ":" in line)
@@ -116,8 +123,9 @@ def _read_first(raw: str, message: str) -> tuple[str, int | None, str, str]:
     said = note_quotes.normalise(message)
     if any(note_quotes.normalise(part) not in said for part in parts):
         raise UnusableAnswer("the copied words are not in the person's message")
-    if match[3]:
-        return match[2], int(match[3]), words, means
+    number = int(match[3]) if match[3] else 0
+    if 1 <= number <= listed:
+        return match[2], number, words, means
     return "NEW", None, words, means
 
 
@@ -136,14 +144,15 @@ def judge(speaker: str, message: str, before: str, standing: Sequence[str],
     said = message[:MESSAGE_MAX_CHARS]
     verdict, number, words, means = _read_first(_ask(texts.REPLY_FIRST.format(
         speaker=speaker, before=shown, say=said,
-        have="\n".join(f"{i}. {have}" for i, have in enumerate(standing, 1))), model), message)
+        have="\n".join(f"{i}. {have}" for i, have in enumerate(standing, 1))), model),
+        message, len(standing))
     if verdict == "NONE":
         return None
     reach = _one_word(_ask(texts.REPLY_SECOND.format(
         speaker=speaker, before=shown, say=said, words=words), model), _REACH)
     if reach != "LATER":
         return None
-    if number is None or not 1 <= number <= len(standing):  # it named a request not in the list
+    if number is None:
         return Found("new", words, means)
     relation = _one_word(_ask(texts.REPLY_THIRD.format(
         speaker=speaker, old=standing[number - 1], words=words), model), _RELATION)
@@ -204,7 +213,7 @@ def run(job: Job) -> str | None:
     if found.action != "ends" and any(_same(s.words, found.words) for s in standing):
         return None
     earlier = standing[found.number - 1] if found.number else None
-    untrusted = note_pass.untrusted_tools_in(db.get_conversation_messages(job.conversation_id))
+    untrusted = note_pass._untrusted_tools_in(db.get_conversation_messages(job.conversation_id))
     proposal_id = _propose(job, found, earlier, untrusted)
     logger.info("reply request proposed from conversation %s (message %s): %s, proposal %s",
                 job.conversation_id[:8], job.user_message_id, found.action, proposal_id[:8])
