@@ -275,13 +275,15 @@ def test_a_step_that_fails_is_logged_and_rests_and_the_others_still_run(world, m
 # --- starting and stopping -----------------------------------------------------------------
 
 
-def test_a_stop_during_a_call_writes_nothing_and_the_pass_is_due_again(world, monkeypatch):
+@pytest.mark.parametrize("answered", [ADD, "NONE"])
+def test_a_stop_during_a_call_writes_nothing_and_the_pass_is_due_again(
+        world, monkeypatch, answered):
     calling, answer = threading.Event(), threading.Event()
 
     def reply(messages):
         calling.set()
         assert answer.wait(5)
-        return ADD
+        return answered
 
     script(monkeypatch, reply)
     cid = conversation(world)
