@@ -276,6 +276,9 @@ build whose tools ship dark.
   `AFTER INSERT` triggers refuse a negative rowid (`new.rowid` is -1 when none is given). **A
   retired or superseded note is frozen**: a `BEFORE UPDATE` trigger refuses every change to a
   note whose status is not `active`.
+- **Reply requests (migration 19, decision #71).** `reply_request` on both tables is NULL for every
+  other note; `asks` is a request about how the system replies, and on a proposal `ends` takes one
+  back. `note_proposals.replaces_proposal_id` names the waiting proposal this one replaces or ends.
 - **`approval_log`**: shared across capabilities (keyed by `capability`), **append-only in the
   schema** (update and delete raise). `decision` is **not** closed in the schema: the vocabulary
   is validated in code, `db.APPROVAL_DECISIONS` and `db.record_approval`, so a new capability

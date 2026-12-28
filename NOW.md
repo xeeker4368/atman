@@ -229,8 +229,8 @@ final evals and an independent review by a fresh CC session that did not write i
 
 **Next, not yet ordered** (`ROADMAP.md` has the full open lists):
 - **Notes at go-live** (Lyle, 2026-12-28, decision #70): on, with approval required, by a step in his `config/local.toml`; the checked-in
-  default stays `notes.enabled = false`. A request about how it should reply becomes its own kind of note (not built). **Open:** no note pass
-  runs while the server does, so that has to be fixed first; the design is not decided.
+  default stays `notes.enabled = false`. Lyle approved building both halves on 2026-12-28, **neither is merged**: a request about how it should
+  reply as its own kind of note (`cc/habit-check`, decision #71), and note passes while the server runs (`cc/quiet-notes`, #72).
 - **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66,
   merged, `8cc4e6c`; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
@@ -326,6 +326,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 68. The chat page will show which tools ran; false action claims and vague-message wrong marks are accepted known limitations; finding 21 is closed
 69. Replies that open with the speaker's label are an accepted known limitation; the priority is that things can be corrected over time through chat
 70. Notes go live with approval required, and a request about how the entity should reply is its own kind of note (that kind is not built)
+71. A request about how it replies is checked for after each reply (on `cc/habit-check`, not merged)
 
 ## Go-live checklist
 

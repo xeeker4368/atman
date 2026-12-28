@@ -104,8 +104,8 @@ def _read_first(raw: str, message: str, listed: int) -> tuple[str, int | None, s
 
     ``number`` is ``None`` unless it is one of the ``listed`` requests: a change to a request that
     is not in the list is a new one. With an empty list the model often writes REPLACES with no
-    number (6 of the 141 invented cases, 2026-12-28). With requests listed, that does not say
-    which one, so it is not usable."""
+    number (6 of the first 109 invented cases run, 2026-12-28). With requests listed, that does
+    not say which one, so it is not usable."""
     lines = [line.strip() for line in raw.strip().split("\n") if line.strip()]
     match = _VERDICT.fullmatch(lines[0]) if lines else None
     if match is None:

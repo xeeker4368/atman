@@ -95,7 +95,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 ### Notes (decision #70)
 
 - [ ] **[before go-live]** Something that makes notes while the server runs, and the kind of note for a request about how the entity should
-  reply, keeping the person's words. Not built, and the design is not decided. Today no note pass runs while a server holds the store
+  reply, keeping the person's words. The kind of note is built on `cc/habit-check` and not merged (decision #71;
+  `tests/test_reply_requests.py`); the rest is `cc/quiet-notes` (#72). On main no note pass runs while a server holds the store
   (`docs/NOTES_V2_DESIGN.md` section 1; `tests/test_note_pass.py::test_both_pass_scripts_refuse_while_a_server_holds_the_store`).
 
 ### Uploads (decision #47)

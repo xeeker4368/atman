@@ -130,6 +130,9 @@ characters, so `notes.pass_piece_max_chars` is **85,000**. The timeout holds: 29
 The criteria are #27's, word for word, with one change: criterion 2 reads "your own" for "the entity's
 own". The limits are rendered from config.
 
+**Amended by decision #71 (2026-12-28):** "how a person wants to be spoken with" leaves rule 3, and one
+sentence says such requests are kept somewhere else (§8).
+
 **What happens to each block:**
 - **Drafts.** A piece's blocks are held as drafts (D). The next piece sees them and may DROP them. So
   "said, then retracted" produces nothing, even across a piece boundary.
@@ -404,6 +407,49 @@ frozen gate cases that name `note_propose`:
 activity in the gap.
 
 All of it is descriptive, one reader (item 5).
+
+## 8. Requests about how it replies (decision #71; `cc/habit-check`)
+
+"No lists", "Pounds, not dollars": a person asks how the system should reply, for good. The pass softened
+these ("prefers brief responses", which was then followed in 0 of 9 replies), and a later question about
+something else does not bring the request back from memory. So they are kept apart from other notes.
+
+**The check** (`program/engine/reply_requests.py`) runs after each reply, on the chat route only and only
+with Notes on, as its own job behind the turn's correction job. No turn waits for it. It sees the message
+(4,000 characters), the reply before it (1,500) and this person's own standing requests. One question; a
+second when that finds something; a third when it seems to change an earlier request. The four texts Lyle
+approved are in `program/tools/note_texts.py` (`REPLY_*`), pinned by digest in `tests/test_reply_requests.py`.
+
+**Code checks the copied words are in this message**, by the rule for a note's quotes, so text from a page
+or a file cannot become a request. The minimum quote length does not apply: "One paragraph does me." is a
+whole request. A request is at most 200 characters. A failure is one WARNING without the text.
+
+**Stored** as a proposal with `reply_request` `asks`, or `ends` when it takes an earlier request back
+(migration 19). `line` is the words. `text` also holds what "that" or "it" meant, for Lyle to read; it is
+never shown. `subject_user_id` is set by code from who was speaking. If the earlier request is a note, it is
+`target_note_id`; if it is still waiting, `replaces_proposal_id`.
+
+**Deciding.** `scripts.note review` shows the message, the reply before it, the words, and what approving
+replaces or ends. What that is, is worked out when Lyle approves, so he may decide in any order and the
+person's last word wins. In one transaction the earlier note is superseded or retired, and earlier waiting
+proposals of the same request are rejected with the reason. Editing changes the words that are shown.
+
+**Shown** in its own section just before the listing, on that person's turns only, newest kept, at most
+1,000 characters. It is not in the listing, `note_search` or what the pass is sent. When one does not fit,
+`approve` says so. The section takes 250 tokens of the headroom beside a maximal message: 526 to 276.
+
+**The pass** is told to leave these alone, and rule 3 no longer names how a person wants to be spoken with.
+This narrows #27.
+
+**Known limits.**
+- It proposes some one-off edits ("Make the questions harder and always give four choices"): Lyle rejects
+  them. On CC's new cases it left 24 of 30 one-offs and remarks alone, below the 27 set beforehand.
+- Requests about character or honesty ("be sarcastic") are proposed too. Personality is never assigned.
+- The model now and then miscopies a word ("After noon"). The request is then refused, and the person has
+  to ask again.
+- A request followed to the letter can make an answer wrong: "Leave the Fahrenheit off" kept the number
+  and dropped the unit. Lyle can edit the words when he approves.
+- A forced stop loses a check that was waiting, with no trace.
 
 ## Decisions (revision 2's open points, decided 2026-10-19)
 

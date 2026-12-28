@@ -883,3 +883,12 @@ it rather than deciding silently.
       note unless the server is stopped. The fix is being designed and is not decided here.
     - Not Lyle's, recorded as implementation choices: the checked-in default stays `notes.enabled = false`, and switching Notes on is a
       go-live step in his `config/local.toml`; the counts above are CC's.
+71. **A request about how it replies is checked for after each reply** (approved by Lyle to build, 2026-12-28; on `cc/habit-check`, not merged).
+    - **What Lyle approved:** CC's four recommendations of that day: the check, its wording word for word (four texts and the change to the note
+      pass's instruction), two new columns, and the quiet-time note runner (#72). The merge is a separate yes.
+    - **He approved it although it missed its bar.** On new cases it left 22 of 30 one-offs and remarks alone, where 27 was the least CC had
+      set. A wrong proposal costs him one rejection, because nothing is shown until he approves it.
+    - **It narrows #27:** the note pass no longer notes how a person wants to be spoken with. The check keeps that, in their own words.
+    - **Not Lyle's, recorded as implementation choices:** the check runs on the correction worker and nothing waits for it; a third message is
+      compared with what the person last asked, waiting or approved; approving works out what it replaces at that moment; the newest requests
+      are kept when they do not all fit.
