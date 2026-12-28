@@ -27,7 +27,7 @@ guarantees:
   * every decision, its note change and its approval_log row are written in ONE transaction:
     if any part fails, nothing changes.
   * this command never migrates and never creates a store. It refuses a store below schema
-    version 11 (Notes v2). Migrations run only at server startup.
+    version 19 (reply requests). Migrations run only at server startup.
   * a proposal is decided once. A change of mind is a new proposal.
   * the entity proposes only through the note pass, after a conversation closes; every proposal
     waits for you. `approval off` is REFUSED until the web UI has a Notes page. `review --applied`
@@ -36,7 +36,10 @@ guarantees:
     time; it refuses while a server holds the store). `passes` lists the conversations whose
     pass needs a look: unavailable, truncated, not run, waiting, or with refusals.
   * subject_user_id is set only by --subject-user. A household member's name in the subject is
-    suggested, never applied.
+    suggested, never applied. A reply request is the exception: it is linked to whoever asked.
+  * a reply request (what a person asked about how the system replies) is proposed by a check
+    after each reply. Once approved it is shown to the system on that person's turns only, in the
+    words `review` shows. Approving one can replace or retire an earlier one; `review` says which.
   * the identity gate's verdict shown in `review` is a noisy aid, NOT a control: the control is you
     reading the proposal, its evidence and the entity's own reply.
 
@@ -191,7 +194,70 @@ def sentence_change_lines(diff: list[tuple[str, str]], indent: str = "  ") -> li
     return lines
 
 
+def _said(message: dict | None, nothing: str) -> list[str]:
+    if message is None:
+        return [f"  {nothing}"]
+    who = message["speaker"] if message["role"] == "user" else "entity"
+    return [f"  [{when(message['timestamp'])}] {who}: {message['content']}"]
+
+
+def approving_lines(p: dict, request: dict) -> list[str]:
+    """What approving a waiting reply request does to an earlier one, as of now."""
+    old = [f"{n['line']!r}  (note {n['id'][:8]}, approved)" for n in [request["note"]] if n]
+    old += [f"{w['line']!r}  (proposal {w['id'][:8]}, waiting)" for w in request["waiting"]]
+    lines = []
+    if p["reply_request"] == "ends":
+        lines.append("  ENDS an earlier request, and adds nothing in its place:" if old else
+                     "  nothing: the request it takes back is no longer there. Approving will be "
+                     "refused and recorded as rejected.")
+    else:
+        lines.append("  REPLACES an earlier request:" if old else
+                     "  adds a new request. No earlier one is replaced.")
+    lines.extend(f"    {words}" for words in old)
+    if old:
+        lines.append("  Check that these are about the same thing. The earlier one stops being "
+                     "shown.")
+    for w in request["later"]:
+        what = "takes this one back" if w["reply_request"] == "ends" else "would replace this one"
+        lines.append(f"  NOTE: a later message {what}: proposal {w['id'][:8]}, {w['line']!r}.")
+    return lines
+
+
+def render_reply_request(view: dict) -> str:
+    """One reply request in full (decision #71): the message, the reply before it, the words that
+    would be shown, and what approving does to an earlier request."""
+    p, request = view["proposal"], view["reply_request"]
+    out = [f"PROPOSAL {p['id']}", "  a request about how the system replies to "
+           f"{view['made_for'] or p['user_id']}", f"  status: {p['status']}    proposed "
+           f"{when(p['created_at'])}    conversation: {p['conversation_id']}", "",
+           "THE REPLY BEFORE IT", *_said(request["before"], "none: it was the first message"), "",
+           "THE MESSAGE", *_said(view["trigger"], f"{p['user_message_id']} (not found)"), "",
+           "THE WORDS TAKEN FROM IT" if p["reply_request"] == "ends" else
+           "THE WORDS THAT WOULD BE SHOWN" if p["status"] == "pending" else "THE WORDS",
+           f"  {p['line']!r}"]
+    if p["text"] != p["line"]:
+        out.append(f"  for you to read, never shown: {p['text']}")
+    out += ["", "TEXT FROM OUTSIDE THE HOUSEHOLD, in this conversation",
+            f"  {untrusted_line(view['untrusted_raw'])}",
+            "  (the words above were checked to be in the person's own message)", ""]
+    if p["status"] != "pending":
+        result = view["result_note"]
+        if result is not None:
+            out.append(f"RESULT  note {result['id']}  [{result['status']}]: {result['line']!r}")
+        out.append(f"this proposal is {p['status']}; decisions are final.")
+        return "\n".join(out)
+    out += ["APPROVING THIS", *approving_lines(p, request), "",
+            "Is it a lasting request? An edit to one piece of work ('make it shorter') is not: "
+            "reject it."]
+    short = p["id"][:8]
+    edit = "" if p["reply_request"] == "ends" else f"   |   edit {short} --line \"...\""
+    out.append(f"decide:  approve {short}{edit}   |   reject {short} [--reason \"...\"]")
+    return "\n".join(out)
+
+
 def render_review(view: dict) -> str:
+    if view["reply_request"] is not None:
+        return render_reply_request(view)
     p = view["proposal"]
     out: list[str] = []
     add = out.append
@@ -328,8 +394,13 @@ def render_pending(rows) -> str:
             flag = "untrusted: none"
         else:
             flag = "UNTRUSTED CONTEXT: " + ", ".join(json.loads(raw))
-        lines.append(f"  {r['id'][:8]}  {r['action']:6} {r['subject_kind']:7} "
-                     f"{r['subject'][:30]!r:34} for {r['made_for']}  {when(r['created_at'])}  "
+        action, kind, subject = r["action"], r["subject_kind"], r["subject"][:30]
+        if r["reply_request"]:
+            changes = r["target_note_id"] or r["replaces_proposal_id"]
+            action = "end" if r["reply_request"] == "ends" else "change" if changes else "add"
+            kind, subject = "replies", r["line"][:60]
+        lines.append(f"  {r['id'][:8]}  {action:6} {kind:7} "
+                     f"{subject!r:34} for {r['made_for']}  {when(r['created_at'])}  "
                      f"[{flag}]")
     return "\n".join(lines)
 
@@ -359,7 +430,8 @@ def render_notes(rows) -> str:
     for r in rows:
         link = f"  (linked to {r['subject_user_name']})" if r["subject_user_name"] else ""
         confirmed = when(r["last_confirmed_at"])
-        lines.append(f"{r['id'][:8]}  v{r['version']}  {r['status']:10} {r['subject_kind']:7} "
+        kind = "replies" if r["reply_request"] else r["subject_kind"]
+        lines.append(f"{r['id'][:8]}  v{r['version']}  {r['status']:10} {kind:7} "
                      f"{r['subject']!r}  origin {r['origin']}  confirmed {confirmed}"
                      f"{link}\n          {r['text']}")
     return "\n".join(lines)

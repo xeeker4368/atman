@@ -12,13 +12,15 @@ Rules that hold for every write in this module:
   does not know.
 * **The connection helper is used throughout** (``db.connection`` / ``db.transaction``), because
   ``FOREIGN KEY`` clauses are inert on a plain ``sqlite3`` connection.
-* **It never migrates.** :func:`require_schema` refuses a store below schema version 11 (Notes
-  v2's ``line`` column and ``note_passes``) before any other work, and refuses to create a store
+* **It never migrates.** :func:`require_schema` refuses a store below schema version 19 (the reply
+  request columns, decision #71) before any other work, and refuses to create a store
   that does not exist. Migrations run at server startup only.
 * **A proposal is flipped by an UPDATE from ``pending``**, in the same transaction as the note it
   creates or changes; the schema refuses any other route to a decided status.
 * **``subject_user_id`` is set only when the reviewer asks for it** (``--subject-user``). A
-  household member's name in the subject is *suggested*, never applied.
+  household member's name in the subject is *suggested*, never applied. The one exception is a
+  **reply request** (decision #71): code sets it from who was speaking, because the request is
+  shown only to them.
 """
 
 from __future__ import annotations
@@ -39,9 +41,12 @@ from program.settings.permissions import OPERATOR_ID, Actor
 from program.tools import note_texts
 
 CAPABILITY = "notes"
-MIN_SCHEMA_VERSION = 11
+MIN_SCHEMA_VERSION = 19
 SUBJECT_KINDS = ("person", "topic", "project")
 STALE_REASON = "the note changed since this was proposed"
+NOTHING_TO_END = "the request it takes back is no longer there"
+REPLY_REQUEST_IS_THEIRS = (
+    "a reply request belongs to the person who made it: whose it is cannot be changed.")
 
 
 class AdminError(Exception):
@@ -137,8 +142,9 @@ def _resolve_subject_user(conn: sqlite3.Connection, name: str | None) -> str | N
     raise AdminError(f"{name!r} is not a household member. Known: {known}.")
 
 
-def check_line(line: str | None) -> str | None:
-    """A note's one-line form (Notes v2): one line, within ``notes.line_max_chars``."""
+def check_line(line: str | None, *, reply_request: bool = False) -> str | None:
+    """A note's one-line form (Notes v2): one line, within ``notes.line_max_chars``, or within
+    ``notes.REPLY_REQUEST_MAX_CHARS`` for a reply request (decision #71)."""
     if line is None:
         return None
     line = line.strip()
@@ -146,10 +152,18 @@ def check_line(line: str | None) -> str | None:
         raise AdminError("the line is empty.")
     if "\n" in line:
         raise AdminError("the line is one line: it may not contain a line break.")
-    if len(line) > config.notes_line_max_chars():
-        raise AdminError(f"the line is {len(line)} characters; the limit is "
-                         f"{config.notes_line_max_chars()}.")
+    limit = notes_db.REPLY_REQUEST_MAX_CHARS if reply_request else config.notes_line_max_chars()
+    if len(line) > limit:
+        raise AdminError(f"the line is {len(line)} characters; the limit is {limit}.")
     return line
+
+
+def _request_words(text: str | None, line: str | None) -> tuple[str | None, str | None]:
+    """An operator's change to a reply request, as (text, line). Its words are both, so giving
+    either one changes both, and what is shown can never differ from what the note says."""
+    words = line if line is not None else (text or "").strip() or None
+    line = check_line(words, reply_request=True)
+    return (text or "").strip() or line, line
 
 
 def _check_note_fields(
@@ -216,9 +230,14 @@ def operator_add(kind: str, subject: str, text: str, *, subject_user: str | None
 @retry_on_locked
 def operator_revise(note_prefix: str, text: str, *, subject: str | None = None,
                     subject_user: str | None = None, line: str | None = None) -> Done:
-    line = check_line(line)
     with db.transaction() as conn:
         old = _require_active(conn, note_prefix)
+        if old["reply_request"]:
+            if subject is not None or subject_user is not None:
+                raise AdminError(REPLY_REQUEST_IS_THEIRS)
+            text, line = _request_words(text, line)
+        else:
+            line = check_line(line)
         new_subject, text = _check_note_fields(old["subject_kind"], subject or old["subject"],
                                                text, need_text=True)
         user_id = (_resolve_subject_user(conn, subject_user)
@@ -227,7 +246,8 @@ def operator_revise(note_prefix: str, text: str, *, subject: str | None = None,
         new_id = notes_db.insert_note(conn, kind=old["subject_kind"], subject=new_subject,
                               subject_user_id=user_id, text=text, origin="operator",
                               version=old["version"] + 1, previous_note_id=old["id"],
-                              line=line if line is not None else old["line"])
+                              line=line if line is not None else old["line"],
+                              reply_request=old["reply_request"])
         db.record_approval(conn, capability=CAPABILITY, subject_kind="note", subject_id=new_id,
                            decision="operator_revise", decided_by=OPERATOR_ID,
                            detail={"previous_note_id": old["id"], "note_id": new_id,
@@ -283,7 +303,6 @@ def decide(proposal_prefix: str, decision: str, *, text: str | None = None,
         raise AdminError(f"unknown decision {decision!r}.")
     if decision == "edited" and not (text or "").strip() and line is None:
         raise AdminError("an edit needs the changed text, the changed line, or both.")
-    line = check_line(line)
     with db.transaction() as conn:
         proposal = _by_prefix(conn, "note_proposals", proposal_prefix, "proposal")
         pid = proposal["id"]
@@ -297,6 +316,12 @@ def decide(proposal_prefix: str, decision: str, *, text: str | None = None,
                                subject_id=pid, decision="rejected", decided_by=OPERATOR_ID,
                                detail={"reason": reason} if reason else {})
             return Decision("rejected", pid, None, f"rejected proposal {pid[:8]}.")
+
+        if proposal["reply_request"]:
+            if subject_user is not None:
+                raise AdminError(REPLY_REQUEST_IS_THEIRS)
+            return _decide_reply_request(conn, proposal, decision, text, line)
+        line = check_line(line)
 
         target = None
         if proposal["action"] in ("revise", "retire"):
@@ -344,6 +369,81 @@ def decide(proposal_prefix: str, decision: str, *, text: str | None = None,
     note = (f"{verb}: proposal {pid[:8]} -> note {result_id[:8]} "
             f"({'retired' if proposal['action'] == 'retire' else 'active'}).")
     return Decision(decision, pid, result_id, note, suggestion)
+
+
+def _decide_reply_request(conn: sqlite3.Connection, p: sqlite3.Row, decision: str,
+                          text: str | None, line: str | None) -> Decision:
+    """Approve one reply request, inside :func:`decide`'s transaction (decision #71).
+
+    What it replaces or ends is worked out here and now (``notes.reply_target``), so the order
+    Lyle decides in does not matter. The earlier note is superseded or retired, every earlier
+    proposal of the same request still waiting is rejected with the reason, and the log says so."""
+    pid = p["id"]
+    ending = p["reply_request"] == "ends"
+    if ending and decision == "edited":
+        raise AdminError("this takes an earlier request back, so there are no words to change: "
+                         "approve or reject it.")
+    target = notes_db.reply_target(conn, p)
+    earlier = notes_db.waiting_before(conn, p)
+    if ending and target is None and not earlier:
+        _flip(conn, pid, "rejected", None)
+        db.record_approval(conn, capability=CAPABILITY, subject_kind="note_proposal",
+                           subject_id=pid, decision="rejected", decided_by=OPERATOR_ID,
+                           detail={"reason": NOTHING_TO_END})
+        return Decision("rejected_stale", pid, None,
+                        f"refused: {NOTHING_TO_END}. Proposal {pid[:8]} is recorded as rejected "
+                        f"and no note was changed.")
+    new_text, new_line = (_request_words(text, line) if decision == "edited"
+                          else (p["text"], p["line"]))
+    if not ending:
+        _check_note_fields("person", p["subject"], new_text, need_text=True)
+    kept = {"kind": p["subject_kind"], "subject": p["subject"], "carry_link": False,
+            "subject_user_id": p["subject_user_id"], "reply_request": "asks"}
+    if ending and target is None:
+        # The request it takes back was never approved. It is kept as a note already retired, so
+        # that the record says what was taken back, and it is never shown.
+        note_id, _ = notes_db.apply_change(conn, action="add", target=None,
+                                           text=earlier[0]["text"], line=earlier[0]["line"], **kept)
+        target = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
+    action = "retire" if ending else "revise" if target is not None else "add"
+    result_id, detail = notes_db.apply_change(conn, action=action, target=target, text=new_text,
+                                              line=new_line, **kept)
+    for old in earlier:
+        _flip(conn, old["id"], "rejected", None)
+        db.record_approval(conn, capability=CAPABILITY, subject_kind="note_proposal",
+                           subject_id=old["id"], decision="rejected", decided_by=OPERATOR_ID,
+                           detail={"reason": "taken back by a later request" if ending
+                                   else "replaced by a later request", "by_proposal_id": pid})
+    detail |= {"reply_request": p["reply_request"], "subject_user_id": p["subject_user_id"],
+               "rejected_proposal_ids": [old["id"] for old in earlier]}
+    if decision == "edited":
+        detail |= {"before": p["text"], "after": new_text,
+                   "line_before": p["line"], "line_after": new_line}
+    _flip(conn, pid, decision, result_id)
+    db.record_approval(conn, capability=CAPABILITY, subject_kind="note_proposal", subject_id=pid,
+                       decision=decision, decided_by=OPERATOR_ID, detail=detail)
+    verb = "approved" if decision == "approved" else "approved with changed words"
+    if ending:
+        did = f"the earlier request is retired: {target['line']!r}"
+    elif target is not None:
+        did = f"it replaces {target['line']!r}"
+    else:
+        did = "it is new"
+    message = f"{verb}: proposal {pid[:8]} -> note {result_id[:8]}; {did}."
+    if earlier:
+        message += f" {len(earlier)} earlier waiting proposal(s) of it rejected."
+    return Decision(decision, pid, result_id, message + _left_out(conn, p))
+
+
+def _left_out(conn: sqlite3.Connection, p: sqlite3.Row) -> str:
+    """A warning when this person's approved requests no longer all fit in their section."""
+    requests = [r["line"] for r in conn.execute(
+        "SELECT line FROM notes WHERE status = 'active' AND reply_request IS NOT NULL "
+        "AND subject_user_id = ? ORDER BY created_at, rowid", (p["subject_user_id"],))]
+    _, left_out = note_texts.reply_section(p["subject"], requests,
+                                           notes_db.REPLY_SECTION_MAX_CHARS)
+    return (f"\nWARNING: {left_out} older request(s) of theirs no longer fit in the section and "
+            f"are not shown. Retire or shorten some.") if left_out else ""
 
 
 # --- the approval toggle ---------------------------------------------------------------------
@@ -505,7 +605,9 @@ def review_view(proposal_prefix: str) -> dict[str, Any]:
         passes = [dict(r) for r in conn.execute(
             "SELECT attempt, outcome, pieces, proposals, seconds, created_at FROM note_passes "
             "WHERE conversation_id = ? ORDER BY attempt", (p["conversation_id"],))]
+        reply_request = _reply_request_view(conn, p) if p["reply_request"] else None
         return {
+            "reply_request": reply_request,
             "conversation_messages": conversation_messages,
             "passes": passes,
             "untrusted_raw": untrusted,
@@ -522,6 +624,23 @@ def review_view(proposal_prefix: str) -> dict[str, Any]:
             "made_for": made_for["name"] if made_for else None,
             "reply": _reply_for(conn, p["conversation_id"], p["call_id"]),
         }
+
+
+def _reply_request_view(conn: sqlite3.Connection, p: dict[str, Any]) -> dict[str, Any]:
+    """The reply the message answered, and what approving would replace or end, as of now."""
+    before = conn.execute(
+        "SELECT m.id FROM messages m JOIN messages said ON said.id = ?2 WHERE "
+        "m.conversation_id = ?1 AND m.role = 'assistant' "
+        "AND (m.timestamp, m.id) < (said.timestamp, said.id) "
+        "ORDER BY m.timestamp DESC, m.id DESC LIMIT 1",
+        (p["conversation_id"], p["user_message_id"])).fetchone()
+    later = conn.execute("SELECT * FROM note_proposals WHERE status = 'pending' "
+                         "AND replaces_proposal_id = ? ORDER BY rowid", (p["id"],)).fetchall()
+    target = notes_db.reply_target(conn, p) if p["status"] == "pending" else None
+    return {"before": _message_view(conn, before["id"]) if before else None,
+            "note": dict(target) if target else None,
+            "waiting": [dict(w) for w in notes_db.waiting_before(conn, p)],
+            "later": [dict(w) for w in later]}
 
 
 def list_passes(include_done: bool = False, limit: int = 50) -> list[sqlite3.Row]:

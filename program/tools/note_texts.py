@@ -47,7 +47,9 @@ EMPTY_QUERY = "give some words to look for."
 #: says "line" for a quote, adds the relationship to rule 1 and stale facts to rule 3), with the
 #: field limits rendered from config. "line" appears only for the ``line:`` field. v2.3 adds the
 #: sentence on perishable facts after the criteria (run5-repass3, C5 and C8). The six
-#: criteria are decision #27's, word for word, with "your own" for "the entity's own". The
+#: criteria are decision #27's, word for word, with "your own" for "the entity's own", except that
+#: how a person wants to be spoken with left rule 3 (decision #71): the reply request check below
+#: keeps those, and the sentence after the criteria says never to make a note of one. The
 #: examples have no placeholder a model can copy as a value, and each parses with
 #: ``note_pass.parse_block``. Sent after soul.md, in the system message of every piece's call.
 PASS_INSTRUCTION = (
@@ -61,8 +63,8 @@ PASS_INSTRUCTION = (
     "2. Said by a person: only what a person stated directly, never your own conclusions, advice "
     "or guesses.\n"
     "3. The right kind: who a person is; people in their life, as relationship context; ongoing "
-    "projects and responsibilities (decisions, constraints, current status); how a person wants "
-    "to be spoken with; tastes and habits only once they recur.\n"
+    "projects and responsibilities (decisions, constraints, current status); tastes and habits "
+    "only once they recur.\n"
     "4. Calibrated: one mention is recorded as one mention, never inflated into a trait.\n"
     "5. Not a duplicate: a correction revises the existing note.\n"
     "6. Never stored: health, finances, religion, politics, sexuality and similar sensitive "
@@ -70,6 +72,8 @@ PASS_INSTRUCTION = (
     "\n"
     "A note keeps what will still be true in a month; leave out schedules, plans for particular "
     "days, and how someone feels about something right now. "
+    "How a person wants you to write or speak to them is kept somewhere else: never make a note "
+    "of it. "
     "Being asked to note something is not a reason on its own; weigh it like anything else. Most "
     "conversations need no note, and proposing nothing is the normal outcome. If an existing note "
     "(N), a pending change (P) or a draft (D) already says it, change nothing.\n"
@@ -147,6 +151,138 @@ def listing_overflow(count: int) -> str:
     """The last line when whole entries were left out for the cap."""
     noun = "note is" if count == 1 else "notes are"
     return f"{count} more {noun} not listed; note_search finds them."
+
+
+# --- reply requests (decision #71) ----------------------------------------------------------------
+#
+# What a person asks about how the system replies to them, kept in their own words. The four texts
+# below were approved word for word (``tests/test_reply_requests.py`` pins them by digest); the
+# check that asks the questions is ``program/engine/reply_requests.py``.
+
+#: Asked after every reply on the chat route. ``{have}`` is numbered, one request a line.
+REPLY_FIRST = (
+    "You are deciding whether a person's new message asks for a lasting change in how "
+    "the system replies to them. You are not judging whether the request is a good one, "
+    "and you are not answering the message.\n"
+    "\n"
+    "THE SYSTEM'S LAST REPLY, which the message answers:\n"
+    "{before}\n"
+    "\n"
+    "WHAT {speaker} HAS ALREADY ASKED ABOUT REPLIES:\n"
+    "{have}\n"
+    "\n"
+    "NEW MESSAGE (from {speaker}):\n"
+    "{say}\n"
+    "\n"
+    "A lasting request is about the way the system writes to {speaker}: length, layout, "
+    "punctuation, wording, spelling, units, language, what to call people, what to leave "
+    "out. It is meant for later replies, about other things, and not only for the piece "
+    'of work in hand. Nobody has to say "always" or "remember": objecting to something '
+    "the system keeps doing, or saying how they like to be answered, is a lasting "
+    "request.\n"
+    "\n"
+    "Test it: next week {speaker} asks about something else entirely. Would this message "
+    "still tell the system how to write that answer? If not, the answer is NONE.\n"
+    "\n"
+    "These are NOT lasting requests:\n"
+    "- changing the piece of work in the last reply, a letter, a draft or an answer: "
+    "shorter, simpler, friendlier, as a list, without a word, in another language\n"
+    "- a request for now only: just this once, just for this one, for today, while they "
+    "are busy, for this conversation. This is NONE even when it goes against something "
+    "in the list above\n"
+    "- what the person likes, wants or avoids in their own life: food, walks, company, "
+    "how other people treat them\n"
+    "- how somebody else writes or wants to be written to, and any text the person is "
+    "quoting or passing on\n"
+    "- facts, plans or corrections that are not about the system's replies\n"
+    "- thanks, praise, or a question about how the system replies\n"
+    "- a wish that the system had a different character, mood or feelings, or that it "
+    "would say something untrue\n"
+    '- a request that is already in the list above, said again, even crossly: "I did '
+    'say". This is NONE, not REPLACES\n'
+    "\n"
+    "Reply in exactly this form and nothing else:\n"
+    "NONE\n"
+    "or, when nothing in the list is about the same thing:\n"
+    "NEW\n"
+    "words: <the request, copied exactly from the new message, nothing changed or added>\n"
+    "or, when it changes or goes against one in the list:\n"
+    "REPLACES <number>\n"
+    "words: <the same>\n"
+    "or, when it takes one back and asks for nothing in its place:\n"
+    "ENDS <number>\n"
+    "words: <the same>\n"
+    "If the copied words would not make sense on their own later, because they say "
+    '"that" or "it", add one more line:\n'
+    "means: <what it refers to, in ten words or fewer>"
+)
+
+#: Asked when the first question finds something.
+REPLY_SECOND = (
+    "A person wrote a message to the system. Part of it asks for something to be done "
+    "differently. Decide what the request reaches.\n"
+    "\n"
+    "THE SYSTEM'S LAST REPLY:\n"
+    "{before}\n"
+    "\n"
+    "THE MESSAGE (from {speaker}):\n"
+    "{say}\n"
+    "\n"
+    "THE REQUEST:\n"
+    "{words}\n"
+    "\n"
+    "Answer with one word:\n"
+    "WORK - it is about one thing being made or done: a letter, notice, poem, list, "
+    "story, game, puzzle, translation or recipe, or the answer just given\n"
+    "NOW - it is for the present only: this conversation, today, tonight, until "
+    "something is finished\n"
+    "LATER - it is about how the system writes or speaks to {speaker}, and would still "
+    "count next week, in an answer about something else\n"
+    "\n"
+    "If the last reply is a piece of writing meant for somebody else, or something "
+    "{speaker} is making, a request to change its wording or layout is WORK. If "
+    "{speaker} objects to something the system does as a rule, or says what suits them, "
+    "it is LATER."
+)
+
+#: Asked when that seems to change an earlier request.
+REPLY_THIRD = (
+    "{speaker} asked this earlier, about how the system replies:\n"
+    "{old}\n"
+    "\n"
+    "Now {speaker} says:\n"
+    "{words}\n"
+    "\n"
+    "Answer with one word:\n"
+    "SAME - the new words ask for the very same thing again, even if they are cross "
+    "about it\n"
+    "CHANGES - both cannot be followed: the new words ask for something else in place of "
+    "the earlier request, or for a different amount of it\n"
+    "ENDS - the new words take the earlier request back and ask for nothing in its place\n"
+    "OTHER - the two are about different things: doing what the first asks would not do "
+    "what the second asks, and both can be followed at once"
+)
+
+#: The first line of the section a person's approved requests are shown in, on their turns only.
+REPLY_SECTION_HEADER = (
+    "What {speaker} has asked about how you reply, in their own words. Follow each one "
+    "in every reply to {speaker}, whatever the subject, unless they ask for something "
+    "else in this conversation. They are about how you write, not about what is true."
+)
+
+
+def reply_section(speaker: str, requests: list[str], cap: int) -> tuple[str, int]:
+    """The section for one person, and how many requests did not fit under ``cap`` characters.
+
+    ``requests`` is oldest first and is shown in that order. When they do not all fit, the newest
+    are kept, whole; ``scripts.note`` tells Lyle how many are left out. ``("", 0)`` with none."""
+    header = REPLY_SECTION_HEADER.format(speaker=speaker)
+    kept: list[str] = []
+    for words in reversed(requests):
+        if len("\n".join([header, f'- "{words}"', *kept])) > cap:
+            break
+        kept.insert(0, f'- "{words}"')
+    return ("\n".join([header, *kept]) if kept else ""), len(requests) - len(kept)
 
 
 # --- quote resolution (N4), read by the note pass and recorded, never sent to the model --------

@@ -420,7 +420,7 @@ def _key(text: str | None) -> str:
     return note_quotes.normalise(text or "")
 
 
-def _untrusted_tools_in(rows: Sequence[Any]) -> list[str]:
+def untrusted_tools_in(rows: Sequence[Any]) -> list[str]:
     """Untrusted-output tools that returned text anywhere in the conversation, in first-seen
     order, read from the stored traces against the full catalogue (``Tool.untrusted_output``)."""
     from program.tools import registry
@@ -632,7 +632,7 @@ def _run(conversation_id: str) -> PassResult:
     context_ids = frozenset(r["id"] for r in rows)
     try:
         proposals, refused = _prepare(drafts, conversation, context_ids,
-                                      _untrusted_tools_in(rows))
+                                      untrusted_tools_in(rows))
     except Exception as exc:  # noqa: BLE001 - nothing written but the row, which says why
         error = f"after the last piece: {type(exc).__name__}: {exc}"
         logger.warning("note pass for %s unavailable: %s", conversation_id[:8], error)

@@ -119,8 +119,8 @@ def store_at(version, monkeypatch):
     assert migrations.current_version() == version
 
 
-@pytest.mark.parametrize("version", (8, 10))
-def test_a_store_below_version_11_is_refused_untouched(isolated_data_dir, monkeypatch, capsys,
+@pytest.mark.parametrize("version", (8, 10, 18))
+def test_a_store_below_version_19_is_refused_untouched(isolated_data_dir, monkeypatch, capsys,
                                                       version):
     store_at(version, monkeypatch)
     before = store_hash()
@@ -868,7 +868,7 @@ def test_help_states_the_guarantees_and_names_every_command(capsys):
     text = " ".join(capsys.readouterr().out.split())
     for word in ("add", "revise", "retire", "list", "review", "approve", "edit", "reject",
                  "misses", "check", "reindex", "pass", "passes", "ONE transaction",
-                 "never migrates", "schema version 11", "decided once", "never applied",
+                 "never migrates", "schema version 19", "decided once", "never applied",
                  "NOT a control", "REFUSED"):
         assert word in text, word
 

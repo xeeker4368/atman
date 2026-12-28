@@ -102,7 +102,7 @@ def test_an_existing_store_gains_the_guard_with_every_row_unchanged(isolated_dat
 
     db.init_databases()
 
-    assert migrations.current_version() == 18
+    assert migrations.current_version() == max(m.version for m in migrations.MIGRATIONS)
     assert _rows() == before
     with pytest.raises(sqlite3.IntegrityError, match="never changed"):
         with db.transaction() as conn:

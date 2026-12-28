@@ -1352,6 +1352,30 @@ def _v18_messages_guard(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _v19_reply_requests(conn: sqlite3.Connection) -> None:
+    """Version 19: a note or proposal can be a request about how the system replies (decision #71).
+
+    Two columns, added; no table is rebuilt and no row changes.
+
+    * ``reply_request``, on ``notes`` and ``note_proposals``. NULL for every other note. ``asks`` is
+      a request to follow; on a proposal, ``ends`` takes an earlier request back.
+    * ``replaces_proposal_id``, on ``note_proposals``: the waiting proposal this one replaces or
+      ends. Deciding this one settles that one, in one transaction (``note_admin.decide``). An
+      earlier request that is already a note is ``target_note_id``'s, as for any other proposal.
+
+    **Migration 8's freeze triggers already cover both** (whatever the column), as they did
+    migration 11's ``line``.
+    """
+    _execute_script(conn, """
+        ALTER TABLE notes ADD COLUMN reply_request TEXT
+            CHECK (reply_request IS NULL OR reply_request = 'asks');
+        ALTER TABLE note_proposals ADD COLUMN reply_request TEXT
+            CHECK (reply_request IS NULL OR reply_request IN ('asks', 'ends'));
+        ALTER TABLE note_proposals ADD COLUMN replaces_proposal_id TEXT
+            REFERENCES note_proposals(id);
+    """)
+
+
 MIGRATIONS: list[Migration] = [
     Migration(version=2, name="artifacts_and_chunk_link", apply=_v2_artifacts),
     Migration(version=3, name="message_integrity_check", apply=_v3_integrity_check),
@@ -1370,6 +1394,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=16, name="research_runs", apply=_v16_research_runs),
     Migration(version=17, name="research_queue", apply=_v17_research_queue),
     Migration(version=18, name="messages_guard", apply=_v18_messages_guard),
+    Migration(version=19, name="reply_requests", apply=_v19_reply_requests),
 ]
 
 

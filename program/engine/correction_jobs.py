@@ -43,6 +43,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
@@ -209,6 +210,21 @@ def submit(job: CorrectionJob) -> Future:
         _latest[job.conversation_id] = future
     future.add_done_callback(lambda f, cid=job.conversation_id: _forget(cid, f))
     return future
+
+
+def submit_after(work: Callable[[], None]) -> Future:
+    """Queue other work of the same turn behind its correction job, on the same worker.
+
+    **Not registered for the conversation**, so nothing waits for it: not the next turn, not idle
+    close, and ``corrections.pending_wait_seconds`` still covers one correction job. A graceful
+    stop finishes it like any queued job. ``work`` must not raise (``reply_requests.job_body``
+    is the only one queued here, and it catches everything).
+    """
+    global _executor
+    with _lock:
+        if _executor is None:
+            _executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="corrections")
+        return _executor.submit(work)
 
 
 def _forget(conversation_id: str, future: Future) -> None:

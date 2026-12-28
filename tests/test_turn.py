@@ -481,16 +481,17 @@ def _authored_reserve_tokens() -> int:
 def _reserved_beside_a_maximal_message() -> int:
     """B6a's chain from LIVE config, now with B20's schema term."""
     from program.engine import earlier_tools, history, prompt
+    from program.memory import notes
 
     authored = _authored_reserve_tokens()
     situation = history.estimate_tokens_from_chars(600)  # judgment allowance; 206 measured
     # The speaker line (a name allowance of 64 characters, a judgment), the notes listing at its
     # cap (Notes v2 section 3) and the earlier-tools list at its cap (decision #32 D4), each with
-    # its separator. The listing is counted whether or not Notes is on, so switching it on can
-    # never break the derivation.
+    # its separator, and the speaker's reply requests at their cap (decision #71). Notes' two are
+    # counted whether or not Notes is on, so switching it on can never break the derivation.
     speaker_and_tools = history.estimate_tokens_from_chars(
         len(prompt.SPEAKER_LINE) + 64 + config.notes_listing_max_chars()
-        + earlier_tools.LIST_MAX_CHARS + 6)
+        + notes.REPLY_SECTION_MAX_CHARS + earlier_tools.LIST_MAX_CHARS + 8)
     retrieved_chars = (
         # The records cap itself (B17), not a copy of its arithmetic: top_k x
         # max_input_chars + 1,000 of headers. Before B17 this line assumed that bound
@@ -547,13 +548,15 @@ def test_the_headroom_beside_a_maximal_message_is_what_the_notes_v2_design_state
     line (545 characters, 137 tokens) brought it to 3,198, and U2's image_generate wording
     (one character, one token) to 3,197. moltbook_post's schema (670 characters, 167 tokens;
     Moltbook build piece 3) brought it to 3,030, and its draft wording (15 characters, 4 tokens;
-    Job K) to 3,026. retrieval.top_k 7 (decision #66, 2026-12-25) took 2,500, to 526."""
+    Job K) to 3,026. retrieval.top_k 7 (decision #66, 2026-12-25) took 2,500, to 526. The
+    reply request section (1,000 characters and its separator, 250 tokens; decision #71) brought
+    it to 276."""
     from program.engine import history
 
     context = int(config.model_options()["num_ctx"])
     free = (context - _reserved_beside_a_maximal_message()
             - history.estimate_tokens_from_chars(config.chat_max_message_chars()))
-    assert 0 <= free <= 526, f"{free} tokens free beside a maximal message"
+    assert 0 <= free <= 276, f"{free} tokens free beside a maximal message"
 
 
 def test_the_derivation_reserves_both_authored_files_at_their_ceilings():

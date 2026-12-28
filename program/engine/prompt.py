@@ -1211,6 +1211,7 @@ def _listing(text: str | None) -> str:
         from program.tools import note_texts
 
         check_authored_text(note_texts.LISTING_HEADER, "notes listing header")
+        check_authored_text(note_texts.REPLY_SECTION_HEADER, "reply requests header")
     return listing
 
 

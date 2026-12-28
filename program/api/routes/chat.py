@@ -216,6 +216,8 @@ def chat(
             # The correction calls run after the response, on correction_jobs' worker
             # (CORRECTION_DESIGN C8, revised 2026-11-27). Only this route opts in.
             defer_corrections=True,
+            # And, with Notes on, whether they asked how the system should reply (decision #71).
+            check_reply_requests=True,
             attachment_ids=payload.attachment_ids,
         )
     except turn.AttachmentAccessError:

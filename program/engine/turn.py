@@ -116,6 +116,7 @@ from program.engine import (
     notes_listing,
     ollama,
     prompt,
+    reply_requests,
     turn_locks,
 )
 from program.engine import history as history_window
@@ -128,6 +129,7 @@ from program.engine.turn_locks import TurnAlreadyRunning  # noqa: F401
 # ``corrections`` is re-exported: tests and harnesses patch ``turn.corrections.*``.
 from program.integrity import corrections, gate  # noqa: F401
 from program.memory import db, retrieval, retrieval_capture
+from program.memory import notes as notes_db
 from program.memory.retrieval import RetrievalResult, RetrievedChunk
 from program.settings.permissions import Actor
 from program.tools.registry import ToolRegistry, default_registry
@@ -406,6 +408,7 @@ def _history_room() -> int:
     return history_window.plan_budget(
         system_prompt_chars=(prompt.SOUL_MAX_CHARS + prompt.OPERATIONAL_MAX_CHARS
                              + config.notes_listing_max_chars() + earlier_tools.LIST_MAX_CHARS
+                             + notes_db.REPLY_SECTION_MAX_CHARS
                              + _SMALL_PARTS_CHARS),
         retrieved_chars=prompt.retrieved_records_max_chars() + _CORRECTION_LINES_CHARS,
         tool_schema_chars=len(schemas),
@@ -679,6 +682,7 @@ def handle_user_message(
     situation: str | None = None,
     registry: ToolRegistry | None = None,
     defer_corrections: bool = False,
+    check_reply_requests: bool = False,
     attachment_ids: Sequence[str] = (),
 ) -> TurnOutcome:
     """Take one message from a person and produce one answer.
@@ -711,6 +715,9 @@ def handle_user_message(
     scripts, harnesses and tests) keeps them inline, so a harness's timing differs from the
     route's while what is judged is identical. Either way, a turn **waits for this
     conversation's pending job** before it retrieves (``correction_jobs.wait_for``).
+
+    **``check_reply_requests``** (the chat route only; decision #71) queues the check for a
+    lasting request about replies, when Notes is on (``reply_requests``). Nothing waits for it.
     """
     content = (text or "").strip()
     if not content:
@@ -738,6 +745,7 @@ def handle_user_message(
             situation=situation,
             registry=registry,
             defer_corrections=defer_corrections,
+            check_reply_requests=check_reply_requests,
             attachments=attachments,
         )
 
@@ -751,6 +759,7 @@ def _answer(
     situation: str | None,
     registry: ToolRegistry | None,
     defer_corrections: bool = False,
+    check_reply_requests: bool = False,
     attachments: _Attached = _Attached(),
 ) -> TurnOutcome:
     """The turn itself, with the conversation already resolved and held.
@@ -779,6 +788,7 @@ def _answer(
             conversation_id, actor.user_id, "user", content)
     _link_attachments(user_message_id, attachments.rows)
     call_timing.set_message(conversation_id, user_message_id)
+    asked_in = conversation_id  # a reply saved after a close may land in a new conversation
 
     if situation is None:
         situation = _build_situation(actor, user_message_id)
@@ -812,8 +822,9 @@ def _answer(
             # first message or after a gap of 15 minutes or more and is what the gate reads.
             speaker=actor.name,
             # The entity's notes, one line each, when Notes is on (Notes v2 section 3). Read fresh
-            # every turn: a note Lyle approved between turns is listed on the next one.
-            notes_listing=notes_listing.system_listing(),
+            # every turn: a note Lyle approved between turns is listed on the next one. Just before
+            # them, what this speaker has asked about replies (decision #71).
+            notes_listing=notes_listing.for_turn(actor.user_id, actor.name),
             earlier_tools=earlier_tools.system_list(history),
             # The file attached to this message, apart from retrieval (U2): it never enters
             # `retrieved`, so the capture and the correction candidates below never see it.
@@ -912,6 +923,15 @@ def _answer(
                             user_message_id, result.text, assistant_message_id,
                             answer_trace=loop.call_entries(result.trace),
                             defer=defer_corrections)
+
+    if check_reply_requests and config.notes_enabled():
+        with _after_durable("the reply request check", conversation_id):
+            reply_requests.submit(reply_requests.Job(
+                user_id=actor.user_id, speaker=actor.name, conversation_id=asked_in,
+                user_message_id=user_message_id, message=content,
+                before=next((m["content"] for m in reversed(history)
+                             if m["role"] == "assistant"), ""),
+                model=config.chat_model()))
 
     return TurnOutcome(
         conversation_id=conversation_id,

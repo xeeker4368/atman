@@ -13,6 +13,9 @@ cut to the line limit.
 **The cap** is ``notes.listing_max_chars`` (1,200), header and overflow line included, whole
 entries only. What does not fit is counted in the last line, so nothing is dropped silently. Its
 tokens are in the budget chain beside the speaker line (``tests/test_turn.py``).
+
+**Reply requests** (decision #71) are not in the listing. :func:`for_turn` puts the speaker's own
+approved ones just before it, in their own section of at most ``notes.REPLY_SECTION_MAX_CHARS``.
 """
 
 from __future__ import annotations
@@ -57,3 +60,16 @@ def system_listing() -> str:
     if not config.notes_enabled():
         return ""
     return render(notes_db.active_notes_for_listing())
+
+
+def reply_section(user_id: str, name: str) -> str:
+    """What this person has asked about replies and Lyle has approved, or ``""``."""
+    if not config.notes_enabled():
+        return ""
+    words = [r["line"] for r in notes_db.approved_reply_requests(user_id)]
+    return texts.reply_section(name, words, notes_db.REPLY_SECTION_MAX_CHARS)[0]
+
+
+def for_turn(user_id: str, name: str) -> str:
+    """This person's reply requests, when they have any, then the listing."""
+    return "\n\n".join(p for p in (reply_section(user_id, name), system_listing()) if p)
