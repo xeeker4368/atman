@@ -870,3 +870,16 @@ it rather than deciding silently.
       not show a reliable effect.
     - Not Lyle's: the counts are one reader's (CC), descriptive. Whether correcting something in chat does stick is being measured
       separately, and this entry does not claim that it does.
+70. **Notes go live, and a request about how the entity should reply is its own kind of note** (decided by Lyle 2026-12-28).
+    - **In his words:** "lets treat habits that way. Lets have notes go live."
+    - **A request about how it should reply** ("no lists", "keep it to three sentences") is a kind of note of its own. It keeps the
+      person's words almost exactly, and it shows only after Lyle approves it. **Not built.**
+    - **Notes is on at go-live, with approval required** (#36(c) stands). This answers the open question of Notes on or off by default.
+    - **The UI redesign gets a Notes page** where Lyle approves and edits notes.
+    - What led to it (descriptive, invented cases, 2026-12-28): a corrected fact was followed later in 256 of 282 replies, but a request
+      about replying in 17 of 90, even after ten times of asking, because the later question does not bring it back. A note with the exact
+      request was followed in 42 of 45; one that softened it ("prefers brief responses") in none of 9. This settles what #69 left open.
+    - **Known gap:** while the server runs, no note pass runs (`docs/NOTES_V2_DESIGN.md` section 1), so today nothing said would become a
+      note unless the server is stopped. The fix is being designed and is not decided here.
+    - Not Lyle's, recorded as implementation choices: the checked-in default stays `notes.enabled = false`, and switching Notes on is a
+      go-live step in his `config/local.toml`; the counts above are CC's.

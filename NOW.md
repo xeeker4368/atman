@@ -223,12 +223,14 @@ guards, backup and restore, Moltbook posting (off by default), Jobs V1 to V10, r
 behaviour probe, the retrieval eval, decisions #66 and #67 (`ROADMAP.md` cites each).
 
 **Order before go-live** (Lyle, 2026-12-26): the UI redesign is built last, because he has to be here to test it.
-The mobile pass, the upload file picker (U3) and a line under each reply saying which tools ran (decision #68) are
-part of it. On the finished build follow the human soak, the
+The mobile pass, the upload file picker (U3), a line under each reply saying which tools ran (decision #68) and a Notes page to
+approve and edit notes (decision #70) are part of it. On the finished build follow the human soak, the
 final evals and an independent review by a fresh CC session that did not write it (read-only, report-only).
 
 **Next, not yet ordered** (`ROADMAP.md` has the full open lists):
-- **Notes on or off by default** (`notes.enabled = false` today).
+- **Notes at go-live** (Lyle, 2026-12-28, decision #70): on, with approval required, by a step in his `config/local.toml`; the checked-in
+  default stays `notes.enabled = false`. A request about how it should reply becomes its own kind of note (not built). **Open:** no note pass
+  runs while the server does, so that has to be fixed first; the design is not decided.
 - **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66,
   merged, `8cc4e6c`; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
@@ -323,6 +325,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 67. The correction step's twelve statements are chosen by search rank, this conversation first (merged, `d60b99d`)
 68. The chat page will show which tools ran; false action claims and vague-message wrong marks are accepted known limitations; finding 21 is closed
 69. Replies that open with the speaker's label are an accepted known limitation; the priority is that things can be corrected over time through chat
+70. Notes go live with approval required, and a request about how the entity should reply is its own kind of note (that kind is not built)
 
 ## Go-live checklist
 
@@ -330,9 +333,11 @@ Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.
 
 - [ ] Go-live starts on fresh databases (decision #46; no reset or wipe tooling). Phase 10's checkpoint says to confirm with Lyle before go-live starts.
 - [ ] Create both accounts on the fresh store, with the server stopped: `python -m scripts.create_user Lyle --role admin`, then `python -m scripts.create_user Jodie --role user` (review finding 2; each row is permanent, so the command asks for the name to be retyped).
+- [ ] Switch Notes on in `config/local.toml` (`enabled = true` under `[notes]`), approval staying required (Lyle, 2026-12-28, decision #70). The checked-in default stays off.
+  Before this step, something has to make notes while the server runs (decision #70, "Known gap").
 - [ ] `soul.md` final wording pass (Phase 10, Tier 3, Opus).
 - [ ] Final model temperature (Phase 10).
-- [ ] The UI redesign, with the mobile pass, the upload file picker (U3) and the line saying which tools ran (decision #68), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md`, "Before go-live").
+- [ ] The UI redesign, with the mobile pass, the upload file picker (U3), the line saying which tools ran (decision #68) and the Notes page to approve and edit notes (decision #70), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md`, "Before go-live").
 - [ ] An independent review of the finished build by a fresh CC session that did not write it, read-only and report-only, after the UI redesign and before go-live (Lyle, 2026-12-26).
 - [ ] All eval and probe harnesses run against the final build before go-live (Phase 10), after the UI redesign.
 - [ ] Pre-go-live scripted soak test, before go-live (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships"); it comes after the UI redesign (Lyle, 2026-12-26).

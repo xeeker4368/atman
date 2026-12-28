@@ -25,13 +25,13 @@ How to read it:
 
 ## At a glance
 
-Counted 2026-12-27, on main `b994038`.
+Counted 2026-12-28, on main `6bd190b`.
 
 | | lines |
 |---|---|
 | Done (checked, each cited) | 47 |
-| Open before go-live | 13 |
-| Open after go-live | 20 |
+| Open before go-live | 16 |
+| Open after go-live | 18 |
 | Open, before/after not decided, waiting on Lyle, or (unverified) | 9 |
 | Reported done by Lyle, not verifiable here | 3 |
 | Deferred by Lyle (none as a line of its own; U2b sits inside the uploads line) | 0 |
@@ -57,6 +57,9 @@ On 2026-12-27, after twelve merges and Lyle's answers of that day (decision #68)
   undecided) are accepted known limitations, with no box.
 - **Moved out of the counts, one more, later that day (decision #69):** replies that open with the speaker's label (it was undecided).
 
+On 2026-12-28 (decision #70): **moved from after to before go-live, two:** Notes on or off, now the step that switches Notes on, and the Notes page.
+**New and open before go-live, one:** making notes while the server runs, with the new kind.
+
 **Phases:** 0 to 4 are built, with the open items below. 5 (research and reflection), 7 (eval and observability),
 8 (Moltbook) and 9 (frontend and UI) are in progress. 6 (scheduling) and 10 (go-live readiness) are not started.
 
@@ -67,7 +70,7 @@ fixed (11, 12, 13, 14, 16, 19 and 22 on 2026-12-27), 1 held for Lyle (6), 1 open
 Lyle (21), 1 a description and not a defect (17). 22 + 1 + 1 + 1 + 1 + 1 = 27.
 
 **Order before go-live** (Lyle, 2026-12-26): the UI redesign is built **last**, because he has to be here to
-test it. It includes the mobile pass and the upload file picker (U3). The human soak and the final evals
+test it. It includes the mobile pass, the upload file picker (U3) and a Notes page (decision #70). The human soak and the final evals
 follow it, on the finished build, and so does an independent review by a fresh CC session.
 
 **Next item:** no other order is set. The items waiting on Lyle are listed in "Not yet placed", in "Review findings" at the end, and in
@@ -88,6 +91,12 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** `posts_per_day` back to 1 and `approval_required` staying `true` until
   Lyle decides. The shipped defaults are 1 and `true` (`config/defaults.toml`, read 2026-12-26);
   his `config/local.toml` is not read, so whether it overrides them is **(unverified)**.
+
+### Notes (decision #70)
+
+- [ ] **[before go-live]** Something that makes notes while the server runs, and the kind of note for a request about how the entity should
+  reply, keeping the person's words. Not built, and the design is not decided. Today no note pass runs while a server holds the store
+  (`docs/NOTES_V2_DESIGN.md` section 1; `tests/test_note_pass.py::test_both_pass_scripts_refuse_while_a_server_holds_the_store`).
 
 ### Uploads (decision #47)
 
@@ -133,6 +142,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 
 - [ ] **[before go-live]** Create both accounts on the fresh store with `scripts.create_user`, built (`6cb0770`); running
   it is Lyle's (`NOW.md`, "Go-live checklist")
+- [ ] **[before go-live]** Switch Notes on in Lyle's `config/local.toml`, with approval required (Lyle, 2026-12-28, decision #70). `notes.enabled = false`
+  stays the default in `config/defaults.toml`. `cc/notes-default` stays unmerged.
 - [ ] **[before go-live]** `soul.md` and `operational.md` final wording pass
 - [ ] **[before go-live]** Final model temperature
 - [ ] **[before go-live]** Final launch config
@@ -148,6 +159,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
   Lyle still picks its words.
 - [ ] **[before go-live]** Mobile pass, part of the UI redesign above (Lyle, 2026-12-26). `app.css` has a `max-width: 700px` rule; the device test the phase gate asks
   for has not been done (unverified).
+- [ ] **[before go-live]** A Notes page to approve and edit notes, part of the UI redesign above (Lyle, 2026-12-28, decision #70). None exists: no notes route,
+  and the page's JS and HTML never mention notes. Review is `scripts.note` only.
 
 ### On the finished build, after the UI redesign
 
@@ -173,9 +186,6 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 
 ### Phase 5: Research and reflection
 
-- [ ] **[after go-live]** Notes on or off by default. `notes.enabled = false` in `config/defaults.toml`; the decision is
-  open in `NOW.md`, "Next, not yet ordered". `cc/notes-default` stays unmerged; `docs/NOTES_BUILD_PLAN.md`
-  lines 345-350 are the condition.
 - [ ] **[after go-live]** The retrieval decision, floor calibration: the relevance floor is still
   uncalibrated (`docs/BACKLOG.md`, "Retrieval floor calibration"); it needs real conversation volume.
 - [ ] **[after go-live]** The header piece, including the stale "word for word" comment above `PASS_INSTRUCTION`
@@ -210,8 +220,6 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[after go-live]** Admin settings panel plus the loopback gate (no admin route)
 - [ ] **[after go-live]** Save button, and the check/verify button framework (no admin route)
 - [ ] **[after go-live]** Moltbook capability toggles (no admin route)
-- [ ] **[after go-live]** Notes review UI. None exists: no notes route, and the page's JS and HTML never mention
-  notes. Review is `scripts.note` only.
 - [ ] **[after go-live]** Streaming replies. `ollama.chat_stream` exists and nothing calls it.
 - [ ] **[after go-live]** LAN access with HTTPS (no TLS code in `program/`)
 
