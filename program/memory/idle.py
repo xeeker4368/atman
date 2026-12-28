@@ -31,16 +31,17 @@ below it closes conversations while the model is still answering them.
 This distinction depends on the chat route persisting the user's message
 *before* generation starts. Recorded against task 2.2 in ``BUILD_PLAN.md``.
 
-Lazy, not scheduled
--------------------
-No daemon, no timer. ``close_idle_conversations()`` is called by whoever is
-already doing work. Conversation state only changes when a message arrives, so a
-timer would mostly wake to find nothing changed.
+Lazy, and after a quiet spell with Notes on
+-------------------------------------------
+``close_idle_conversations()`` is called by whoever is already doing work. With Notes off
+nothing else calls it, so nothing closes while nobody chats. With Notes on the quiet-time
+runner does too (``program/engine/quiet_notes.py``, decision #72), because a note pass needs a
+closed conversation.
 
 The callers: the chat route, which sweeps after its response (the conversation in hand
 excluded) and, before a turn, closes the speaker's own idle conversations (``user_id``);
 both pass ``is_busy=turn_locks.held``, so a conversation whose turn is running is left
-open. And ``scripts/close_idle_conversations.py``, the operator's manual path, which is
+open. The quiet-time runner, with the same guard. And ``scripts/close_idle_conversations.py``, the operator's manual path, which is
 refused while a server holds the store.
 """
 

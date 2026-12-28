@@ -174,6 +174,9 @@ def test_b5_did_not_build_a_session_mode():
         for p in program.rglob("*.py")
     ), "a session mode appeared; B5's scope was a property, not a wiring"
 
+    # The quiet-time runner (`program/engine/quiet_notes.py`, decision #72) is not one: it closes
+    # idle conversations and runs the note pass, only with Notes on, and offers the model no tool.
+
     # The reflection journal (step 3, `docs/REFLECTION_JOURNAL_DESIGN.md` J11) is the task
     # this test said should arrive with its own design, and it is a **package holding the
     # journal and nothing else**: a run an operator starts, not a session mode.

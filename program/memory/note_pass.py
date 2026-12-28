@@ -5,11 +5,11 @@ Design of record: ``docs/NOTES_V2_DESIGN.md`` revision 3 (decisions #36 and #37)
 operator's command decides it (``note_admin``).
 
 **When it runs.** On a conversation that is closed, fully chunked and has no completed pass, read
-from the ``note_pass_status`` view (migration 11). :func:`drain` takes the oldest such and is called
-from ``scripts/close_idle_conversations.py --passes N`` and ``python -m scripts.note pass`` (and
-the play kit's ``/kit/end``). **Never from the chat route's post-turn sweep** (2026-10-27): Ollama
-runs one chat at a time and queue time counts against a waiting call's timeout, so a pass there
-could make a later turn's gate check time out. A module lock lets one pass run at a time in a
+from the ``note_pass_status`` view (migration 11). While the server runs, its quiet-time runner takes
+the oldest such after a quiet spell (``program/engine/quiet_notes.py``, decision #72). With the
+server stopped, ``scripts/close_idle_conversations.py --passes N`` (through :func:`drain`) and
+``python -m scripts.note pass`` do (and the play kit's ``/kit/end``). **Never from the chat route's
+post-turn sweep** (2026-10-27): a later turn would wait for the call in flight. A module lock lets one pass run at a time in a
 process; across processes the scripts refuse while a server holds the store, and
 ``UNIQUE(conversation_id, attempt)`` refuses a second row for one attempt.
 
@@ -68,6 +68,22 @@ ENTITY_LABEL = "you"
 class PassRefused(Exception):
     """A pass that may not run: Notes is off, the conversation is not closed and chunked, or
     another pass holds the lock. Nothing was sent and nothing was written."""
+
+
+class PassStopped(Exception):
+    """The pass was asked to stop. Nothing was written, so it is simply due again."""
+
+
+class Pace:
+    """When a pass may make its next call, and whether it may still write. This one never waits,
+    which is what the commands use; the server's runner supplies its own (``quiet_notes``). Either
+    method may raise :class:`PassStopped`."""
+
+    def before_call(self) -> None:
+        """Before each model call, the identity checks included."""
+
+    def before_write(self) -> None:
+        """Before the attempt's row and proposals are written."""
 
 
 # --- parsing --------------------------------------------------------------------------------
@@ -442,7 +458,8 @@ def _untrusted_tools_in(rows: Sequence[Any]) -> list[str]:
 
 
 def _prepare(drafts: list[Draft], conversation: Any, context_ids: frozenset[str],
-             untrusted: list[str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+             untrusted: list[str],
+             pace: Pace) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The proposals to write, and what was set aside (duplicates, unresolved quotes)."""
     from program.integrity import gate
 
@@ -475,6 +492,8 @@ def _prepare(drafts: list[Draft], conversation: Any, context_ids: frozenset[str]
             with db.connection() as conn:
                 target = conn.execute("SELECT * FROM notes WHERE id = ?",
                                       (d.target_note_id,)).fetchone()
+        if text:
+            pace.before_call()
         verdict = gate.check_identity(text) if text else None
         rows.append({
             "id": db.new_id(), "action": b.action, "target_note_id": d.target_note_id,
@@ -533,19 +552,20 @@ def status(conversation_id: str) -> Any:
                             (conversation_id,)).fetchone()
 
 
-def run_pass(conversation_id: str, *, wait: bool = True) -> PassResult:
-    """One attempt at one conversation. Raises :class:`PassRefused` when it may not run."""
+def run_pass(conversation_id: str, *, wait: bool = True, pace: Pace | None = None) -> PassResult:
+    """One attempt at one conversation. Raises :class:`PassRefused` when it may not run, and
+    :class:`PassStopped` when ``pace`` stops it."""
     if not config.notes_enabled():
         raise PassRefused("Notes is off (notes.enabled); no pass runs.")
     if not _LOCK.acquire(blocking=wait):
         raise PassRefused("another note pass is running in this process.")
     try:
-        return _run(conversation_id)
+        return _run(conversation_id, pace or Pace())
     finally:
         _LOCK.release()
 
 
-def _run(conversation_id: str) -> PassResult:
+def _run(conversation_id: str, pace: Pace) -> PassResult:
     conversation = db.get_conversation(conversation_id)
     if conversation is None:
         raise PassRefused(f"no conversation {conversation_id!r}.")
@@ -582,6 +602,7 @@ def _run(conversation_id: str) -> PassResult:
     set_aside: list[dict[str, Any]] = []
     list_cut = False
     for index, piece in enumerate(pieces, start=1):
+        pace.before_call()
         listed = notes_section("\n".join(x.text for x in piece), drafts)
         list_cut = list_cut or listed.cut
         messages = build_messages(soul=soul, date=date, people=people, listed=listed,
@@ -590,6 +611,7 @@ def _run(conversation_id: str) -> PassResult:
             reply, done_reason = call_model(messages)
         except Exception as exc:  # noqa: BLE001 - a failed piece fails the attempt, recorded
             error = f"piece {index} of {len(pieces)}: {type(exc).__name__}: {exc}"
+            pace.before_write()
             logger.warning("note pass for %s unavailable: %s", conversation_id[:8], error)
             attempt = _write(conversation_id, "unavailable", [], pieces=len(pieces),
                              replies=replies, cut_pieces=cut_pieces, cut_blocks=cut_blocks,
@@ -632,8 +654,12 @@ def _run(conversation_id: str) -> PassResult:
     context_ids = frozenset(r["id"] for r in rows)
     try:
         proposals, refused = _prepare(drafts, conversation, context_ids,
-                                      _untrusted_tools_in(rows))
+                                      _untrusted_tools_in(rows), pace)
+        pace.before_write()
+    except PassStopped:
+        raise
     except Exception as exc:  # noqa: BLE001 - nothing written but the row, which says why
+        pace.before_write()
         error = f"after the last piece: {type(exc).__name__}: {exc}"
         logger.warning("note pass for %s unavailable: %s", conversation_id[:8], error)
         attempt = _write(conversation_id, "unavailable", [], pieces=len(pieces), replies=replies,
@@ -677,7 +703,7 @@ def drain(limit: int = 1) -> list[PassResult]:
         results = []
         for cid in due(limit):
             try:
-                results.append(_run(cid))
+                results.append(_run(cid, Pace()))
             except Exception as exc:  # noqa: BLE001 - logged; the next drain tries again
                 logger.warning("note pass for %s did not run: %s: %s", cid[:8],
                                type(exc).__name__, exc)

@@ -39,6 +39,8 @@ from contextlib import contextmanager
 _locks: dict[str, threading.Lock] = {}
 _started: dict[str, float] = {}
 _guard = threading.Lock()
+#: When a turn last ended, or this process started (``time.monotonic``).
+_last_ended = time.monotonic()
 
 
 class TurnAlreadyRunning(RuntimeError):
@@ -89,6 +91,15 @@ def any_held() -> bool:
         return any(lock.locked() for lock in _locks.values())
 
 
+def quiet_seconds() -> float:
+    """How long no turn has run in any conversation: 0 while one is running, and counted from
+    this process's start when none has. What the quiet-time runner asks (``quiet_notes``)."""
+    with _guard:
+        if any(lock.locked() for lock in _locks.values()):
+            return 0.0
+        return time.monotonic() - _last_ended
+
+
 @contextmanager
 def turn(conversation_id: str) -> Iterator[None]:
     """Hold this conversation for the duration of one turn.
@@ -98,6 +109,7 @@ def turn(conversation_id: str) -> Iterator[None]:
     disconnected (nothing cancels a synchronous handler, so the function runs to
     completion either way).
     """
+    global _last_ended
     lock = _lock_for(conversation_id)
     if not lock.acquire(blocking=False):
         with _guard:
@@ -111,4 +123,5 @@ def turn(conversation_id: str) -> Iterator[None]:
     finally:
         with _guard:
             _started.pop(conversation_id, None)
+            _last_ended = time.monotonic()
         lock.release()

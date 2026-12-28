@@ -672,8 +672,9 @@ pass_num_predict = 3072
 # the output cap and margin; the synthetic text ran 4.4 characters a token, the derivation assumes
 # 4.0) and 1,536 output: 30,720 / 257 + 1,536 / 25 = 120 + 61 = 181 s, and 300 s is about 1.7 times
 # that. With the output cap at 3,072 (note-pass-v2.3): 29,184 / 257 + 3,072 / 25 = 113.6 + 122.9
-# = 236 s, and 300 s is about 1.27 times that. The output rate is from 107 tokens only. Ollama's queue time counts against a waiting call's
-# own timeout, which is why no pass runs from the post-turn sweep (docs/NOTES_V2_DESIGN.md section 1).
+# = 236 s, and 300 s is about 1.27 times that. The output rate is from 107 tokens only. Inside the server a call waits before it
+# is sent, so its timeout does not count the wait (program/engine/ollama.py, _ChatSlot). A turn still waits
+# for a pass call in flight, which is why no pass runs from the post-turn sweep (docs/NOTES_V2_DESIGN.md section 1).
 pass_timeout_seconds = 300
 # A piece: whole exchanges, greedily, up to this many characters. DERIVED (section 1.2) from
 # num_ctx 32,768 less the output cap, a 512 margin, soul.md at its ceiling, the instruction's
@@ -689,8 +690,23 @@ pass_quote_max_chars = 200
 # Most quotes in one block; more is malformed. JUDGMENT VALUE (note-pass-v2.1, raised from 3 by
 # v2.3: run5-repass3 set aside a grounded ADD with four). pass_num_predict derives from it.
 pass_max_quote_lines = 5
-# An `unavailable` pass is retried by drain up to this many attempts in all (section 5).
+# An `unavailable` pass is retried by drain, and by the runner below, up to this many attempts in
+# all (section 5).
 pass_max_attempts = 3
+
+# The quiet-time runner (program/engine/quiet_notes.py; docs/NOTES_V2_DESIGN.md section 9, decision
+# #72): inside the server, only with Notes on. JUDGMENT VALUES, not measured.
+# No turn for this long, by anybody, before it closes idle conversations and runs note passes. A
+# conversation is idle at 15 minutes ([conversation] idle_close_minutes), so 20 is soon after one
+# can close, and somebody who stops for a quarter of an hour does not come back to a busy model.
+quiet_minutes = 20
+# How often it looks. At most one note pass starts per look, so after a long gap a backlog is
+# worked off at no more than one conversation a minute.
+quiet_check_seconds = 60
+# How long a conversation whose pass failed is left before the next try. With pass_max_attempts 3 a
+# failing one is tried three times over two hours, then left for `scripts.note pass`. Closing and
+# chunking wait as long after a failure of their own.
+quiet_retry_minutes = 60
 
 [ingestion]
 # File/artifact ingestion (task 2.6). Design: docs/INGESTION_DESIGN.md.

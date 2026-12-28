@@ -1199,6 +1199,22 @@ def notes_pass_max_attempts() -> int:
     return _notes_int("pass_max_attempts", 3)
 
 
+def notes_quiet_minutes() -> int:
+    """How long no turn has run before the server closes idle conversations and runs note passes
+    (``quiet_notes``, decision #72; judgment value)."""
+    return _notes_int("quiet_minutes", 20)
+
+
+def notes_quiet_check_seconds() -> int:
+    """How often the quiet-time runner looks. At most one note pass starts per look."""
+    return _notes_int("quiet_check_seconds", 60)
+
+
+def notes_quiet_retry_minutes() -> int:
+    """How long the quiet-time runner leaves a conversation, or a step, that failed."""
+    return _notes_int("quiet_retry_minutes", 60)
+
+
 def moltbook_enabled() -> bool:
     """Whether the read-only Moltbook tools exist at all right now (M1, revision 4).
 

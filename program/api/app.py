@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from program import config
 from program.api.headers import SecurityHeaders
 from program.api.routes import auth, chat, conversations, health, ui, upload
-from program.engine import correction_jobs
+from program.engine import correction_jobs, quiet_notes
 from program.memory import capability, db, vectors
 from program.ops import store_lock
 
@@ -71,6 +71,9 @@ async def lifespan(app: FastAPI):
     **A vector store that cannot be opened stops startup** with a message naming the command that
     rebuilds it, instead of crashing this process without one (review finding 22).
 
+    **With Notes on, the quiet-time runner starts last and stops first** (``quiet_notes``,
+    decision #72), inside the store lock: it closes conversations and writes proposals.
+
     **Shutdown finishes pending correction jobs** (``correction_jobs.shutdown(wait=True)``)
     while the store lock is still held.
     """
@@ -88,9 +91,12 @@ async def lifespan(app: FastAPI):
         db.init_databases()
         vectors.check_opens()  # first in a child: a damaged store crashes whoever opens it
         vectors.get_vector_store()
+        runner = quiet_notes.start()
         try:
             yield
         finally:
+            if runner is not None:
+                runner.stop()
             # A graceful stop finishes every queued correction job before the store
             # lock is released (CORRECTION_DESIGN C8). A forced stop loses them.
             correction_jobs.shutdown(wait=True)

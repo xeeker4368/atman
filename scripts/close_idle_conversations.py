@@ -10,7 +10,9 @@ retrievable from outside it — chunking never indexes the open trailing group.
 route closes the speaker's own idle conversations before a turn retrieves, and
 sweeps the rest after each response, then drains one conversation from the
 recovery queue (``program/api/routes/chat.py``; ``program/memory/idle.py``). Both
-leave a conversation whose turn is running open. So nothing closes while no one
+leave a conversation whose turn is running open. With Notes on, the server also
+closes them, and runs note passes, after a quiet spell
+(``program/engine/quiet_notes.py``); with Notes off nothing closes while no one
 is chatting. This script is the operator's manual path for that case, and for
 ``--drain`` and ``--passes``. It takes the store lock and refuses while a server
 holds the store.

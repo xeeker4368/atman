@@ -118,9 +118,9 @@ def _sweep(conversation_id: str) -> None:
     9's fix (``ollama._ChatSlot``) the queue is in this process and a call's timeout
     starts when it is sent, so waiting no longer times out a gate call; but a turn's
     own call still waits for the call in flight, and a pass is many calls. Passes run
+    from the server's own runner after a quiet spell (``quiet_notes``, decision #72), and
     from ``/kit/end``, the close script and ``scripts.note pass``; the last two refuse
-    while a server holds the store, so no pass overlaps a turn
-    (``docs/NOTES_V2_DESIGN.md`` section 1).
+    while a server holds the store (``docs/NOTES_V2_DESIGN.md`` sections 1 and 9).
     """
     try:
         result = idle.close_idle_conversations(

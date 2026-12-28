@@ -456,7 +456,8 @@ def is_available() -> bool:
 
     Callers that need a model call should just make it and handle the exception:
     checking first and then calling leaves a window where the answer changes,
-    and turns one round trip into two.
+    and turns one round trip into two. The one exception is the quiet-time runner
+    (``quiet_notes``), where a failed call is not free: it uses up one of a pass's attempts.
     """
     try:
         requests.get(_url("/api/version"), timeout=5).raise_for_status()
