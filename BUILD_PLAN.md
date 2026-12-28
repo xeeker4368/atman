@@ -303,11 +303,11 @@ tools work live, and that the key appears in no log line, error or trace.
 
 ## Phase 6 — Scheduling
 
-Status: not started. No scheduler module exists (`tests/test_no_person_present.py::test_b5_did_not_build_a_session_mode` asserts it).
+Status: not started, except the quiet-time note runner (decision #72, on `cc/quiet-notes`, not merged). No scheduler module exists (`tests/test_no_person_present.py::test_b5_did_not_build_a_session_mode` asserts it).
 
 | Task | Tier | Model |
 |---|---|---|
-| Nightly tick / scheduler core. **Obligation (Lyle, 2026-10-27):** background model work (note passes, the journal, research, mining) must never overlap a turn, and turns take priority; the scheduler is where that is designed. Ollama serves one chat at a time and a waiting call's queue time counts against its own timeout, so a background call can make a turn's gate classifier (45 s) time out (`changelog/2026-10-27-notes-v2-pass-timing.md`). Until then no pass runs from the post-turn sweep. **Open question to settle in that design:** whether Ollama stops a call whose client timed out; if it does not, a timed-out background call keeps the model busy after its caller has given up | 1 | Sonnet |
+| Nightly tick / scheduler core. **Obligation (Lyle, 2026-10-27):** background model work (note passes, the journal, research, mining) must never overlap a turn, and turns take priority; the scheduler is where that is designed. *(Corrected 2026-12-28: inside the server a waiting call's timeout no longer counts the wait, since `726f995`; what remains is that a turn waits for the call in flight. In another process it still does.)* **Part built early (decision #72, `cc/quiet-notes`, not merged):** the server runs note passes itself after a quiet spell, one call at a time, never beside a turn except for the call in flight (`program/engine/quiet_notes.py`). The journal, research and mining still wait for this task. No pass runs from the post-turn sweep. **Open question to settle in that design:** whether Ollama stops a call whose client timed out; if it does not, a timed-out background call keeps the model busy after its caller has given up | 1 | Sonnet |
 | launchd automation for the scheduler | 0 | Sonnet |
 | Confirm `allow_*` flags gate exactly the unattended path, nothing else (decision #4) | 2 | Sonnet |
 

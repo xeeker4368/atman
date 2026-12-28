@@ -892,3 +892,10 @@ it rather than deciding silently.
     - **Not Lyle's, recorded as implementation choices:** the check runs on the correction worker and nothing waits for it; a third message is
       compared with what the person last asked, waiting or approved; approving works out what it replaces at that moment; the newest requests
       are kept when they do not all fit.
+72. **The server runs note passes itself, after a quiet spell** (approved by Lyle to build, 2026-12-28; on `cc/quiet-notes`, not merged).
+    - **What Lyle approved:** building a quiet-time note runner, on CC's recommendation. The merge is a separate yes.
+    - **What it does:** only with Notes on, and only when nobody has chatted for a while, the server closes idle conversations and runs one
+      note pass at a time. A turn waits for at most the one call in flight. It proposes only: every note still waits for Lyle (#36(c)).
+    - **It closes #70's "known gap"** and is the smallest piece of Phase 6's scheduler. The rest of Phase 6 stays after go-live.
+    - **Not Lyle's, recorded as implementation choices:** 20 quiet minutes, a look every 60 seconds with at most one pass started, 60 minutes
+      before a failed conversation is tried again, 30 seconds' wait at shutdown, and a thread in the server rather than a separate job.

@@ -206,6 +206,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 ### Phase 6: Scheduling
 
 - [ ] **[after go-live]** The scheduler core: background model work never overlaps a turn, and turns take priority.
+  Its smallest piece, note passes while the server runs, is wanted **before** go-live (decision #70) and is built on `cc/quiet-notes`, not
+  merged (decision #72; `tests/test_quiet_notes.py`).
   `tests/test_no_person_present.py::test_b5_did_not_build_a_session_mode` asserts there is no
   session mode.
 - [ ] **[after go-live]** launchd automation for the scheduler (none; `ops/launchd/` holds the backup job's

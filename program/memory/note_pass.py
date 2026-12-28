@@ -5,13 +5,13 @@ Design of record: ``docs/NOTES_V2_DESIGN.md`` revision 3 (decisions #36 and #37)
 operator's command decides it (``note_admin``).
 
 **When it runs.** On a conversation that is closed, fully chunked and has no completed pass, read
-from the ``note_pass_status`` view (migration 11). While the server runs, its quiet-time runner takes
-the oldest such after a quiet spell (``program/engine/quiet_notes.py``, decision #72). With the
-server stopped, ``scripts/close_idle_conversations.py --passes N`` (through :func:`drain`) and
+from the ``note_pass_status`` view (migration 11). While the server runs, its quiet-time runner
+takes the oldest such after a quiet spell (``program/engine/quiet_notes.py``, decision #72). With
+the server stopped, ``scripts/close_idle_conversations.py --passes N`` (through :func:`drain`) and
 ``python -m scripts.note pass`` do (and the play kit's ``/kit/end``). **Never from the chat route's
-post-turn sweep** (2026-10-27): a later turn would wait for the call in flight. A module lock lets one pass run at a time in a
-process; across processes the scripts refuse while a server holds the store, and
-``UNIQUE(conversation_id, attempt)`` refuses a second row for one attempt.
+post-turn sweep** (2026-10-27): a later turn would wait for the call in flight. A module lock
+lets one pass run at a time in a process; across processes the scripts refuse while a server
+holds the store, and ``UNIQUE(conversation_id, attempt)`` refuses a second row for one attempt.
 
 **What it sends.** One model call per piece, at the classifier's settings (the chat model,
 temperature 0, the same ``num_ctx``) with its own output cap and timeout. ``soul.md`` and the

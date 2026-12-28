@@ -697,7 +697,7 @@ pass_max_attempts = 3
 # The quiet-time runner (program/engine/quiet_notes.py; docs/NOTES_V2_DESIGN.md section 9, decision
 # #72): inside the server, only with Notes on. JUDGMENT VALUES, not measured.
 # No turn for this long, by anybody, before it closes idle conversations and runs note passes. A
-# conversation is idle at 15 minutes ([conversation] idle_close_minutes), so 20 is soon after one
+# conversation is idle at 15 minutes ([conversations] idle_close_minutes), so 20 is soon after one
 # can close, and somebody who stops for a quarter of an hour does not come back to a busy model.
 quiet_minutes = 20
 # How often it looks. At most one note pass starts per look, so after a long gap a backlog is

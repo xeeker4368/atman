@@ -327,6 +327,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 69. Replies that open with the speaker's label are an accepted known limitation; the priority is that things can be corrected over time through chat
 70. Notes go live with approval required, and a request about how the entity should reply is its own kind of note (that kind is not built)
 71. A request about how it replies is checked for after each reply (on `cc/habit-check`, not merged)
+72. The server runs note passes itself, after a quiet spell (on `cc/quiet-notes`, not merged)
 
 ## Go-live checklist
 
@@ -335,7 +336,7 @@ Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.
 - [ ] Go-live starts on fresh databases (decision #46; no reset or wipe tooling). Phase 10's checkpoint says to confirm with Lyle before go-live starts.
 - [ ] Create both accounts on the fresh store, with the server stopped: `python -m scripts.create_user Lyle --role admin`, then `python -m scripts.create_user Jodie --role user` (review finding 2; each row is permanent, so the command asks for the name to be retyped).
 - [ ] Switch Notes on in `config/local.toml` (`enabled = true` under `[notes]`), approval staying required (Lyle, 2026-12-28, decision #70). The checked-in default stays off.
-  Before this step, something has to make notes while the server runs (decision #70, "Known gap").
+  Before this step, merge what makes notes while the server runs (`cc/quiet-notes`, decision #72).
 - [ ] `soul.md` final wording pass (Phase 10, Tier 3, Opus).
 - [ ] Final model temperature (Phase 10).
 - [ ] The UI redesign, with the mobile pass, the upload file picker (U3), the line saying which tools ran (decision #68) and the Notes page to approve and edit notes (decision #70), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md`, "Before go-live").

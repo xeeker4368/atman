@@ -923,8 +923,8 @@ def test_the_close_script_runs_passes_when_asked(world, monkeypatch, capsys):
 
 
 def test_both_pass_scripts_refuse_while_a_server_holds_the_store(world, monkeypatch, capsys):
-    """With the sweep out (2026-10-27), these are the only pass runners; refusing beside a server
-    is what keeps a pass from overlapping a turn."""
+    """With the sweep out (2026-10-27), these and the server's own runner (``quiet_notes``) are the
+    only pass runners; from another process a pass's calls would queue at Ollama itself."""
     from program.ops import store_lock
     from scripts import close_idle_conversations as close_script
     from scripts import note as note_script

@@ -42,10 +42,13 @@ adds a third:
 - the play kit's `/kit/end` (outside the repository) runs it inside the end request, which its one
   player waits for.
 
-**Never from the post-turn sweep** (changed 2026-10-27). With Ollama serving one chat at a time, a pass
-there would hold the next turn's calls in the queue, whose time counts against their own timeouts.
-Both scripts refuse while a server holds the store, so no pass overlaps a turn. Background model work
-gets its slot from the Phase 6 scheduler (`BUILD_PLAN.md`).
+**And by the server itself, after a quiet spell** (§9, decision #72). Both scripts refuse while a server
+holds the store, so with the server up this is the only way a pass runs.
+
+**Never from the post-turn sweep** (changed 2026-10-27). A later turn would wait for the pass's call in
+flight. *(Corrected 2026-12-28: the reason first given here, that time spent in Ollama's queue counts
+against a waiting call's timeout, stopped being true inside the server on 2026-12-21 (`726f995`): calls
+now wait before they are sent.)*
 
 The pass runs after final chunking, so a conversation that is closed but not yet chunked waits.
 
@@ -54,14 +57,9 @@ Nothing can collide with it:
 - An in-process lock lets only one pass run at a time.
 - The script already refuses while a server holds the store.
 
-**Until Lyle runs a script, no pass runs** (outside the kit). The sweep still closes and chunks idle
-conversations after a turn; their passes read `not_run` in `note_pass_status` until Lyle runs
-`close_idle_conversations --passes N` or `scripts.note pass` with the server stopped. Nothing in such a
-conversation can become a note before then.
-
 **What it costs.** One model call per piece (§1.2), at the classifier's settings: the chat model,
 temperature 0, the same `num_ctx`, and its own `notes.pass_num_predict` and timeout.
-- It sits on no turn's path, and no turn runs beside it (above).
+- It sits on no turn's path. A turn that arrives during a pass waits for the one call in flight (§9).
 - Measured 2026-10-27: run 4's longest conversation (24,110 characters, 6,459 prompt tokens) took 23 s;
   a synthetic maximal piece (26,571 prompt tokens) took 108 s.
 
@@ -462,3 +460,34 @@ This narrows #27.
 
 **For review in revision 3:** §1.3, the four blocks, the 3.0 output divisor, the 200-character quote
 cap, and the handling of a cut output.
+
+## 9. Passes while the server runs (decision #72; `cc/quiet-notes`)
+
+**The problem.** Both commands that run a pass refuse while a server holds the store, and idle
+conversations closed only when somebody chatted. With the server up, nothing said became a proposal.
+
+**The runner** (`program/engine/quiet_notes.py`) is one thread inside the server, started only with Notes
+on. Every `notes.quiet_check_seconds` (60) it looks, and does nothing until no turn has run for
+`notes.quiet_minutes` (20), whoever's. Then it closes idle conversations, finishes one that was closed
+but not chunked, and runs the pass on one conversation, the oldest due.
+
+**A turn comes first.** The pass's calls are background calls, so a waiting turn's call goes before them.
+Before every call, the identity checks included, the pass looks again: if anybody has chatted since, it
+waits for a whole new quiet spell. So a turn waits for at most the one call already in flight: 23 s for a
+typical pass call, 108 s for the largest measured, and never more than the 300 s timeout.
+
+**A conversation that fails** is left for `notes.quiet_retry_minutes` (60) while others go ahead, and is
+given up after `notes.pass_max_attempts` (3), to be run by hand. A pass that raises instead of recording
+an attempt is counted too, in memory. When Ollama does not answer at all, no pass starts, so an outage
+uses up no attempts. Closing and chunking rest the same way after a failure of their own.
+
+**Stopping the server.** The runner stops first, while the store is still locked. It makes no further
+call and writes nothing more, waits up to 30 s for the call in flight, then abandons it. A pass writes
+only at its end, in one transaction, so a stopped one leaves nothing and is due again.
+
+**Not changed:** the commands, which still refuse beside a server; what the pass sends and writes; and
+approval, which every proposal still needs. No `allow_*` flag is needed: a pass only proposes (#4).
+
+**Known limits.** The quiet spell is household-wide, so one person chatting all evening holds back
+everybody's passes. A pass's recorded seconds include any time it was paused. The numbers are judgments,
+not measurements.
