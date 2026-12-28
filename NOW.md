@@ -17,7 +17,7 @@ checkbox view of every phase, which only ticks boxes against this file and `BUIL
 Code exists: the test count is whatever `pytest --collect-only -q` reports. Phase status is in `BUILD_PLAN.md` ("Status:" under
 each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the current invariants).
 - **Built:** Phases 0 to 4. One Phase 1 item is owed: the loopback check (deferred to Phase 9). The Restore CLI is built (`a5cf9cd`) and round-trip tested in a scratch store only; the boot check `python -m scripts.restore_check` is built (`a53ca04`) and tested on synthetic stores only. The tested restore is ticked on Lyle's report of 2026-12-19 (go-live checklist below).
-- **B22 is built:** `archive.db` refuses UPDATE, DELETE and REPLACE through triggers, and startup refuses an archive whose guards differ (`a2036f9`, decision #51). `working.db`'s copy of the messages refuses the same (`eb00f47`, migration 18). **A store that exists already gets migration 18, and 17 if it lacks it, when a server next starts on it.** A reply that fails to save is logged as a fact, never as text (`e4fcbb0`, #56). `working.db` is not rebuildable from the archive (`1ca09b2`, #54).
+- **B22 is built:** `archive.db` refuses UPDATE, DELETE and REPLACE through triggers, and startup refuses an archive whose guards differ (`a2036f9`, decision #51). `working.db`'s copy of the messages refuses the same (`eb00f47`, migration 18). **A store that exists already gets migrations 17 to 19, those it lacks, when a server next starts on it** (19 is the reply requests', `6968954`; `scripts.note` refuses the store until then). A reply that fails to save is logged as a fact, never as text (`e4fcbb0`, #56). `working.db` is not rebuildable from the archive (`1ca09b2`, #54).
 - **Nightly backup:** `python -m scripts.backup --prune` keeps the newest `backup.keep` (7), and the launchd template is in `ops/launchd/` (`634545a`, #55). **Reported by Lyle:** the job is installed on the Mac mini and has run; it runs at 03:30 (the template's `Hour` 3, `Minute` 30). The repo holds only the template, so this is not verified here. The manifest's labels say uploads and the workspace are not rebuildable (`2eecfe2`).
 - **In progress:** Phase 5. Built: reflection journal, read-only Moltbook tools, Notes pieces 1 to 8, the CO17 exclusion; Notes v2, merged (`054ae7c`), with passes v2.1 to v2.3 and `scripts.note review`'s revise diff (`0a68db9`); web search with the Brave fallback (`df7c1a0`); timing capture and `chat_keep_alive` (`89f092c`); corrections after the response (`f6fc9e0`). Bounded research
   execution: Lyle chose go-live option A and approved the strings S1 to S15 on 2026-12-21
@@ -54,7 +54,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 4,130 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-27, on `b994038`, the last of the twelve merges of that day. Each of the twelve was run on its own rebased tip before its merge.
+- **Last full suite on record:** 4,208 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-28, on `7373679`, decisions #71 and #72 together.
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -114,6 +114,8 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 | Finding 12: the log no longer holds what was said | `077105e` | `changelog/2026-12-26-log-no-text.md` |
 | Finding 20, one part: the idle sweep reads only open conversations | `9444fc6` | `changelog/2026-12-26-idle-sweep-query.md` |
 | Finding 14: scratch scripts no longer read `config/local.toml` | `b994038` | `changelog/2026-12-26-scratch-config.md` |
+| Requests about how it replies: a check after each reply, migration 19 (decision #71) | `6968954` to `00a802c` | `changelog/2026-12-28-habit-check.md` |
+| Note passes while the server runs, after a quiet spell (decision #72) | `ce7297a` to `7373679` | `changelog/2026-12-28-quiet-notes.md` |
 
 **Run 3** (2026-10-06, code `8890489`; descriptive, nothing here is a frozen finding; raw data outside the
 repo, rule 3). Compared with run 2:
@@ -229,8 +231,8 @@ final evals and an independent review by a fresh CC session that did not write i
 
 **Next, not yet ordered** (`ROADMAP.md` has the full open lists):
 - **Notes at go-live** (Lyle, 2026-12-28, decision #70): on, with approval required, by a step in his `config/local.toml`; the checked-in
-  default stays `notes.enabled = false`. Lyle approved building both halves on 2026-12-28, **neither is merged**: a request about how it should
-  reply as its own kind of note (`cc/habit-check`, decision #71), and note passes while the server runs (`cc/quiet-notes`, #72).
+  default stays `notes.enabled = false`. Both halves are merged: a request about how it should reply as its own kind of note
+  (decision #71, `6968954` to `00a802c`), and note passes while the server runs (#72, `ce7297a` to `7373679`).
 - **The retrieval decision**: `top_k` is 7 and each search leg's best hit keeps a place (decision #66,
   merged, `8cc4e6c`; `changelog/2026-12-25-retrieval-top-k-7.md`), with a new eval baseline of 20 of 20;
   the floor calibration is still open (`docs/BACKLOG.md`, "Retrieval floor calibration").
@@ -325,9 +327,9 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 67. The correction step's twelve statements are chosen by search rank, this conversation first (merged, `d60b99d`)
 68. The chat page will show which tools ran; false action claims and vague-message wrong marks are accepted known limitations; finding 21 is closed
 69. Replies that open with the speaker's label are an accepted known limitation; the priority is that things can be corrected over time through chat
-70. Notes go live with approval required, and a request about how the entity should reply is its own kind of note (that kind is not built)
-71. A request about how it replies is checked for after each reply (on `cc/habit-check`, not merged)
-72. The server runs note passes itself, after a quiet spell (on `cc/quiet-notes`, not merged)
+70. Notes go live with approval required, and a request about how the entity should reply is its own kind of note (that kind is built: #71)
+71. A request about how it replies is checked for after each reply (merged, `6968954` to `00a802c`)
+72. The server runs note passes itself, after a quiet spell (merged, `ce7297a` to `7373679`)
 
 ## Go-live checklist
 
@@ -336,7 +338,7 @@ Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.
 - [ ] Go-live starts on fresh databases (decision #46; no reset or wipe tooling). Phase 10's checkpoint says to confirm with Lyle before go-live starts.
 - [ ] Create both accounts on the fresh store, with the server stopped: `python -m scripts.create_user Lyle --role admin`, then `python -m scripts.create_user Jodie --role user` (review finding 2; each row is permanent, so the command asks for the name to be retyped).
 - [ ] Switch Notes on in `config/local.toml` (`enabled = true` under `[notes]`), approval staying required (Lyle, 2026-12-28, decision #70). The checked-in default stays off.
-  Before this step, merge what makes notes while the server runs (`cc/quiet-notes`, decision #72).
+  What makes notes while the server runs is merged (`ce7297a` to `7373679`, decision #72).
 - [ ] `soul.md` final wording pass (Phase 10, Tier 3, Opus).
 - [ ] Final model temperature (Phase 10).
 - [ ] The UI redesign, with the mobile pass, the upload file picker (U3), the line saying which tools ran (decision #68) and the Notes page to approve and edit notes (decision #70), built last of the work before go-live (Lyle, 2026-12-26; `ROADMAP.md`, "Before go-live").

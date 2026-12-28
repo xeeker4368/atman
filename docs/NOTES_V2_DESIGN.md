@@ -406,7 +406,7 @@ activity in the gap.
 
 All of it is descriptive, one reader (item 5).
 
-## 8. Requests about how it replies (decision #71; `cc/habit-check`)
+## 8. Requests about how it replies (decision #71; merged, `6968954` to `00a802c`)
 
 "No lists", "Pounds, not dollars": a person asks how the system should reply, for good. The pass softened
 these ("prefers brief responses", which was then followed in 0 of 9 replies), and a later question about
@@ -461,7 +461,7 @@ This narrows #27.
 **For review in revision 3:** §1.3, the four blocks, the 3.0 output divisor, the 200-character quote
 cap, and the handling of a cut output.
 
-## 9. Passes while the server runs (decision #72; `cc/quiet-notes`)
+## 9. Passes while the server runs (decision #72; merged, `ce7297a` to `7373679`)
 
 **The problem.** Both commands that run a pass refuse while a server holds the store, and idle
 conversations closed only when somebody chatted. With the server up, nothing said became a proposal.

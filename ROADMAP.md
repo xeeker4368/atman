@@ -25,12 +25,12 @@ How to read it:
 
 ## At a glance
 
-Counted 2026-12-28, on main `6bd190b`.
+Counted 2026-12-28, on main `7373679`.
 
 | | lines |
 |---|---|
-| Done (checked, each cited) | 47 |
-| Open before go-live | 16 |
+| Done (checked, each cited) | 48 |
+| Open before go-live | 15 |
 | Open after go-live | 18 |
 | Open, before/after not decided, waiting on Lyle, or (unverified) | 9 |
 | Reported done by Lyle, not verifiable here | 3 |
@@ -58,7 +58,8 @@ On 2026-12-27, after twelve merges and Lyle's answers of that day (decision #68)
 - **Moved out of the counts, one more, later that day (decision #69):** replies that open with the speaker's label (it was undecided).
 
 On 2026-12-28 (decision #70): **moved from after to before go-live, two:** Notes on or off, now the step that switches Notes on, and the Notes page.
-**New and open before go-live, one:** making notes while the server runs, with the new kind.
+**New and open before go-live, one:** making notes while the server runs, with the new kind. Later that day it was merged and ticked (decisions
+#71 and #72).
 
 **Phases:** 0 to 4 are built, with the open items below. 5 (research and reflection), 7 (eval and observability),
 8 (Moltbook) and 9 (frontend and UI) are in progress. 6 (scheduling) and 10 (go-live readiness) are not started.
@@ -91,13 +92,6 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 - [ ] **[before go-live]** `posts_per_day` back to 1 and `approval_required` staying `true` until
   Lyle decides. The shipped defaults are 1 and `true` (`config/defaults.toml`, read 2026-12-26);
   his `config/local.toml` is not read, so whether it overrides them is **(unverified)**.
-
-### Notes (decision #70)
-
-- [ ] **[before go-live]** Something that makes notes while the server runs, and the kind of note for a request about how the entity should
-  reply, keeping the person's words. The kind of note is built on `cc/habit-check` and not merged (decision #71;
-  `tests/test_reply_requests.py`); the rest is `cc/quiet-notes` (#72). On main no note pass runs while a server holds the store
-  (`docs/NOTES_V2_DESIGN.md` section 1; `tests/test_note_pass.py::test_both_pass_scripts_refuse_while_a_server_holds_the_store`).
 
 ### Uploads (decision #47)
 
@@ -206,8 +200,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 ### Phase 6: Scheduling
 
 - [ ] **[after go-live]** The scheduler core: background model work never overlaps a turn, and turns take priority.
-  Its smallest piece, note passes while the server runs, is wanted **before** go-live (decision #70) and is built on `cc/quiet-notes`, not
-  merged (decision #72; `tests/test_quiet_notes.py`).
+  Its smallest piece, note passes while the server runs, is merged (`ce7297a` to `7373679`,
+  decision #72; `tests/test_quiet_notes.py`).
   `tests/test_no_person_present.py::test_b5_did_not_build_a_session_mode` asserts there is no
   session mode.
 - [ ] **[after go-live]** launchd automation for the scheduler (none; `ops/launchd/` holds the backup job's
@@ -415,6 +409,10 @@ Ticked, each cited, by phase.
   - the listing's approval sentence (`09c498f`);
   - `scripts.note review` with the revise sentence diff (`0a68db9`,
     `tests/test_note_admin.py::test_a_revise_that_drops_a_sentence_shows_it_as_removed`).
+- [x] Notes while the server runs (decision #70). Two parts:
+  - a request about how it should reply is its own kind of note, in the person's words (decision #71, `6968954` to `00a802c`;
+    `tests/test_reply_requests.py`);
+  - note passes after a quiet spell (decision #72, `ce7297a` to `7373679`; `tests/test_quiet_notes.py`).
 - [x] Web search: SearXNG is the primary and Brave the fallback, decision #39 (`df7c1a0`;
   `tests/test_brave.py`)
 - [x] Ollama timing capture per call, and `ollama.chat_keep_alive` (`89f092c`;

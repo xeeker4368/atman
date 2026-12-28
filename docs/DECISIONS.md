@@ -873,7 +873,7 @@ it rather than deciding silently.
 70. **Notes go live, and a request about how the entity should reply is its own kind of note** (decided by Lyle 2026-12-28).
     - **In his words:** "lets treat habits that way. Lets have notes go live."
     - **A request about how it should reply** ("no lists", "keep it to three sentences") is a kind of note of its own. It keeps the
-      person's words almost exactly, and it shows only after Lyle approves it. **Not built.**
+      person's words almost exactly, and it shows only after Lyle approves it. *(Built since: #71.)*
     - **Notes is on at go-live, with approval required** (#36(c) stands). This answers the open question of Notes on or off by default.
     - **The UI redesign gets a Notes page** where Lyle approves and edits notes.
     - What led to it (descriptive, invented cases, 2026-12-28): a corrected fact was followed later in 256 of 282 replies, but a request
@@ -881,9 +881,10 @@ it rather than deciding silently.
       request was followed in 42 of 45; one that softened it ("prefers brief responses") in none of 9. This settles what #69 left open.
     - **Known gap:** while the server runs, no note pass runs (`docs/NOTES_V2_DESIGN.md` section 1), so today nothing said would become a
       note unless the server is stopped. The fix is being designed and is not decided here.
+      *(Closed since: #72.)*
     - Not Lyle's, recorded as implementation choices: the checked-in default stays `notes.enabled = false`, and switching Notes on is a
       go-live step in his `config/local.toml`; the counts above are CC's.
-71. **A request about how it replies is checked for after each reply** (approved by Lyle to build, 2026-12-28; on `cc/habit-check`, not merged).
+71. **A request about how it replies is checked for after each reply** (approved by Lyle to build, 2026-12-28; merged, `6968954` to `00a802c`).
     - **What Lyle approved:** CC's four recommendations of that day: the check, its wording word for word (four texts and the change to the note
       pass's instruction), two new columns, and the quiet-time note runner (#72). The merge is a separate yes.
     - **He approved it although it missed its bar.** On new cases it left 22 of 30 one-offs and remarks alone, where 27 was the least CC had
@@ -892,7 +893,7 @@ it rather than deciding silently.
     - **Not Lyle's, recorded as implementation choices:** the check runs on the correction worker and nothing waits for it; a third message is
       compared with what the person last asked, waiting or approved; approving works out what it replaces at that moment; the newest requests
       are kept when they do not all fit.
-72. **The server runs note passes itself, after a quiet spell** (approved by Lyle to build, 2026-12-28; on `cc/quiet-notes`, not merged).
+72. **The server runs note passes itself, after a quiet spell** (approved by Lyle to build, 2026-12-28; merged, `ce7297a` to `7373679`).
     - **What Lyle approved:** building a quiet-time note runner, on CC's recommendation. The merge is a separate yes.
     - **What it does:** only with Notes on, and only when nobody has chatted for a while, the server closes idle conversations and runs one
       note pass at a time. A turn waits for at most the one call in flight. It proposes only: every note still waits for Lyle (#36(c)).

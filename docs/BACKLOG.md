@@ -357,7 +357,7 @@ criteria). Four questions, each with the recommendation:
 *Decided 2026-10-16 (#36):* (a) a pass after each reply; (b) never stored, a criterion the pass applies
 plus Lyle's review; (c) Lyle approves every note until the Notes page exists; (d) a capped listing in every
 conversation. Design for review: `docs/NOTES_V2_DESIGN.md`. **Open until it is built.**
-*2026-12-28:* built and merged (`054ae7c`); Notes is on at go-live (#70). Still open: no pass runs while the server does.
+*2026-12-28:* built and merged (`054ae7c`); Notes is on at go-live (#70). A pass now runs while the server does (#72, `ce7297a` to `7373679`).
 
 **`note_search`'s framing line keeps an id only `note_propose` used** (filed 2026-10-26, Notes v2). Each
 result opens `[note <id> · kind · subject · …]` (`program/tools/note_search.py` `framing`); the id was
