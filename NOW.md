@@ -54,7 +54,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 - **Go-live** starts with fresh databases and no reset tooling (decision #46). Nothing from `reference/old-anam/` is
   ported.
 - **HEAD:** see `git log`.
-- **Last full suite on record:** 4,208 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-28, on `7373679`, decisions #71 and #72 together.
+- **Last full suite on record:** 4,215 passed, 43 skipped, 0 xfailed, 0 failed, `ruff` clean, at `ulimit -n 256`, 2026-12-29, on `6c27eb6`.
 - **Dark or off by default** (`config/defaults.toml`, parsed with `tomllib`): `notes.enabled = false`, `moltbook.enabled = false`, `moltbook.posting_enabled = false` (with `approval_required = true`, `posts_per_day = 1`),
   `corrections.person_corrects_entity = false`, `search.fallback = "none"`, `search.store_snippets = false`. A local `config/local.toml` can override them; it was not read for this block.
 
@@ -116,6 +116,7 @@ each phase) and the history in `BUILT.md` (frozen; `ARCHITECTURE.md` holds the c
 | Finding 14: scratch scripts no longer read `config/local.toml` | `b994038` | `changelog/2026-12-26-scratch-config.md` |
 | Requests about how it replies: a check after each reply, migration 19 (decision #71) | `6968954` to `00a802c` | `changelog/2026-12-28-habit-check.md` |
 | Note passes while the server runs, after a quiet spell (decision #72) | `ce7297a` to `7373679` | `changelog/2026-12-28-quiet-notes.md` |
+| A damaged vector store no longer raises a macOS crash dialog; the refusal is the same | `6c27eb6` | `changelog/2026-12-28-quiet-crash.md` |
 
 **Run 3** (2026-10-06, code `8890489`; descriptive, nothing here is a frozen finding; raw data outside the
 repo, rule 3). Compared with run 2:
