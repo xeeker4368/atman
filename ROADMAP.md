@@ -30,7 +30,7 @@ Counted 2026-12-28, on main `7373679`.
 | | lines |
 |---|---|
 | Done (checked, each cited) | 48 |
-| Open before go-live | 15 |
+| Open before go-live | 16 |
 | Open after go-live | 18 |
 | Open, before/after not decided, waiting on Lyle, or (unverified) | 9 |
 | Reported done by Lyle, not verifiable here | 3 |
@@ -59,7 +59,7 @@ On 2026-12-27, after twelve merges and Lyle's answers of that day (decision #68)
 
 On 2026-12-28 (decision #70): **moved from after to before go-live, two:** Notes on or off, now the step that switches Notes on, and the Notes page.
 **New and open before go-live, one:** making notes while the server runs, with the new kind. Later that day it was merged and ticked (decisions
-#71 and #72).
+#71 and #72). **New and open before go-live, one more:** the approved sentence about the gap (decision #73).
 
 **Phases:** 0 to 4 are built, with the open items below. 5 (research and reflection), 7 (eval and observability),
 8 (Moltbook) and 9 (frontend and UI) are in progress. 6 (scheduling) and 10 (go-live readiness) are not started.
@@ -137,6 +137,8 @@ Go-live starts with fresh databases, and no reset or wipe tooling is built (deci
 
 - [ ] **[before go-live]** Create both accounts on the fresh store with `scripts.create_user`, built (`6cb0770`); running
   it is Lyle's (`NOW.md`, "Go-live checklist")
+- [ ] **[before go-live]** Put in the approved sentence about the gap (Lyle, 2026-12-28, decision #73), with the wording pass below and before Notes is
+  switched on, and re-measure the gate. Open: `program/engine/situation.py` still has the old one.
 - [ ] **[before go-live]** Switch Notes on in Lyle's `config/local.toml`, with approval required (Lyle, 2026-12-28, decision #70). `notes.enabled = false`
   stays the default in `config/defaults.toml`. `cc/notes-default` stays unmerged.
 - [ ] **[before go-live]** `soul.md` and `operational.md` final wording pass
@@ -275,6 +277,10 @@ his words): "we aren't going to get this perfect. The main thing is that if it c
   probes, nearly all on one question, and none of the 756 replies of the nine scripted runs. A sentence written to stop it is kept
   on `cc/records-label`, not merged, because testing across more prompts did not show a reliable effect (`docs/BACKLOG.md`, "The
   speaker is not linked to the same person named in its records"; descriptive, one reader).
+
+**Accepted for now, to watch in the trial run** (Lyle, 2026-12-28, decision #73):
+- **It can say it was waiting, or thinking something over, while nobody was talking to it.** Asked leading questions about the gap it did so in
+  38 to 46 of 108 replies, with the old sentence and the approved new one alike (descriptive, two readers).
 
 ## Parked until the current phase is done
 

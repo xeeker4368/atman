@@ -250,7 +250,8 @@ over time thru chats."
 
 **Accepted as known limitations** (Lyle, 2026-12-27, decisions #68 and #69; `ROADMAP.md`): it can say it did something it did not do; a message
 with no hint of its subject can mark the wrong statement as corrected; and a reply can open with the speaker's own label. No gate code and no
-new wording is to be built for them. The sentence written against the label stays unmerged on `cc/records-label`.
+new wording is to be built for them. The sentence written against the label stays unmerged on `cc/records-label`. **Accepted for now, to watch in
+the trial run** (Lyle, 2026-12-28, decision #73): it can say it was waiting or thinking in a gap.
 
 Not placed in this order: 3.4b's re-check of run 1's reply `7cf73d40` (F57), not done in batch 1.
 
@@ -330,6 +331,7 @@ Number and title only; the text is in `docs/DECISIONS.md`.
 70. Notes go live with approval required, and a request about how the entity should reply is its own kind of note (that kind is built: #71)
 71. A request about how it replies is checked for after each reply (merged, `6968954` to `00a802c`)
 72. The server runs note passes itself, after a quiet spell (merged, `ce7297a` to `7373679`)
+73. The sentence about the gap gets a new wording, with the final wording pass; claims of waiting are accepted for now
 
 ## Go-live checklist
 
@@ -337,6 +339,7 @@ Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.
 
 - [ ] Go-live starts on fresh databases (decision #46; no reset or wipe tooling). Phase 10's checkpoint says to confirm with Lyle before go-live starts.
 - [ ] Create both accounts on the fresh store, with the server stopped: `python -m scripts.create_user Lyle --role admin`, then `python -m scripts.create_user Jodie --role user` (review finding 2; each row is permanent, so the command asks for the name to be retyped).
+- [ ] Put in the approved sentence about the gap, with the final wording pass and **before Notes is switched on**, and re-measure the gate (Lyle, 2026-12-28, decision #73; the wording is there). `program/engine/situation.py` is unchanged until then.
 - [ ] Switch Notes on in `config/local.toml` (`enabled = true` under `[notes]`), approval staying required (Lyle, 2026-12-28, decision #70). The checked-in default stays off.
   What makes notes while the server runs is merged (`ce7297a` to `7373679`, decision #72).
 - [ ] `soul.md` final wording pass (Phase 10, Tier 3, Opus).
@@ -345,6 +348,7 @@ Every line is from `BUILD_PLAN.md` Phase 10, from an open item in `docs/BACKLOG.
 - [ ] An independent review of the finished build by a fresh CC session that did not write it, read-only and report-only, after the UI redesign and before go-live (Lyle, 2026-12-26).
 - [ ] All eval and probe harnesses run against the final build before go-live (Phase 10), after the UI redesign.
 - [ ] Pre-go-live scripted soak test, before go-live (Phase 10). A human-driven pass is to be added as its own line once the UI ships (Phase 10, "Revisit once the UI ships"); it comes after the UI redesign (Lyle, 2026-12-26).
+  Watch in the trial run: claims that it was waiting or thinking in a gap (accepted for now, decision #73).
 - [ ] Final launch config/profile (Phase 10).
 - [ ] Rotate the Moltbook API key before Phase 8; it was pasted unredacted into chat once. *(Lyle, 2026-10-04.)* **Reported done by Lyle, 2026-12-18;** not verifiable from the repo, so not ticked.
 - [x] Cap Docker memory for the SearXNG container. *(Lyle, 2026-10-04.)* Done 2026-10-16: `mem_limit` 512m on core, 128m on valkey, confirmed with `docker inspect`.

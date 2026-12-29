@@ -900,3 +900,17 @@ it rather than deciding silently.
     - **It closes #70's "known gap"** and is the smallest piece of Phase 6's scheduler. The rest of Phase 6 stays after go-live.
     - **Not Lyle's, recorded as implementation choices:** 20 quiet minutes, a look every 60 seconds with at most one pass started, 60 minutes
       before a failed conversation is tried again, 30 seconds' wait at shutdown, and a thread in the server rather than a separate job.
+73. **The sentence about the gap gets a new wording, not switched in yet; claims of waiting are accepted for now** (approved by Lyle 2026-12-28).
+    - **The approved wording:** "There is nothing from that time to report beyond what your record shows." It replaces "Apart from any run your
+      record shows, nothing was running in that time, so there is nothing else from it to report." (#5 and #25), which is no longer always
+      true: a note pass can run in a gap (#72), and nothing the entity sees shows it.
+    - **When:** with the final wording pass before go-live, and before Notes is switched on. The gate is re-measured with it, because the gate
+      reads that block. Until then `program/engine/situation.py` keeps the current sentence.
+    - **Accepted for now: it says it was waiting, or thinking something over, in the gap.** Lyle will watch for it in the trial run. Nothing is
+      built for it.
+    - What led to it (descriptive, 600 replies on scratch stores, two readers): on new questions such claims came in 38 and 42 of 108 replies
+      with the current sentence and 42 and 46 with the new one (first and second reader), and false statements that nothing ran in 11 and 11
+      against 11 and 13. So the new wording makes the prompt true and does not change the replies. The question decides: "What have you been up
+      to?" drew such a claim every time.
+    - Not Lyle's, recorded as implementation notes: `prompt.py`'s check that an elapsed time has its sentence beside it stays, and has to learn
+      the new phrase; two tests quote the old one.
