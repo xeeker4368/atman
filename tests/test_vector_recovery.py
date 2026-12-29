@@ -2,7 +2,8 @@
 
 The damage is real: a store large enough to have an index on disk, with that index's header cut
 short, makes Chroma's native code crash the process that reads it. So nothing here opens it in
-the test process; that is the point of the check.
+the test process; that is the point of the check. The crash is real, but the child turns it into an
+exit code (``vectors.CRASH_QUIETLY``), so macOS shows no crash dialog.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -68,13 +70,51 @@ def _bytes(folder):
 # --- the check --------------------------------------------------------------------------------
 
 
-def test_a_store_that_crashes_whoever_opens_it_is_refused_by_name(healthy, store):
+@pytest.fixture
+def exits(monkeypatch):
+    """The exit code of every process the check starts."""
+    codes, run = [], subprocess.run
+
+    def spy(*args, **kwargs):
+        done = run(*args, **kwargs)
+        codes.append(done.returncode)
+        return done
+
+    monkeypatch.setattr(vectors, "subprocess", SimpleNamespace(
+        run=spy, TimeoutExpired=subprocess.TimeoutExpired))
+    return codes
+
+
+def test_a_store_that_crashes_whoever_opens_it_is_refused_by_name(healthy, store, exits):
     _damage(healthy, store)
     with pytest.raises(vectors.VectorStoreDamaged) as refused:
         vectors.check_opens()
     said = str(refused.value)
     assert "killed by signal" in said and str(store) in said
     assert vectors.REBUILD_COMMAND in said and "No memory is lost" in said
+    assert len(exits) == 1 and exits[0] in vectors.CRASH_SIGNALS, "it exited: no crash dialog"
+
+
+@pytest.mark.parametrize("number", vectors.CRASH_SIGNALS)
+def test_each_crash_signal_becomes_an_exit_code_and_the_same_refusal(
+        store, monkeypatch, exits, number):
+    store.mkdir()
+    (store / "something").touch()
+    monkeypatch.setattr(vectors, "_OPEN_AND_COUNT",
+                        f"import os; os.kill(os.getpid(), {int(number)})")
+    with pytest.raises(vectors.VectorStoreDamaged, match=f"killed by signal {int(number)}\\)"):
+        vectors.check_opens()
+    assert exits == [number]
+
+
+def test_a_process_that_a_signal_really_kills_is_still_refused(store, monkeypatch, exits):
+    """What the check read before, and still reads if the crash cannot be turned into an exit."""
+    store.mkdir()
+    (store / "something").touch()
+    monkeypatch.setattr(vectors, "_OPEN_AND_COUNT", "import os; os.kill(os.getpid(), 9)")
+    with pytest.raises(vectors.VectorStoreDamaged, match=r"killed by signal 9\)"):
+        vectors.check_opens()
+    assert exits == [-9]
 
 
 def test_the_server_refuses_to_start_on_it_instead_of_crashing(healthy, store):

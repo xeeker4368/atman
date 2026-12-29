@@ -140,6 +140,7 @@ def scratch(tmp_path, monkeypatch):
 def _spawn(scratch, kind: str, *args: str) -> subprocess.Popen:
     code = PREAMBLE.format(repo=str(REPO), name=NAME, root=str(scratch["root"])) + \
         textwrap.dedent(LOOPS[kind]).format()
+    code = vectors.CRASH_QUIETLY + code  # a store damaged by a kill crashes it: no macOS dialog
     log = open(scratch["tmp"] / f"{kind}.stderr", "a")
     return subprocess.Popen([sys.executable, "-c", code, *args], cwd=REPO, env=scratch["env"],
                             stdout=subprocess.PIPE, stderr=log, text=True)

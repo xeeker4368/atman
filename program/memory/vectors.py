@@ -19,6 +19,7 @@ production store for weeks.
 from __future__ import annotations
 
 import logging
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -297,6 +298,23 @@ def chroma_path() -> str:
 
 REBUILD_COMMAND = "python -m scripts.reconcile_vectors --rebuild"
 
+#: The signals a crash in native code ends a process with.
+CRASH_SIGNALS = (signal.SIGSEGV, signal.SIGBUS, signal.SIGABRT, signal.SIGILL, signal.SIGTRAP,
+                 signal.SIGFPE)
+#: Code for a child process that may crash on a damaged store. macOS shows a crash dialog when one
+#: of those signals kills a process, so there the process exits instead, with the signal's number
+#: as its exit code. C's own ``_exit`` is the handler, because Python would only run one after the
+#: crashing instruction, which never finishes. If this cannot be set up, the crash is ordinary.
+CRASH_QUIETLY = f"""
+try:
+    import ctypes
+    _c = ctypes.CDLL(None)
+    _c.signal.argtypes, _c.signal.restype = [ctypes.c_int, ctypes.c_void_p], ctypes.c_void_p
+    for _number in {tuple(int(s) for s in CRASH_SIGNALS)}:
+        _c.signal(_number, ctypes.cast(_c._exit, ctypes.c_void_p))
+except Exception:
+    pass
+"""
 #: Opens a store exactly as this module does, and reads it, in another process.
 _OPEN_AND_COUNT = (
     "import sys; sys.path.insert(0, sys.argv[1]); "
@@ -325,8 +343,9 @@ def check_opens() -> None:
         return
     root = str(Path(__file__).resolve().parents[2])
     try:
-        tried = subprocess.run([sys.executable, "-c", _OPEN_AND_COUNT, root, str(path)],
-                               capture_output=True, text=True, timeout=_CHECK_TIMEOUT_SECONDS)
+        tried = subprocess.run(
+            [sys.executable, "-c", CRASH_QUIETLY + _OPEN_AND_COUNT, root, str(path)],
+            capture_output=True, text=True, timeout=_CHECK_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
         logger.warning("the vector store at %s was not checked: opening it took over %d s", path,
                        _CHECK_TIMEOUT_SECONDS)
@@ -334,8 +353,9 @@ def check_opens() -> None:
     if tried.returncode == 0:
         return
     said = tried.stderr.strip().splitlines()
-    why = (f"the process that tried was killed by signal {-tried.returncode}"
-           if tried.returncode < 0 else said[-1][:200] if said else "no reason given")
+    crashed = tried.returncode < 0 or tried.returncode in CRASH_SIGNALS  # killed, or CRASH_QUIETLY
+    why = (f"the process that tried was killed by signal {abs(tried.returncode)}"
+           if crashed else said[-1][:200] if said else "no reason given")
     raise VectorStoreDamaged(
         f"The vector store at {path} cannot be opened ({why}). No memory is lost: the databases "
         f"hold everything and the vectors can be made again. With the server stopped and Ollama "
